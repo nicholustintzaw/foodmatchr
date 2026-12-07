@@ -1,0 +1,105 @@
+term,facet,value,keep_in_identity
+boiled drained,cooking,boiled,FALSE
+deep fried,cooking,fried,FALSE
+stir fried,cooking,fried,FALSE
+pan fried,cooking,fried,FALSE
+fresh raw,cooking,raw,FALSE
+raw,cooking,raw,FALSE
+boiled,cooking,boiled,FALSE
+simmered,cooking,boiled,FALSE
+steamed,cooking,steamed,FALSE
+fried,cooking,fried,FALSE
+stirred,cooking,fried,FALSE
+sauteed,cooking,fried,FALSE
+roasted,cooking,roasted,FALSE
+toasted,cooking,roasted,FALSE
+popped,cooking,roasted,FALSE
+grilled,cooking,grilled,FALSE
+barbecued,cooking,grilled,FALSE
+baked,cooking,baked,FALSE
+poached,cooking,poached,FALSE
+stewed,cooking,stewed,FALSE
+braised,cooking,stewed,FALSE
+mashed,cooking,mashed,FALSE
+cooked,cooking,cooked,FALSE
+sun dried,preservation,dried,FALSE
+fresh,preservation,fresh,FALSE
+dried,preservation,dried,FALSE
+dry,preservation,dried,FALSE
+salted,preservation,salted,FALSE
+smoked,preservation,smoked,FALSE
+fermented,preservation,fermented,FALSE
+pickled,preservation,pickled,FALSE
+canned,preservation,canned,FALSE
+frozen,preservation,frozen,FALSE
+cured,preservation,cured,FALSE
+sterilized,preservation,sterilized,FALSE
+pasteurized,preservation,pasteurized,FALSE
+soaked,preservation,soaked,FALSE
+instant,preservation,instant,FALSE
+flour,physical,flour,TRUE
+powder,physical,powder,TRUE
+powdered,physical,powder,FALSE
+ground,physical,powder,FALSE
+paste,physical,paste,TRUE
+juice,physical,juice,TRUE
+split,physical,split,FALSE
+spilt,physical,split,FALSE
+whole,physical,whole,FALSE
+grated,physical,grated,FALSE
+bread,physical,bread,TRUE
+porridge,physical,porridge,TRUE
+sauce,physical,sauce,TRUE
+soup,physical,soup,TRUE
+ripe,maturity,ripe,FALSE
+unripe,maturity,unripe,FALSE
+immature,maturity,unripe,FALSE
+mature,maturity,ripe,FALSE
+semi skimmed,fat,low,FALSE
+skimmed,fat,low,FALSE
+low fat,fat,low,FALSE
+lean,fat,low,FALSE
+high fat,fat,high,FALSE
+full fat,fat,high,FALSE
+fatty,fat,high,FALSE
+with salt,additive,salt,FALSE
+without salt,additive,no salt,FALSE
+with sugar,additive,sugar,FALSE
+sweetened,additive,sugar,FALSE
+unsweetened,additive,no sugar,FALSE
+fortified,additive,fortified,FALSE
+unfortified,additive,unfortified,FALSE
+leaf,part,leaf,TRUE
+leaves,part,leaf,TRUE
+root,part,root,TRUE
+stem,part,stem,TRUE
+seed,part,seed,TRUE
+kernel,part,kernel,TRUE
+flesh,part,flesh,TRUE
+yolk,part,yolk,TRUE
+wing,part,wing,TRUE
+breast,part,breast,TRUE
+thigh,part,thigh,TRUE
+liver,part,liver,TRUE
+skin,part,skin,TRUE
+sausage,processing,processed,TRUE
+salami,processing,processed,TRUE
+ham,processing,processed,TRUE
+bacon,processing,processed,TRUE
+luncheon,processing,processed,TRUE
+hot dog,processing,processed,TRUE
+corned,processing,processed,TRUE
+jerky,processing,processed,TRUE
+pate,processing,processed,TRUE
+processed,processing,processed,FALSE
+unprocessed,processing,unprocessed,FALSE
+not processed,processing,unprocessed,FALSE
+refined,processing,refined,FALSE
+dehulled,processing,dehulled,FALSE
+decorticated,processing,dehulled,FALSE
+polished,processing,refined,FALSE
+wholemeal,processing,wholegrain,FALSE
+whole grain,processing,wholegrain,FALSE
+minced,physical,minced,TRUE
+medium fat,fat,medium,FALSE
+lean and fat,fat,medium,FALSE

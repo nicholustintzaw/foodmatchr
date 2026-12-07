@@ -1,0 +1,15 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+inst/doc
+/doc/
+/Meta/
+*.Rcheck/
+foodmatchr_*.tar.gz
+
+# Never commit project data: food lists, reference databases, review workbooks
+data-raw/private/
+*.dta
+*.xlsx
+!inst/extdata/examples/*.xlsx

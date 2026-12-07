@@ -1,0 +1,187 @@
+---
+title: "foodmatchr design: hierarchy, facets, scoring and review"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{foodmatchr design: hierarchy, facets, scoring and review}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+*Status: design draft, 6 December 2026. Sections marked **open** need a team decision.*
+
+## 1. What the package is for and what it is not
+
+foodmatchr produces **ranked, explained candidate lists** and **manages review
+rounds**. It does not aim to finalise matches automatically. Manual review and
+country-expert opinion remain necessary, often over more than one round. Success
+means two things: reviewers spend their time on judgement rather than searching,
+and every decision is recorded so it can be reproduced.
+
+## 2. Workflow
+
+| Step | What happens | Function | Status |
+|---|---|---|---|
+| 0 | User prepares an **English name** column and a separate **local name** column | `fm_check_input()` | done |
+| 1 | The same facet parser runs on **both** the diet list and the reference (Intake / EI) list | `fm_facets()` | done (v0) |
+| 2a | **Identity** match; user-set cut-off; items that fail stop here | `fm_match()` | done (v0) |
+| 2b | **Cooking / preservation / physical form** compared, ranked, optional cut-off | `fm_match()` | done (v0) |
+| 2c | **Other facets** (part, maturity, fat, additive) | `fm_match()` | done (v0) |
+| 3 | Component scores and hierarchical sort (banded by default) | `fm_score()` | done (v0) |
+| 4 | Export review workbook; reviewers select, code and comment | `fm_review_export()` | done (v0) |
+| 5 | Import, validate, append to decision log; repeat for more rounds | `fm_review_import()` | done (v0) |
+
+## 3. Step 0: input preparation (user's responsibility)
+
+Translation and separation of local names happens **before** matching. The
+package only checks the result:
+
+```{r}
+library(foodmatchr)
+diet <- read.csv(system.file("extdata", "examples", "example_diet.csv", package = "foodmatchr"),
+                 colClasses = "character")
+fm_check_input(diet, code = "code", name_en = "name_en", name_local = "name_local")
+```
+
+The local name is kept and carried into the review workbook, where it helps
+country experts. Later, it can also feed the synonym table.
+
+## 4. Step 1: balanced facet decomposition
+
+Both lists go through **the same parser with the same lexicon**:
+
+```{r}
+ref <- read.csv(system.file("extdata", "examples", "example_reference.csv", package = "foodmatchr"),
+                colClasses = "character")
+fd <- fm_facets(diet, source = "diet")
+fr <- fm_facets(ref,  source = "reference")
+fd[, c("name", "identity", "cooking", "preservation", "physical", "fat")]
+fr[, c("name", "identity", "identity_qualifier", "cooking", "preservation", "physical")]
+```
+
+**"Not stated" is not "different".** Reference names are mostly commodity-level
+("Beef meat"). In the demonstration data, about 1% of Intake/GDQS names state a
+cooking method, against about half of diet names. Comparing facets therefore
+uses five states:
+
+```{r}
+fm_compare_facets(query     = c("boiled", "raw",   "boiled", NA,      NA),
+                  reference = c("boiled", "fried", NA,       "fried", NA))
+```
+
+`ref_not_stated` is the automatic version of the manual flag *form not matched
+(boiled / dried / ...)*.
+
+**Reference tags and implied facets.** In the Intake list many items share a
+name and differ only in `tag1` / `tag2`, most often "Processed meat" vs "Not
+processed meat (fresh meat)". The lexicon table `descriptor_map.csv` turns tag
+values into facets, including the `processing` facet. Diet names rarely say
+"unprocessed", so `implied_facets.csv` fills it from identity words on **both**
+lists. A stated value always wins, and two implied values count as "not stated":
+
+```{r}
+r2 <- fm_facets(data.frame(code = c("P", "U"), name = "Pork meat",
+                           tag1 = c("Processed meat", "Not processed meat (fresh meat)")),
+                code = "code", name = "name", descriptors = "tag1")
+d2 <- fm_facets(c("Pork, lean, boiled", "Pork, smoked"))
+fm_match(d2, r2, identity_min = 0.3)$candidates[, c("query_name", "ref_code", "r_descriptor",
+                                                     "rank", "state_processing", "total")]
+```
+
+**Open: is "part" part of identity?** Cassava *leaf* vs cassava *root* is an
+identity difference, while egg *yolk* was matched to *Hen eggs*. In v0, part
+words are recorded in the `part` facet **and** kept in identity. The question
+is whether part should instead be weighed only at stage (c).
+
+## 5. Step 2: hierarchical matching with user-defined cut-offs
+
+```
+            all reference items
+                   │  share ≥1 identity token (after synonyms / compounds)
+                   ▼
+ (a) IDENTITY   identity_score ≥ identity_min ?  ── no ─►  no_identity_match list
+                   │ yes                                  (manual search / proxy / unmatched)
+                   ▼
+ (b) FORM       cooking · preservation · physical · processing
+                rank + flag; drop if form_score < form_min (optional)
+                drop conflicts if drop_conflict = TRUE (optional)
+                   ▼
+ (c) OTHER      part · maturity · fat · additive
+                rank + flag; drop if other_score < other_min (optional)
+                   ▼
+              top-k candidates per diet item, sorted
+```
+
+* `identity_min` is **required**, and no default value is suggested.
+* At stage (b) the default is **rank only** (`form_min = NULL`). The reason:
+  if form were a hard gate, the common generic reference ("Beef meat") would be
+  dropped for nearly every cooked diet item, because the reference rarely
+  states a form. Users can still set a form cut-off, or drop conflicts.
+* Items that fail at (a) are **not discarded**. They are the list that needs
+  manual search, a proxy rule, or an "unmatched" decision.
+
+## 6. Step 3: scoring (**open**, options for discussion)
+
+### 6.1 Components (kept separate in the output)
+
+**Identity score (0–1)** combines:
+
+* *token overlap*, weighted by rarity (IDF): rare words such as *salmon* or
+  *teff* count more than *fish* or *meat*. Coverage is measured both ways: how
+  much of the diet identity the candidate covers, and how much extra the
+  candidate adds ("Egg salad" adds *salad*);
+* *string similarity on the identity tokens only* (for example Jaro-Winkler or
+  bigram similarity of "salmon fish" vs "salmon"). This catches typos
+  ("Waxgoured") without letting cooking words and salt notes dominate, which
+  was the weakness of whole-name fuzzy matching.
+
+  `identity = (1 − s) × token_overlap + s × string_similarity`, with `s` around 0.2–0.3.
+
+**Form score (0–1):** mean over cooking, preservation, physical form and processing.
+`match` = 1, `ref_not_stated` / `query_not_stated` = 0.5, `both_not_stated`
+= excluded (or 1), `conflict` = 0.
+
+**Other score (0–1):** the same rule over part, maturity, fat and additive.
+
+### 6.2 How to combine them
+
+| Option | Rule | Pros | Cons |
+|---|---|---|---|
+| A. Weighted sum | `0.7·identity + 0.2·form + 0.1·other` | Simple, one number | Form can overturn a small identity gap; weights are arbitrary |
+| B. Strict lexicographic | sort by identity, then form, then other | Mirrors the hierarchy exactly | Tiny identity differences (0.81 vs 0.80) override any form evidence |
+| **C. Banded lexicographic (proposed)** | sort by identity **band** (for example width 0.1), then by weighted total within band | Keeps the hierarchy; form breaks near-ties | One extra parameter (band width) |
+
+The draft proposal is **C**, with all three components and the facet states
+shown in the review sheet, so reviewers can see *why* a candidate ranks where
+it does. Weights, band width and cut-offs would be calibrated with
+`fm_benchmark()` on past decisions (for example the three-country master
+file). They would be reported, not hidden.
+
+### 6.3 Knowledge overrides
+
+Synonyms, compound words, proxy rules (Gac fruit → Pumpkin) and default rules
+(unspecified milk fat → full fat) are **tables, not scores**. A proxy rule adds
+its target as a labelled candidate (`source = "proxy_rule"`), and the reviewer
+still decides.
+
+## 7. Steps 4–5: review rounds and the decision log
+
+Review workbook columns:
+
+* *keys* (locked, stored as text): `review_id`, `query_code`, `ref_code`, `round`
+* *evidence*: names, local name, facets on both sides, facet states, three component scores, total, rank
+* *reviewer input*: `select_final`, `match_code`, `form_gap_note`, `assumption_note`, `comment`, `expert_question`, `expert_response`, `reviewer`, `review_date`
+* one free row per item for a reference code found manually
+
+Match codes (**open**, a draft for confirmation):
+
+```{r}
+fm_match_codes()
+```
+
+The decision log is an append-only CSV. It records the round, reviewer, date
+and reference-database version. Re-running after a reference update re-exports
+only new items and items whose candidates changed.

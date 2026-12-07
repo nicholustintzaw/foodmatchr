@@ -1,0 +1,88 @@
+#' Load the matching lexicon (knowledge tables)
+#'
+#' The lexicon is a set of plain CSV tables, so domain knowledge can be
+#' reviewed, edited and versioned without changing code:
+#'
+#' * `facet_terms.csv`: term -> facet (cooking, preservation, physical,
+#'   maturity, fat, additive, part) and normalised value. `keep_in_identity`
+#'   marks words that are also foods or parts in their own right ("flour",
+#'   "bread", "leaf").
+#' * `synonyms.csv`: variant -> canonical token. `context = "not_dairy"`
+#'   applies the mapping only when no dairy word is present (cow -> beef,
+#'   but "cow milk" stays as it is).
+#' * `stopwords.csv`: words with no food identity.
+#' * `qualifier_words.csv`: words that weakly signal identity: `category`
+#'   (fruit, fish) or `dish` (curry, salad).
+#' * `descriptor_map.csv` (optional): full descriptor values from extra
+#'   columns such as Intake `tag1` / `tag2` -> facet and value. Facet
+#'   `qualifier` means "parse this text as a bracketed qualifier"; facet
+#'   `ignore` drops the value ("Another color", "Not red"). Values not in the
+#'   table are parsed as bracketed qualifiers.
+#' * `implied_facets.csv` (optional): rules that fill a facet the name does
+#'   not state. A `trigger` word in the identity sets the value (any meat
+#'   word -> `processing = unprocessed`; seeds, grains, pulses ->
+#'   `physical = whole`) unless an `except` word for the same facet is
+#'   present ("egg", "broth"). A stated value always wins. The same rules
+#'   run on both lists.
+#'
+#' @param dir Folder holding the CSV files. `NULL` (default) uses the tables
+#'   shipped with the package. To customise, copy the shipped folder
+#'   (`system.file("extdata", "lexicon", package = "foodmatchr")`), edit the
+#'   files and point `dir` at your copy.
+#'
+#' @return A named list of data frames: `facet_terms`, `synonyms`,
+#'   `stopwords`, `qualifier_words`, `descriptor_map`, `implied_facets`
+#'   (the last two are empty when their files are missing).
+#' @export
+#' @examples
+#' lex <- fm_lexicon()
+#' head(lex$facet_terms)
+fm_lexicon <- function(dir = NULL) {
+  if (is.null(dir)) dir <- system.file("extdata", "lexicon", package = "foodmatchr")
+  files <- c(facet_terms = "facet_terms.csv", synonyms = "synonyms.csv",
+             stopwords = "stopwords.csv", qualifier_words = "qualifier_words.csv")
+  paths <- file.path(dir, files)
+  missing <- !file.exists(paths)
+  if (any(missing)) {
+    stop("Lexicon file(s) not found in '", dir, "': ",
+         paste(files[missing], collapse = ", "), call. = FALSE)
+  }
+  out <- lapply(paths, utils::read.csv, stringsAsFactors = FALSE,
+                encoding = "UTF-8", na.strings = "")
+  names(out) <- names(files)
+  # optional tables (older lexicon folders may not have them)
+  opt <- list(
+    descriptor_map = list(file = "descriptor_map.csv",
+                          empty = data.frame(descriptor = character(0), facet = character(0),
+                                             value = character(0), stringsAsFactors = FALSE)),
+    implied_facets = list(file = "implied_facets.csv",
+                          empty = data.frame(word = character(0), facet = character(0),
+                                             value = character(0), role = character(0),
+                                             stringsAsFactors = FALSE)))
+  for (nm in names(opt)) {
+    pth <- file.path(dir, opt[[nm]]$file)
+    out[[nm]] <- if (file.exists(pth)) {
+      utils::read.csv(pth, stringsAsFactors = FALSE, encoding = "UTF-8", na.strings = "")
+    } else opt[[nm]]$empty
+  }
+  out$descriptor_map$key <- tolower(gsub("\\s+", " ", trimws(out$descriptor_map$descriptor)))
+  out$facet_terms$term <- tolower(trimws(out$facet_terms$term))
+  out$facet_terms$keep_in_identity <- as.logical(out$facet_terms$keep_in_identity)
+  # longest terms first so "boiled drained" wins over "boiled"
+  out$facet_terms <- out$facet_terms[order(-nchar(out$facet_terms$term)), ]
+  out$synonyms$context[is.na(out$synonyms$context)] <- ""
+  structure(out, class = c("fm_lexicon", "list"))
+}
+
+#' @export
+print.fm_lexicon <- function(x, ...) {
+  cat("<fm_lexicon>\n")
+  cat("  facet terms :", nrow(x$facet_terms), "(",
+      paste(unique(x$facet_terms$facet), collapse = ", "), ")\n")
+  cat("  synonyms    :", nrow(x$synonyms), "\n")
+  cat("  stopwords   :", nrow(x$stopwords), "\n")
+  cat("  qualifiers  :", nrow(x$qualifier_words), "\n")
+  cat("  descriptors :", NROW(x$descriptor_map), "mapped values\n")
+  cat("  implied     :", NROW(x$implied_facets), "rules\n")
+  invisible(x)
+}

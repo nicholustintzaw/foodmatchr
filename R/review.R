@@ -1,0 +1,307 @@
+#' Match-result codes used in manual review
+#'
+#' Returns the code list reviewers use in the `match_code` column of the
+#' review workbook. It follows the documentation categories of the
+#' Diet-vs-EI matching workflow (exact / with assumption / proxy /
+#' unmatched), with form gaps and multi-ingredient matches split out.
+#' **The code list is a draft for team confirmation.** It is stored in
+#' `inst/extdata/lexicon/match_codes.csv`.
+#'
+#' @param file Optional path to a custom code table with columns `code`,
+#'   `label`, `definition`.
+#' @return A data frame of codes.
+#' @export
+#' @examples
+#' fm_match_codes()
+fm_match_codes <- function(file = NULL) {
+  if (is.null(file)) file <- system.file("extdata", "lexicon", "match_codes.csv", package = "foodmatchr")
+  utils::read.csv(file, stringsAsFactors = FALSE, encoding = "UTF-8")
+}
+
+# columns the reviewer fills in
+.fm_reviewer_cols <- c("select_final", "match_code", "manual_ref_code", "manual_ref_name",
+                       "form_gap_note", "assumption_note", "comment",
+                       "expert_question", "expert_response", "reviewer", "review_date")
+
+#' Export candidates for manual review
+#'
+#' Writes an Excel workbook with these sheets:
+#'
+#' * **review**: one row per query item x candidate, sorted by rank, followed
+#'   by one `manual_entry` row per item for a reference item found by hand
+#'   (or for an "unmatched" decision). Items that failed the identity stage
+#'   get only the manual row.
+#'   * Key columns (`review_id`, `query_code`, `ref_code`, ...) are stored as
+#'     text and should not be edited.
+#'   * Reviewers fill in `select_final` (1 = chosen), `match_code` (see the
+#'     codes sheet), `manual_ref_code` / `manual_ref_name` (manual rows
+#'     only), notes, expert question / response, `reviewer` and
+#'     `review_date`.
+#' * **match_codes**: the code list.
+#' * **instructions**: how to fill in the sheet.
+#' * **settings**: matching settings and run date.
+#'
+#' @param x An `fm_candidates` object from [fm_match()].
+#' @param file Path of the `.xlsx` workbook to write.
+#' @param query_info Optional data frame with extra query columns to show
+#'   (for example local name, consumption count), keyed by a `code` column.
+#' @param ref_info Optional data frame with extra reference columns (for
+#'   example GDQS food group), keyed by a `code` column (for example the
+#'   fmdcode).
+#' @param decision_log Optional decision log (data frame or CSV path) from
+#'   [fm_review_import()]. Items that already have a closed decision are
+#'   left out, unless `include_decided = TRUE`.
+#' @param round Review round number, written to every row.
+#' @param include_decided Re-export items that already have a decision.
+#' @param overwrite Overwrite an existing file.
+#' @return Invisibly, the review table that was written.
+#' @export
+fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decision_log = NULL, round = 1,
+                             include_decided = FALSE, overwrite = FALSE) {
+  if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
+  stopifnot(inherits(x, "fm_candidates"))
+  if (file.exists(file) && !overwrite) stop("File exists: ", file, " (use overwrite = TRUE).", call. = FALSE)
+
+  cand <- x$candidates
+  evid <- c("rank", "channel", "identity_score", "form_score", "other_score", "total", "form_gap",
+            grep("^state_", names(cand), value = TRUE),
+            "q_identity", "r_identity", grep("^(q|r)_(cooking|preservation|physical|processing|part|maturity|fat|additive|implied|descriptor)$",
+                                             names(cand), value = TRUE))
+  cand_rows <- data.frame(row_type = rep("candidate", nrow(cand)),
+                          cand[, c("query_code", "query_name", "ref_code", "ref_name", evid)],
+                          stringsAsFactors = FALSE)
+
+  # one manual-entry row per query item (incl. those with no identity match)
+  q_all <- unique(rbind(
+    data.frame(query_code = cand$query_code, query_name = cand$query_name, no_identity_candidate = 0L),
+    if (nrow(x$no_identity_match)) data.frame(query_code = x$no_identity_match$code,
+                                              query_name = x$no_identity_match$name,
+                                              no_identity_candidate = 1L)))
+  q_all <- q_all[!duplicated(q_all$query_code), ]
+  manual <- data.frame(row_type = "manual_entry", query_code = q_all$query_code,
+                       query_name = q_all$query_name, ref_code = NA_character_,
+                       ref_name = NA_character_, rank = 99L, stringsAsFactors = FALSE)
+  rev <- .fm_bind_fill(cand_rows, manual)
+  rev$no_identity_candidate <- q_all$no_identity_candidate[match(rev$query_code, q_all$query_code)]
+
+  # drop items already decided
+  if (!is.null(decision_log) && !include_decided) {
+    cur <- fm_current_decisions(decision_log)
+    done <- cur$query_code[cur$status == "decided"]
+    rev <- rev[!rev$query_code %in% done, ]
+  }
+
+  add_info <- function(rev, info, key, prefix) {
+    stopifnot("code" %in% names(info))
+    extra <- info[, setdiff(names(info), c("name", "name_en")), drop = FALSE]
+    names(extra)[names(extra) != "code"] <- paste0(prefix, names(extra)[names(extra) != "code"])
+    cbind(rev, extra[match(rev[[key]], as.character(extra$code)), setdiff(names(extra), "code"), drop = FALSE])
+  }
+  if (!is.null(query_info)) rev <- add_info(rev, query_info, "query_code", "query_")
+  if (!is.null(ref_info))   rev <- add_info(rev, ref_info, "ref_code", "ref_")
+
+  rev <- rev[order(rev$query_code, rev$rank), ]
+  rev$round <- as.character(round)
+  rev$review_id <- paste(rev$query_code, ifelse(rev$row_type == "manual_entry", "manual",
+                                                 paste0("r", rev$rank)), sep = "|")
+  for (cc in .fm_reviewer_cols) rev[[cc]] <- NA_character_
+  key_cols <- c("review_id", "round", "row_type", "query_code", "query_name", "ref_code", "ref_name",
+                "no_identity_candidate")
+  front <- c(key_cols, setdiff(grep("^(query|ref)_", names(rev), value = TRUE), key_cols), "rank", "total",
+             "identity_score", "form_score", "other_score", "form_gap", .fm_reviewer_cols)
+  rev <- rev[, c(front, setdiff(names(rev), front))]
+  for (cc in c("review_id", "query_code", "ref_code", "manual_ref_code")) rev[[cc]] <- as.character(rev[[cc]])
+  rownames(rev) <- NULL
+
+  # ---- workbook ----
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "review")
+  openxlsx::writeData(wb, "review", rev, withFilter = TRUE)
+  hdr_key <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#D9D9D9", wrapText = TRUE)
+  hdr_rev <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#FCE4B6", wrapText = TRUE)
+  hdr_evd <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#DDEBF7", wrapText = TRUE)
+  col_of <- function(nm) match(nm, names(rev))
+  openxlsx::addStyle(wb, "review", hdr_evd, rows = 1, cols = seq_along(rev))
+  openxlsx::addStyle(wb, "review", hdr_key, rows = 1, cols = col_of(key_cols))
+  openxlsx::addStyle(wb, "review", hdr_rev, rows = 1, cols = col_of(.fm_reviewer_cols))
+  # shade alternate query items; highlight manual rows
+  grp <- cumsum(!duplicated(rev$query_code)) %% 2 == 0
+  if (any(grp)) openxlsx::addStyle(wb, "review", openxlsx::createStyle(fgFill = "#F7F7F7"),
+                                   rows = which(grp) + 1, cols = seq_along(rev), gridExpand = TRUE)
+  man <- which(rev$row_type == "manual_entry") + 1
+  if (length(man)) openxlsx::addStyle(wb, "review", openxlsx::createStyle(fontColour = "#7F6000", textDecoration = "italic"),
+                                      rows = man, cols = seq_along(rev), gridExpand = TRUE, stack = TRUE)
+  n <- nrow(rev) + 1
+  if (nrow(rev)) {
+    openxlsx::dataValidation(wb, "review", cols = col_of("select_final"), rows = 2:n,
+                             type = "list", value = '"0,1"')
+    codes <- fm_match_codes()
+    openxlsx::addWorksheet(wb, "match_codes")
+    openxlsx::writeData(wb, "match_codes", codes)
+    openxlsx::dataValidation(wb, "review", cols = col_of("match_code"), rows = 2:n, type = "list",
+                             value = paste0("'match_codes'!$A$2:$A$", nrow(codes) + 1))
+  }
+  openxlsx::freezePane(wb, "review", firstActiveRow = 2, firstActiveCol = col_of("ref_name") + 1)
+  openxlsx::setColWidths(wb, "review", cols = col_of(c("query_name", "ref_name")), widths = 40)
+  openxlsx::setColWidths(wb, "review", cols = col_of(c("comment", "form_gap")), widths = 30)
+
+  openxlsx::addWorksheet(wb, "instructions")
+  openxlsx::writeData(wb, "instructions", data.frame(instructions = c(
+    "One block per diet item: candidate rows (rank 1 = best) and one manual_entry row.",
+    "Grey header = keys: do not edit. Orange header = reviewer columns. Blue header = evidence.",
+    "Choose the final match: select_final = 1 on that row and give a match_code (see match_codes sheet).",
+    "Several reference items for one diet item are allowed only with match_code 5 (multi-ingredient).",
+    "Correct item not listed: on the manual_entry row, fill manual_ref_code (e.g. fmdcode) and manual_ref_name, select_final = 1, match_code.",
+    "No defensible match: manual_entry row, select_final = 1, match_code = 9.",
+    "Codes 3 (assumption) and 4 (proxy) need a comment or assumption_note.",
+    "Leave select_final empty for items still open (e.g. waiting for expert response); they return in the next round.",
+    "Rows with select_final = 0 or empty are not imported as decisions.")))
+  openxlsx::addWorksheet(wb, "settings")
+  s <- x$settings
+  openxlsx::writeData(wb, "settings", data.frame(
+    setting = c(names(s), "review_round", "exported_at"),
+    value = c(vapply(s, function(v) if (is.null(v)) "NULL" else paste(names(v), v, sep = ifelse(is.null(names(v)), "", "="), collapse = ", "), ""),
+              as.character(round), format(Sys.time(), "%Y-%m-%d %H:%M"))))
+  openxlsx::saveWorkbook(wb, file, overwrite = overwrite)
+  message("Review workbook written: ", file, " (", length(unique(rev$query_code)), " items, ",
+          nrow(rev), " rows)")
+  invisible(rev)
+}
+
+#' Import a completed review workbook and update the decision log
+#'
+#' Reads the `review` sheet of a workbook written by [fm_review_export()],
+#' validates the reviewer input and appends valid decisions to the decision
+#' log.
+#'
+#' Checks:
+#' * each item has at most one row with `select_final = 1`, unless all its
+#'   selected rows have `match_code` 5 (multi-ingredient);
+#' * selected rows have a valid `match_code`;
+#' * a selected manual row has `manual_ref_code`, unless `match_code` is 9
+#'   (unmatched);
+#' * codes 3 and 4 have a comment or assumption note.
+#'
+#' Items with errors are not imported; they are listed in the report.
+#' Items without a selection stay **open** and return in the next export.
+#' The log is append-only, so earlier rounds are kept as an audit trail;
+#' [fm_current_decisions()] gives the latest decision per item.
+#'
+#' @param file Path of the reviewed workbook.
+#' @param decision_log Existing decision log (data frame or CSV path), or
+#'   `NULL` to start a new one.
+#' @param reference_version Label of the reference database version (for
+#'   example the Intake / EI file name or date).
+#' @param log_file Optional CSV path; if given, the updated log is written
+#'   there.
+#' @return A list with `log` (the updated decision log), `report` (one row
+#'   per item: imported / open / error and the reason) and `summary`.
+#' @export
+fm_review_import <- function(file, decision_log = NULL, reference_version = NA_character_,
+                             log_file = NULL) {
+  if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
+  rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
+  need <- c("review_id", "round", "row_type", "query_code", "query_name", "ref_code", "ref_name",
+            "select_final", "match_code", "manual_ref_code")
+  miss <- setdiff(need, names(rev))
+  if (length(miss)) stop("Not a foodmatchr review sheet; missing: ", paste(miss, collapse = ", "), call. = FALSE)
+  for (cc in setdiff(c(need, .fm_reviewer_cols), names(rev))) rev[[cc]] <- NA
+  chr <- c("review_id", "query_code", "ref_code", "manual_ref_code", "manual_ref_name", "comment",
+           "assumption_note", "form_gap_note", "expert_question", "expert_response", "reviewer", "review_date")
+  for (cc in chr) rev[[cc]] <- as.character(rev[[cc]])
+  rev$select_final <- suppressWarnings(as.integer(rev$select_final))
+  rev$match_code <- suppressWarnings(as.integer(rev$match_code))
+  codes <- fm_match_codes()
+
+  sel <- rev[!is.na(rev$select_final) & rev$select_final == 1, ]
+  items <- unique(rev$query_code)
+  report <- data.frame(query_code = items, status = "open", reason = "no selection",
+                       stringsAsFactors = FALSE)
+  blank <- function(v) is.na(v) | trimws(v) == ""
+  ok_rows <- list()
+  for (q in unique(sel$query_code)) {
+    s <- sel[sel$query_code == q, ]
+    err <- character(0)
+    if (any(is.na(s$match_code)) || any(!s$match_code %in% codes$code)) err <- c(err, "missing or invalid match_code")
+    if (nrow(s) > 1 && !all(s$match_code %in% 5)) err <- c(err, "several rows selected without match_code 5")
+    man_bad <- s$row_type == "manual_entry" & blank(s$manual_ref_code) & !(s$match_code %in% 9)
+    if (any(man_bad)) err <- c(err, "manual row selected without manual_ref_code")
+    needs_note <- s$match_code %in% c(3, 4) & blank(s$comment) & blank(s$assumption_note)
+    if (any(needs_note)) err <- c(err, "code 3/4 without comment or assumption_note")
+    if (length(err)) {
+      report$status[report$query_code == q] <- "error"
+      report$reason[report$query_code == q] <- paste(err, collapse = "; ")
+    } else {
+      report$status[report$query_code == q] <- "imported"
+      report$reason[report$query_code == q] <- ""
+      ok_rows[[q]] <- s
+    }
+  }
+
+  new <- if (length(ok_rows)) do.call(rbind, ok_rows) else sel[0, ]
+  if (nrow(new)) {
+    is_man <- new$row_type == "manual_entry"
+    new$ref_code[is_man] <- new$manual_ref_code[is_man]
+    new$ref_name[is_man] <- if ("manual_ref_name" %in% names(new)) new$manual_ref_name[is_man] else NA
+  }
+  log_new <- data.frame(
+    query_code = new$query_code, query_name = new$query_name,
+    ref_code = new$ref_code, ref_name = new$ref_name,
+    match_code = new$match_code,
+    match_label = codes$label[match(new$match_code, codes$code)],
+    source_row = new$row_type,
+    form_gap = if ("form_gap" %in% names(new)) new$form_gap else NA,
+    form_gap_note = new$form_gap_note, assumption_note = new$assumption_note,
+    comment = new$comment, expert_question = new$expert_question,
+    expert_response = new$expert_response, reviewer = new$reviewer,
+    review_date = new$review_date, round = as.character(new$round),
+    reference_version = reference_version,
+    imported_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
+    source_file = basename(file), stringsAsFactors = FALSE)
+
+  old <- .fm_read_log(decision_log)
+  log <- if (is.null(old)) log_new else .fm_bind_fill(old, log_new)
+  if (!is.null(log_file)) utils::write.csv(log, log_file, row.names = FALSE, fileEncoding = "UTF-8", na = "")
+
+  summ <- table(factor(report$status, levels = c("imported", "open", "error")))
+  message("fm_review_import(): ", summ[["imported"]], " imported, ", summ[["open"]], " open, ",
+          summ[["error"]], " with errors")
+  list(log = log, report = report, summary = summ)
+}
+
+#' Current decision per item from a decision log
+#'
+#' Keeps the rows from each item's latest import (by `imported_at`, then
+#' `round`). Several rows per item remain only for multi-ingredient
+#' decisions.
+#'
+#' @param decision_log Decision log (data frame or CSV path).
+#' @return The current decisions, with a `status` column (`"decided"`).
+#' @export
+fm_current_decisions <- function(decision_log) {
+  log <- .fm_read_log(decision_log)
+  if (is.null(log) || !nrow(log)) return(data.frame(query_code = character(0), status = character(0)))
+  key <- paste(log$imported_at, sprintf("%05d", suppressWarnings(as.integer(log$round))))
+  latest <- stats::ave(key, log$query_code, FUN = max)
+  cur <- log[key == latest, ]
+  cur$status <- "decided"
+  rownames(cur) <- NULL
+  cur
+}
+
+# ---- internal ----------------------------------------------------------------
+.fm_read_log <- function(x) {
+  if (is.null(x)) return(NULL)
+  if (is.character(x)) {
+    if (!file.exists(x)) return(NULL)
+    x <- utils::read.csv(x, colClasses = "character", encoding = "UTF-8")
+  }
+  x$match_code <- suppressWarnings(as.integer(x$match_code))
+  x
+}
+
+.fm_bind_fill <- function(a, b) {
+  for (cc in setdiff(names(b), names(a))) a[[cc]] <- rep(NA, nrow(a))
+  for (cc in setdiff(names(a), names(b))) b[[cc]] <- rep(NA, nrow(b))
+  rbind(a, b[, names(a)])
+}

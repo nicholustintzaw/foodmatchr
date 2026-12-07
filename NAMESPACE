@@ -1,0 +1,20 @@
+# Hand-written for now. Once roxygen2 is installed, run devtools::document()
+# and this file will be regenerated from the @export tags in R/.
+
+export(fm_check_input)
+export(fm_clean)
+export(fm_compare_facets)
+export(fm_current_decisions)
+export(fm_facets)
+export(fm_lexicon)
+export(fm_match)
+export(fm_match_codes)
+export(fm_review_export)
+export(fm_review_import)
+export(fm_score)
+
+S3method(print, fm_candidates)
+S3method(print, fm_facets)
+S3method(print, fm_lexicon)
+
+importFrom(utils, read.csv)

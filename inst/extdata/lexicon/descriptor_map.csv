@@ -1,0 +1,27 @@
+descriptor,facet,value,note
+Not processed meat (fresh meat),processing,unprocessed,Intake meat tag
+Processed meat,processing,processed,Intake meat tag
+Ground or powdered,physical,powder,seeds / spices / pulses
+Made from ground or powdered seeds,physical,powder,
+Whole,physical,whole,seeds / spices / pulses / whole-grain flour
+Made from whole seeds,physical,whole,
+Refined,processing,refined,flours
+Decorticated,processing,dehulled,grains
+Dehulled,processing,dehulled,grains
+High fat,fat,high,
+Low fat,fat,low,
+Ripe,maturity,ripe,
+Liquid,physical,liquid,oils
+Semi-solid,physical,semisolid,oils
+Spreadable,physical,spreadable,
+Red meat (not poultry or game meat),qualifier,red meat,keep only the positive part
+Fish meat,qualifier,fish,
+Non alcoholic (Apple cider),qualifier,apple cider,
+Another type of meat (poultry or game or red meat),ignore,,placeholder
+"Another type of meat (poultry, game, or red meat)",ignore,,placeholder
+Another color,ignore,,placeholder
+Not red,ignore,,negation
+Not sweet,ignore,,negation
+Not spreadable,ignore,,negation
+Non-alcoholic,ignore,,negation
+Vegetarian,ignore,,

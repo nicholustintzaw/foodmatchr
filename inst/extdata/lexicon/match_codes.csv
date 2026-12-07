@@ -1,0 +1,8 @@
+code,label,definition
+1,Exact or close match,Food identity and relevant form are adequately represented
+2,Matched with form gap,Identity matched; cooking/preservation/physical form not available in the reference
+3,Matched with assumption,Identity matched; a default rule was applied (e.g. unspecified fat level -> full fat)
+4,Proxy match,A different but comparable food was deliberately used
+5,Multi-ingredient match,The item is matched to several reference items with ingredient shares
+9,Unmatched,No defensible equivalent in the reference database
+0,Candidate not selected,Candidate reviewed and rejected
