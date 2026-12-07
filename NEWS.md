@@ -1,5 +1,9 @@
 # foodmatchr 0.0.0.9000
 
+## 2026-12-07: stop word
+
+* `unspecified` added to `stopwords.csv`: Intake names such as "Fish (unspecified type)" now score as the plain food. Vietnam diet check: rank 1 59.6% → 59.5% (one item), top 3/5/10 unchanged. Found while matching the Vietnam food environment detailed audit.
+
 ## 2026-12-06 (third update): reference tags and the processing facet
 
 * New facet **`processing`** (processed / unprocessed meat; refined, dehulled, wholegrain cereal). It is compared at stage (b) with cooking, preservation and physical form.
