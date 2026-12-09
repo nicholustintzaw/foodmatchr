@@ -2,7 +2,7 @@
 
 **Facet-based food-item matching between dietary data and reference databases, with managed manual review.**
 
-> Status: early development (0.0.0.9000). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export/import with a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Design notes: `vignette("design")`.
+> Status: early development (0.0.0.9002). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export/import with a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Design notes: `vignette("design")`.
 
 ## Why
 
@@ -92,6 +92,8 @@ m <- fm_run_match(diet, ref, "code", "name_en", "code", "name_en", out_dir = "ou
 | `fm_nearest()` | most similar name in another list | `fm_nearest` |
 | `fm_flag_share()` | records and units with a flag, by group | `fm_flag_share` |
 | `fm_format_num()`, `fm_write_csv()` | fixed-decimal text; CSV output | `string()`, `fm_export_csv` |
+| `fm_qc_check()`, `fm_write_qc()` | QC workbook: summary sheet + one sheet per check with all observed rows (and CSVs) | `fm_qc_init`, `fm_qc_add`, `fm_export_qc` |
+| `fm_registry_ids()` | stable ids from a registry file (known keys keep their id, new keys get the next number) | `fm_registry_ids` |
 
 The Stata twins give the same output as R, so a workflow step can be run in either.
 

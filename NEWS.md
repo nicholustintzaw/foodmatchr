@@ -1,3 +1,14 @@
+# foodmatchr 0.0.0.9002
+
+## 2026-12-09: QC workbooks and stable ids
+
+Taken from the food environment (FE) vs diet workflow. Stata twins in `Dofiles/Function_dofiles/foodmatchr_stata/` (loaded by `_load_all.do`) give the same output.
+
+* `fm_qc_check()`, `fm_write_qc()`: a quality check is a name, a one-sentence description and **all its observed rows** (not only a count). `fm_write_qc()` writes one workbook: a `summary` sheet (check, type, description, number of rows, sheet) and one sheet per check, plus each check as `<check>.csv` (Stata: `fm_qc_init`, `fm_qc_add`, `fm_export_qc`, in `fm_export_qc.do`).
+* `fm_registry_ids()`: reproducible pseudo codes such as `VN_OTH001`. Ids are kept in a registry CSV: a key seen before keeps its id in every run, a new key gets the next number, and ids are never renumbered or reused (Stata: `fm_registry_ids`).
+* Stata `fm_flag_share` and `fm_check_input_dta` also save a `.dta` when `saving()` ends in `.dta`.
+* Tests in `tests/testthat/test-qc.R`.
+
 # foodmatchr 0.0.0.9001
 
 ## 2026-12-08: workflow helpers moved into the package
