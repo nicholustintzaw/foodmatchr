@@ -1,3 +1,17 @@
+# foodmatchr 0.0.0.9001
+
+## 2026-12-08: workflow helpers moved into the package
+
+New functions, taken from the food environment (FE) vs diet workflow so that the project scripts hold no helper code. Each has a Stata twin with the same rules and output in `Dofiles/Function_dofiles/foodmatchr_stata/` (load with `_load_all.do`).
+
+* `fm_name_key()`: name key for comparing names. Keeps letters of any script and digits, unlike `fm_clean()` (Stata: `fm_name_key`, the `clean` option of `namesim`).
+* `fm_namesim()`: similarity (edit distance) and word share of two name vectors, row by row (Stata: `namesim`, `Function_dofiles/02_namesim.do`).
+* `fm_nearest()`: the most similar name in another list, for example a questionnaire item for each "other, specify" food (Stata: `fm_nearest`).
+* `fm_flag_share()`: records and units with a flag, by group (Stata: `fm_flag_share`).
+* `fm_format_num()`, `fm_write_csv()`: number to text with fixed decimals; CSV writing (UTF-8, empty cells for missing values) (Stata: `string(x, "%12.<d>f")`, `fm_export_csv`).
+* `fm_run_match()`: facets for both lists, `fm_match()`, the standard result files (candidates with trace columns) and the round-1 review workbook, in one call.
+* Tests in `tests/testthat/test-tools.R`.
+
 # foodmatchr 0.0.0.9000
 
 ## 2026-12-07: stop word

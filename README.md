@@ -75,6 +75,26 @@ res <- fm_review_import("review_round1.xlsx", log_file = "decision_log.csv")
 fm_current_decisions("decision_log.csv")
 ```
 
+All in one call (facets, match, result files, review workbook):
+
+```r
+m <- fm_run_match(diet, ref, "code", "name_en", "code", "name_en", out_dir = "out",
+                  workbook = "review_round1.xlsx", identity_min = 0.35, k = 10)
+```
+
+## Workflow helpers
+
+| R function | What it does | Stata twin (`Function_dofiles/foodmatchr_stata/`) |
+|---|---|---|
+| `fm_check_input()` | check a food list before matching | `fm_check_input_dta` |
+| `fm_name_key()` | name key for comparing (any script, digits kept) | `fm_name_key` |
+| `fm_namesim()` | edit-distance similarity and word share, row by row | `namesim` (`Function_dofiles/02_namesim.do`) |
+| `fm_nearest()` | most similar name in another list | `fm_nearest` |
+| `fm_flag_share()` | records and units with a flag, by group | `fm_flag_share` |
+| `fm_format_num()`, `fm_write_csv()` | fixed-decimal text; CSV output | `string()`, `fm_export_csv` |
+
+The Stata twins give the same output as R, so a workflow step can be run in either.
+
 ## Knowledge tables
 
 Domain knowledge lives in editable CSV files under `inst/extdata/lexicon/`: facet terms, synonyms, stop words, qualifier and dish words, the reference-tag map (`descriptor_map.csv`), implied-facet rules (`implied_facets.csv`), and match codes. Copy the folder, edit the files, and pass your copy with `fm_lexicon(dir = ...)`.

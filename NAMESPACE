@@ -2,6 +2,8 @@
 # and this file will be regenerated from the @export tags in R/.
 
 export(fm_check_input)
+export(fm_flag_share)
+export(fm_format_num)
 export(fm_clean)
 export(fm_compare_facets)
 export(fm_current_decisions)
@@ -9,9 +11,14 @@ export(fm_facets)
 export(fm_lexicon)
 export(fm_match)
 export(fm_match_codes)
+export(fm_name_key)
+export(fm_namesim)
+export(fm_nearest)
 export(fm_review_export)
 export(fm_review_import)
+export(fm_run_match)
 export(fm_score)
+export(fm_write_csv)
 
 S3method(print, fm_candidates)
 S3method(print, fm_facets)
