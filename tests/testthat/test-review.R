@@ -40,3 +40,19 @@ test_that("export -> review -> import round trip updates the decision log", {
   expect_false(any(rev2$query_code %in% c("D002", "D009")))
   expect_true("D003" %in% rev2$query_code)
 })
+
+test_that("export: candidate flag, dropped columns and reference-list sheet", {
+  f <- tempfile(fileext = ".xlsx")
+  rl <- data.frame(code = r$code, name = r$name)
+  expect_warning(rev <- suppressMessages(fm_review_export(m, f, ref_list = rl, ref_list_sheet = "ref_items",
+                                           drop = c("state_.*", "channel", "select_final"),
+                                           candidate_flag = "ref_candidate")), "always-kept")
+  expect_true(all(rev$ref_candidate %in% c("yes", "no")))
+  expect_false("no_identity_candidate" %in% names(rev))
+  expect_false(any(grepl("^state_", names(rev))) || "channel" %in% names(rev))
+  expect_true("select_final" %in% names(rev))                   # always kept
+  expect_true("ref_items" %in% openxlsx::getSheetNames(f))
+  expect_equal(nrow(openxlsx::read.xlsx(f, "ref_items")), nrow(rl))
+  no <- unique(m$no_identity_match$code)
+  if (length(no)) expect_true(all(rev$ref_candidate[rev$query_code %in% no] == "no"))
+})

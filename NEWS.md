@@ -1,3 +1,15 @@
+# foodmatchr 0.0.0.9004
+
+## 2026-12-09: review workbook easier to use
+
+* `fm_review_export()`:
+  * `has_candidate` column ("yes" / "no", name set by `candidate_flag`) with the key columns, replacing the 0/1 `no_identity_candidate`, so items with no proposed candidate (manual row only) are easy to filter.
+  * `ref_list` (+ `ref_list_sheet`): an extra sheet with the reference list to search for a manual or proxy match; `manual_ref_code` gets a drop-down of its first column.
+  * `drop`: regular expressions of evidence or info columns to leave out of the review sheet (keys, the candidate flag, `select_final`, `match_code` and `manual_ref_code` are always kept).
+  * Instructions sheet: `manual_ref_code` is the reference code (the old text named the Intake fmdcode).
+* `fm_run_match()` gains `review_args`, a list passed on to `fm_review_export()`.
+* Tests in `tests/testthat/test-review.R`.
+
 # foodmatchr 0.0.0.9003
 
 ## 2026-12-09: review level and action for each QC check

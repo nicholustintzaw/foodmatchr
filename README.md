@@ -2,7 +2,7 @@
 
 **Facet-based food-item matching between dietary data and reference databases, with managed manual review.**
 
-> Status: early development (0.0.0.9003). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export/import with a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Design notes: `vignette("design")`.
+> Status: early development (0.0.0.9004). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export/import with a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Design notes: `vignette("design")`.
 
 ## Why
 

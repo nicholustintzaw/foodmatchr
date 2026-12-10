@@ -25,6 +25,9 @@
 #' @param query_trace,ref_trace Optional data frames (column `code` + extra
 #'   columns) added to the candidate file.
 #' @param lexicon A lexicon from [fm_lexicon()].
+#' @param review_args Optional list of further arguments for
+#'   [fm_review_export()], for example `list(ref_list = ..., drop = ...,
+#'   candidate_flag = ...)`.
 #' @param ... Matching settings passed to [fm_match()] (`identity_min` is
 #'   required; for example `form_min`, `other_min`, `k`, `weights`, `sort`,
 #'   `identity_band`, `drop_conflict`).
@@ -33,7 +36,7 @@
 fm_run_match <- function(query, ref, query_code, query_name, ref_code, ref_name, out_dir,
                          workbook = NULL, labels = c("query", "ref"),
                          query_info = NULL, ref_info = NULL, query_trace = NULL, ref_trace = NULL,
-                         lexicon = fm_lexicon(), ...) {
+                         lexicon = fm_lexicon(), review_args = list(), ...) {
   for (dd in c("results", "review")) dir.create(file.path(out_dir, dd), showWarnings = FALSE, recursive = TRUE)
   wr <- function(x, f) utils::write.csv(x, file.path(out_dir, "results", f), row.names = FALSE,
                                         fileEncoding = "UTF-8", na = "")
@@ -73,7 +76,7 @@ fm_run_match <- function(query, ref, query_code, query_name, ref_code, ref_name,
 
   # 4. review workbook (round 1)
   if (!is.null(workbook))
-    fm_review_export(m, file.path(out_dir, "review", workbook), query_info = query_info,
-                     ref_info = ref_info, round = 1, overwrite = TRUE)
+    do.call(fm_review_export, c(list(m, file.path(out_dir, "review", workbook), query_info = query_info,
+                                     ref_info = ref_info, round = 1, overwrite = TRUE), review_args))
   invisible(m)
 }
