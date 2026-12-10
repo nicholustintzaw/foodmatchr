@@ -1,3 +1,10 @@
+# foodmatchr 0.0.0.9003
+
+## 2026-12-09: review level and action for each QC check
+
+* `fm_qc_check()` gains `level` (`"review"` (default), `"stop"` = must have 0 rows, `"info"`) and `action` (one line: what the reviewer looks for or does). The `summary` sheet of `fm_write_qc()` is now `check`, `level`, `n_rows`, `action`, `description`, `type`, `sheet`, so a review can start from the summary sheet (Stata: `fm_qc_add ..., level() action()`).
+* Tests updated in `tests/testthat/test-qc.R`.
+
 # foodmatchr 0.0.0.9002
 
 ## 2026-12-09: QC workbooks and stable ids

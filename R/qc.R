@@ -2,7 +2,7 @@
 # with the observed rows. Stata twin: fm_qc_init / fm_qc_add / fm_export_qc
 # in Dofiles/Function_dofiles/foodmatchr_stata/fm_export_qc.do.
 
-#' One quality check: name, description and the observed rows
+#' One quality check: name, review level, action, description and the observed rows
 #'
 #' @param name Check name: letters, digits and `_`, at most 31 characters
 #'   (it is also the sheet name and the CSV file name).
@@ -11,32 +11,41 @@
 #'   check with no problems has 0 rows.
 #' @param type `"detail"` (one row per observed record or item) or
 #'   `"summary"` (counts or shares).
+#' @param level What the reviewer does with it: `"stop"` (must have 0 rows;
+#'   the script stops otherwise), `"review"` (look at the rows) or `"info"`
+#'   (for reference).
+#' @param action One line: what to look for or do with the rows.
 #' @return A list of class `fm_qc_check`.
 #' @export
 #' @examples
 #' fm_qc_check("code_name_conflicts", "Codes with more than one name; one row per record.",
-#'             data.frame(code = c("01", "01"), name = c("rice", "rice white")))
-fm_qc_check <- function(name, description, data, type = c("detail", "summary")) {
+#'             data.frame(code = c("01", "01"), name = c("rice", "rice white")),
+#'             level = "review", action = "Decide which name is right for each code.")
+fm_qc_check <- function(name, description, data, type = c("detail", "summary"),
+                        level = c("review", "stop", "info"), action = "") {
   type <- match.arg(type)
+  level <- match.arg(level)
+  if (!is.character(action) || length(action) != 1 || is.na(action)) stop("`action` must be one text value.", call. = FALSE)
   if (!is.character(name) || length(name) != 1 || !grepl("^[A-Za-z0-9_]{1,31}$", name))
     stop("`name` must be letters, digits or _, at most 31 characters: ", name, call. = FALSE)
   if (!is.data.frame(data)) stop("`data` must be a data frame.", call. = FALSE)
   rownames(data) <- NULL
   structure(list(name = name, description = as.character(description),
-                 type = type, data = data), class = "fm_qc_check")
+                 type = type, level = level, action = action, data = data), class = "fm_qc_check")
 }
 
 #' Write a QC workbook (summary sheet + one sheet per check) and CSV files
 #'
-#' The first sheet, `summary`, has one row per check: `check`, `type`,
-#' `description`, `n_rows` (observed rows on that check's sheet) and `sheet`.
+#' The first sheet, `summary`, has one row per check: `check`, `level`
+#' (stop / review / info), `n_rows` (observed rows on that check's sheet),
+#' `action`, `description`, `type` and `sheet`.
 #' Each check then has its own sheet with all its observed rows (header only
 #' when there are none). With `csv_dir`, each check is also written as
 #' `<check>.csv` (with [fm_write_csv()]) and the summary as `<workbook name>_summary.csv`;
 #' these are the files compared with the Stata output.
 #'
 #' Stata twin: `fm_qc_init`, then `fm_qc_add name, description() type()
-#' csvdir()` after each check (with the observed rows in memory), then
+#' level() action() csvdir()` after each check (with the observed rows in memory), then
 #' `fm_export_qc using file.xlsx [, csvdir()]`.
 #'
 #' @param checks List of [fm_qc_check()] objects, in sheet order.
@@ -61,9 +70,11 @@ fm_write_qc <- function(checks, file, csv_dir = NULL) {
     stop("Check names must be unique and not 'summary'.", call. = FALSE)
   smry <- data.frame(
     check       = nm,
-    type        = vapply(checks, `[[`, character(1), "type"),
-    description = vapply(checks, `[[`, character(1), "description"),
+    level       = vapply(checks, function(k) if (is.null(k$level)) "review" else k$level, character(1)),
     n_rows      = vapply(checks, function(k) nrow(k$data), numeric(1)),
+    action      = vapply(checks, function(k) if (is.null(k$action)) "" else k$action, character(1)),
+    description = vapply(checks, `[[`, character(1), "description"),
+    type        = vapply(checks, `[[`, character(1), "type"),
     sheet       = nm,
     stringsAsFactors = FALSE)
   if (!is.null(csv_dir)) {
@@ -85,7 +96,7 @@ fm_write_qc <- function(checks, file, csv_dir = NULL) {
     }
   }
   put("summary", smry)
-  openxlsx::setColWidths(wb, "summary", cols = 3, widths = 90)
+  openxlsx::setColWidths(wb, "summary", cols = c(1, 4, 5), widths = c(32, 70, 70))
   for (k in checks) put(k$name, k$data)
   openxlsx::saveWorkbook(wb, file, overwrite = TRUE)
   invisible(smry)
