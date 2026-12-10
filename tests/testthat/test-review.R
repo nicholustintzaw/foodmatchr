@@ -56,3 +56,16 @@ test_that("export: candidate flag, dropped columns and reference-list sheet", {
   no <- unique(m$no_identity_match$code)
   if (length(no)) expect_true(all(rev$ref_candidate[rev$query_code %in% no] == "no"))
 })
+
+test_that("query_code and rank can be dropped; import reads query_code from review_id", {
+  f <- tempfile(fileext = ".xlsx")
+  rev <- suppressMessages(fm_review_export(m, f, drop = c("query_code", "rank", "total")))
+  expect_false(any(c("query_code", "rank", "total") %in% names(rev)))
+  x <- openxlsx::read.xlsx(f, "review")
+  i <- which(x$review_id == "D009|manual")
+  x$select_final[i] <- 1; x$match_code[i] <- 1; x$manual_ref_code[i] <- "R017"
+  wb <- openxlsx::loadWorkbook(f); openxlsx::writeData(wb, "review", x); openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+  res <- suppressMessages(fm_review_import(f, reference_version = "test"))
+  expect_equal(res$report$status[res$report$query_code == "D009"], "imported")
+  expect_equal(res$log$ref_code[res$log$query_code == "D009"], "R017")
+})

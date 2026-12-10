@@ -64,8 +64,11 @@ fm_match_codes <- function(file = NULL) {
 #' @param ref_list_sheet Name of that sheet.
 #' @param drop Optional regular expressions (matched to whole column names)
 #'   of evidence or info columns to leave out of the review sheet, for
-#'   example `c("state_.*", "channel")`. Key columns, the candidate flag and
-#'   `select_final`, `match_code`, `manual_ref_code` are always kept.
+#'   example `c("state_.*", "channel")`. `query_code` and `rank` may be
+#'   dropped (both are part of `review_id`; [fm_review_import()] reads
+#'   `query_code` from it). `review_id`, `round`, `row_type`, `query_name`,
+#'   `ref_code`, `ref_name`, the candidate flag, `select_final`, `match_code`
+#'   and `manual_ref_code` are always kept.
 #' @param candidate_flag Name of the yes / no column that says whether the
 #'   item has any candidate.
 #' @return Invisibly, the review table that was written.
@@ -128,12 +131,13 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
   rev <- rev[, c(front, setdiff(names(rev), front))]
   for (cc in c("review_id", "query_code", "ref_code", "manual_ref_code")) rev[[cc]] <- as.character(rev[[cc]])
   if (length(drop)) {
-    keep_always <- c(key_cols, "select_final", "match_code", "manual_ref_code")
+    keep_always <- c(setdiff(key_cols, "query_code"), "select_final", "match_code", "manual_ref_code")
     hit <- Reduce(`|`, lapply(drop, function(p) grepl(paste0("^(", p, ")$"), names(rev))), FALSE)
     if (any(hit & names(rev) %in% keep_always))
       warning("drop: always-kept columns not dropped: ", paste(names(rev)[hit & names(rev) %in% keep_always], collapse = ", "), call. = FALSE)
     rev <- rev[, !hit | names(rev) %in% keep_always, drop = FALSE]
   }
+  item_of_row <- sub("[|][^|]*$", "", rev$review_id)       # query_code, also when that column is dropped
   rownames(rev) <- NULL
 
   # ---- workbook ----
@@ -143,12 +147,12 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
   hdr_key <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#D9D9D9", wrapText = TRUE)
   hdr_rev <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#FCE4B6", wrapText = TRUE)
   hdr_evd <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#DDEBF7", wrapText = TRUE)
-  col_of <- function(nm) match(nm, names(rev))
+  col_of <- function(nm) { i <- match(nm, names(rev)); i[!is.na(i)] }
   openxlsx::addStyle(wb, "review", hdr_evd, rows = 1, cols = seq_along(rev))
   openxlsx::addStyle(wb, "review", hdr_key, rows = 1, cols = col_of(key_cols))
   openxlsx::addStyle(wb, "review", hdr_rev, rows = 1, cols = col_of(.fm_reviewer_cols))
   # shade alternate query items; highlight manual rows
-  grp <- cumsum(!duplicated(rev$query_code)) %% 2 == 0
+  grp <- cumsum(!duplicated(item_of_row)) %% 2 == 0
   if (any(grp)) openxlsx::addStyle(wb, "review", openxlsx::createStyle(fgFill = "#F7F7F7"),
                                    rows = which(grp) + 1, cols = seq_along(rev), gridExpand = TRUE)
   man <- which(rev$row_type == "manual_entry") + 1
@@ -198,7 +202,7 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
     value = c(vapply(s, function(v) if (is.null(v)) "NULL" else paste(names(v), v, sep = ifelse(is.null(names(v)), "", "="), collapse = ", "), ""),
               as.character(round), format(Sys.time(), "%Y-%m-%d %H:%M"))))
   openxlsx::saveWorkbook(wb, file, overwrite = overwrite)
-  message("Review workbook written: ", file, " (", length(unique(rev$query_code)), " items, ",
+  message("Review workbook written: ", file, " (", length(unique(item_of_row)), " items, ",
           nrow(rev), " rows)")
   invisible(rev)
 }
@@ -236,8 +240,9 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
                              log_file = NULL) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
-  need <- c("review_id", "round", "row_type", "query_code", "query_name", "ref_code", "ref_name",
+  need <- c("review_id", "round", "row_type", "query_name", "ref_code", "ref_name",
             "select_final", "match_code", "manual_ref_code")
+  if (!"query_code" %in% names(rev)) rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
   miss <- setdiff(need, names(rev))
   if (length(miss)) stop("Not a foodmatchr review sheet; missing: ", paste(miss, collapse = ", "), call. = FALSE)
   for (cc in setdiff(c(need, .fm_reviewer_cols), names(rev))) rev[[cc]] <- NA
