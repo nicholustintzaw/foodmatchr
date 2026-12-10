@@ -27,7 +27,7 @@
 #' @param lexicon A lexicon from [fm_lexicon()].
 #' @param review_args Optional list of further arguments for
 #'   [fm_review_export()], for example `list(ref_list = ..., drop = ...,
-#'   candidate_flag = ...)`.
+#'   candidate_flag = ..., col_order = ...)`.
 #' @param ... Matching settings passed to [fm_match()] (`identity_min` is
 #'   required; for example `form_min`, `other_min`, `k`, `weights`, `sort`,
 #'   `identity_band`, `drop_conflict`).

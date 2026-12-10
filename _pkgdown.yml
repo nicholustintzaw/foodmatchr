@@ -1,0 +1,73 @@
+url: https://nicholustintzaw.github.io/foodmatchr/
+
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#2c7fb8"
+
+development:
+  mode: unreleased
+
+home:
+  title: Facet-based food-item matching with managed review
+  description: >
+    Matches food items in dietary data to a reference list (food environment
+    prices, environmental impact or food composition databases) by breaking
+    every name into the same facets on both sides, proposing ranked and
+    explained candidates, and running the manual review in recorded rounds.
+
+navbar:
+  structure:
+    left:  [intro, reference, articles, news]
+    right: [search, github]
+
+articles:
+  - title: Background
+    desc: How the package was designed.
+    contents:
+      - design
+
+reference:
+  - title: Package
+    contents:
+      - foodmatchr-package
+
+  - title: Step 0 · Prepare and check each list
+    desc: >
+      Input checks, QC workbooks with all observed rows, stable ids for foods
+      without a code, and helpers for preparation scripts. Each has a Stata twin
+      with the same output.
+    contents:
+      - fm_check_input
+      - fm_qc_check
+      - fm_write_qc
+      - fm_registry_ids
+      - fm_name_key
+      - fm_namesim
+      - fm_nearest
+      - fm_flag_share
+      - fm_format_num
+      - fm_write_csv
+
+  - title: Step 2 · Facets and lexicon
+    desc: The same parser and lexicon on both lists.
+    contents:
+      - fm_lexicon
+      - fm_clean
+      - fm_facets
+
+  - title: Step 3 · Matching and scoring
+    desc: Identity gate, then form, then other facets; ranked candidates.
+    contents:
+      - fm_match
+      - fm_compare_facets
+      - fm_score
+      - fm_run_match
+
+  - title: Steps 4-5 · Review rounds
+    desc: Review workbook, import with checks, and the decision log.
+    contents:
+      - fm_review_export
+      - fm_review_import
+      - fm_current_decisions
+      - fm_match_codes

@@ -1,0 +1,29 @@
+---
+title: "foodmatchr: concept and workflow"
+subtitle: "Facet-based matching of two food lists, with managed review"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{foodmatchr: concept and workflow}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, warning = FALSE)
+library(knitr)
+options(knitr.kable.NA = "", width = 100)
+fig <- function(f) knitr::include_graphics(file.path("figures", f))
+```
+
+```{css, echo = FALSE}
+.box  { border-left: 4px solid #2c7fb8; background: #f3f8fc; padding: 10px 14px; margin: 14px 0; }
+.ok   { border-left: 4px solid #31a354; background: #f1f9f1; padding: 10px 14px; margin: 14px 0; }
+.cap  { text-align: center; font-size: 90%; color: #555; margin: 4px 0 20px 0; }
+img   { display: block; margin: 12px auto 0 auto; max-width: 100%; }
+```
+
+```{r body, child = "_children/_foodmatchr_body.Rmd"}
+```

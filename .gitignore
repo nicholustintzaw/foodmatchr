@@ -13,3 +13,7 @@ data-raw/private/
 *.dta
 *.xlsx
 !inst/extdata/examples/*.xlsx
+
+# pkgdown site (built and published by .github/workflows/pkgdown.yaml)
+
+docs/

@@ -1,0 +1,579 @@
+<!--
+  Body of the foodmatchr "Get started" guide (concept and workflow).
+  Single source, included as a child document by:
+    * vignettes/foodmatchr.Rmd (package vignette and pkgdown "Get started" page)
+    * the project copy foodmatchr_Concept_and_Workflow.Rmd (html_document)
+  The parent defines fig() (path to vignettes/figures) and loads knitr.
+  Figures: data-raw/vignette_figures.R. Uses only the package's synthetic lists.
+-->
+
+<div class="box">
+**What this guide is.** A general description of **foodmatchr** and the
+workflow it supports. It uses no project data: every example runs on the small
+synthetic lists that ship with the package, so the code can be copied and run
+anywhere. How the package is applied to a real pair of lists is described in
+separate application notes kept with each project.
+
+**What the package does.** Many analyses need a value from one food list (a
+price, an environmental-impact factor, a nutrient profile) attached to the items
+of another list. Names rarely agree. foodmatchr breaks every name into the same
+*facets* on both lists, proposes ranked and explained candidates in a fixed
+hierarchy, and runs the manual review in recorded rounds.
+
+**What it does not do.** It does not make the final match. Every link is
+decided by a reviewer, and every decision is logged.
+</div>
+
+# Terms
+
+The package is written for any pair of food lists. These terms are used
+throughout:
+
+| Term | Meaning |
+|---|---|
+| **Query list** | the items that need a code or value from the other list (e.g. diet items, survey foods) |
+| **Reference list** | the items that carry the value (e.g. a price list, an EI database, a food composition table) |
+| **Matching unit** | what one query row is: a whole item, or one ingredient of a multi-ingredient item |
+| **Trace id** | an id each query row keeps, so a result leads back to its source item |
+| **Scope (block)** | which reference rows a query row may match (e.g. same country only) |
+| **Flag** | a 0/1 column that marks rows needing special handling |
+| **Facets** | the parts of a name: **identity** (the main food), **form** (cooking, preservation, physical form, processing) and **other** (part, maturity, fat, additive) |
+| **Lexicon** | editable CSV tables that hold the food knowledge: facet terms, synonyms, stop words, qualifier words, descriptor map, implied facets |
+| **Candidate** | a reference row proposed for a query row, with scores and the state of every facet |
+| **QC check** | a named check with a one-line description, a level (stop / review / info) and **all its observed rows** |
+| **Review round** | one export → review → import cycle |
+| **Decision log** | append-only CSV with one row per reviewer decision and round |
+
+# The workflow
+
+```{r fig1, echo=FALSE, out.width="85%", fig.alt="Flowchart of the workflow: query and reference lists, step 0 preparation, step 1 matching unit and scope, steps 2 to 5 facets, matching, review workbook and import, step 6 linking values"}
+fig("pkg_fig1_workflow.png")
+```
+<div class="cap">Figure 1. The workflow and the package function used in each step. Steps 0, 1 and 6 hold the data-specific rules and live in the user's script; steps 2-5 are the same for any pair of lists.</div>
+
+| Step | What happens | Who decides | Function |
+|---|---|---|---|
+| 0 | Prepare each list: code as text, English name, local name in its own column, flags; quality checks with their rows | analyst | `fm_check_input()`, `fm_qc_check()`, `fm_write_qc()`, `fm_registry_ids()`; helpers `fm_name_key()`, `fm_namesim()`, `fm_nearest()`, `fm_flag_share()`, `fm_write_csv()` |
+| 1 | Fix the matching unit and the scope | team, coded in the script | (user script) |
+| 2 | Break names into facets on both lists, with one lexicon | package | `fm_lexicon()`, `fm_facets()` |
+| 3 | Match in a hierarchy and keep the top *k* per query row | package; cut-offs set by the user | `fm_match()`, `fm_score()` |
+| 2-4 | The same in one call, with result files | package | `fm_run_match()` |
+| 4 | Export a review workbook | package | `fm_review_export()` |
+| — | Select, code and comment | reviewers | Excel |
+| 5 | Import, validate and append to the decision log | package | `fm_review_import()`, `fm_current_decisions()` |
+| 6 | Link reference values to query items | analyst | (user script) |
+
+# Installation and example data
+
+```{r install, eval=FALSE}
+# install.packages("remotes")
+remotes::install_github("nicholustintzaw/foodmatchr")
+```
+
+The package ships two synthetic lists: ten query items (names written in a
+food-composition style) and twenty reference items (short commodity names).
+
+```{r data}
+library(foodmatchr)
+ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+                           colClasses = "character")
+query <- ex("example_diet.csv")
+ref   <- ex("example_reference.csv")
+kable(cbind(query[, c("code", "name_en")], ref[1:10, ], ref[11:20, ]),
+      col.names = c("query code", "query name", "ref code", "ref name", "ref code", "ref name"),
+      caption = "The example lists")
+```
+
+# Step 0: prepare and check each list
+
+Preparation happens in the user's script, one per source. The rules are general:
+
+| Rule | Why |
+|---|---|
+| Codes stored as text | protects leading zeros (`0101`) |
+| English name in one column, local name in another | the parser reads one language; reviewers still see the local name |
+| One row per code and name | a code that carries two names must be split, or two foods share one row |
+| Flags found by code, never by a word | the word "other" in a name is not a reliable signal |
+| Rows needing special handling are flagged, not deleted | leaving them out is a scope decision (step 1), and stays visible |
+
+`fm_check_input()` reports problems and changes nothing:
+
+```{r check}
+messy <- data.frame(code = c("01", "02", "02", "03", "04"),
+                    name_en = c("Rice", "Banana", "Plantain", "", "Papaya, fresh/ ፓፓያ"),
+                    name_local = "")
+iss <- fm_check_input(messy, code = "code", name_en = "name_en", name_local = "name_local")
+kable(iss, row.names = FALSE, caption = "Issues returned by fm_check_input()")
+```
+
+## Quality checks with all their rows
+
+A count alone ("3 codes with two names") cannot be reviewed. A QC check in
+foodmatchr is a name, a one-sentence description, a **level** and **all the
+observed rows**:
+
+| Level | Meaning |
+|---|---|
+| `stop` | must have 0 rows; the script should stop after writing the workbook |
+| `review` | a person looks at the rows (default) |
+| `info` | for information, no action needed |
+
+`fm_write_qc()` writes one workbook: a `summary` sheet (check, level, number of
+rows, action, description) and one sheet per check, plus each check as a CSV
+file if `csv_dir` is given. A review starts from the summary sheet.
+
+```{r qc}
+chk <- list(
+  fm_qc_check("code_two_names", "Codes that carry more than one name",
+              messy[messy$code %in% iss$code[iss$check == "code_multiple_names"], ], level = "review",
+              action = "split the code into one item per name"),
+  fm_qc_check("empty_name", "Rows with an empty English name",
+              messy[messy$name_en == "", ], level = "stop",
+              action = "fill the name or drop the row in the preparation script"))
+qc_file <- file.path(tempdir(), "example_qc.xlsx")
+smry <- fm_write_qc(chk, qc_file)
+kable(smry, row.names = FALSE, caption = "The summary sheet written by fm_write_qc()")
+```
+
+## Stable ids for foods without a code
+
+Foods typed in an "other, specify" field have no code. `fm_registry_ids()`
+gives each one an id that stays the same in every run: the ids are kept in a
+registry CSV; a key seen before keeps its id, a new key gets the next number,
+and no id is renumbered or reused.
+
+```{r registry}
+reg <- file.path(tempdir(), "other_specify_registry.csv")
+run1 <- fm_registry_ids(data.frame(key = c("banh mi", "che")), "key", reg, prefix = "XX_OTH")
+run2 <- fm_registry_ids(data.frame(key = c("xoi", "banh mi")), "key", reg, prefix = "XX_OTH")
+run2      # "banh mi" keeps XX_OTH001; "xoi" is new
+```
+
+Use a name key (`fm_name_key()`) as the key, so spelling variants that differ
+only in case or punctuation share one id.
+
+## Helpers for preparation scripts
+
+These helpers were written for preparation steps that recur across lists.
+Each has a Stata twin with the same rules and output (see *R and Stata* below).
+
+```{r helpers}
+# a name key for comparing names: lower case, punctuation and tags out, any script kept
+fm_name_key(c("Rice, white (boiled)*", "ወተት"))
+
+# edit-distance similarity and share of shared words between two names
+fm_namesim(c("Condensed milk", "Banana"), c("Milk condensed sweetened", "Bananas"))
+
+# for each name in one list, the most similar name in another list
+# (e.g. a typed "other, specify" food -> the closest questionnaire item)
+typed  <- data.frame(code = c("O1", "O2"), name = c("Condensed milk", "Sticky rice cake"))
+listed <- data.frame(code = c("A", "B", "C"), name = c("Sweetened condensed milk", "Sticky rice", "Cake"))
+fm_nearest(typed, listed, code = "code", name = "name")
+
+# records and units with a flag, by group (e.g. share of outlets with an "other" food, by module)
+rec <- data.frame(group = c("Dairy", "Dairy", "Dairy", "Fruit", "Fruit"),
+                  unit  = c("o1", "o2", "o2", "o1", "o3"), flag = c(1, 0, 1, 0, 0))
+fm_flag_share(rec, "group", "unit", "flag", flag_label = "other", unit_label = "outlet")
+```
+
+`fm_format_num()` writes numbers as fixed-decimal text and `fm_write_csv()`
+writes UTF-8 CSV with empty cells for missing values, so R and Stata outputs
+can be compared cell by cell.
+
+# Step 1: matching unit and scope
+
+This step has no function of its own: it is a decision coded in the user's
+script. It matters as much as the matching.
+
+* **Matching unit.** A multi-ingredient item has no single value, but its
+  ingredients do. The query list can then be one row per item × ingredient,
+  each row keeping the item's id (trace id) and the ingredient share. If the
+  reference may also carry the whole item (bread, a packaged dish), add a
+  whole-item row as well and let the reviewer choose. The value of the item is
+  later rebuilt from its rows (step 6).
+* **Scope.** Run the matching in independent *blocks* when the value depends
+  on the block (a price depends on the market, so run per country). Reference
+  rows that are out of scope are left out and listed in a check file. Rows
+  that are in scope but need care stay in with a flag that the reviewer sees.
+* **Trace columns.** `fm_run_match()` copies any trace columns (`query_trace`,
+  `ref_trace`) onto every candidate, so no later merge is needed.
+
+# Step 2: facets
+
+```{r fig2, echo=FALSE, out.width="88%", fig.alt="One food name split by fm_facets() into identity, form facets (cooking, preservation, physical, processing) and other facets (part, maturity, fat, additive)"}
+fig("pkg_fig2_facets.png")
+```
+<div class="cap">Figure 2. One name split into facets (live output of `fm_facets()` on an example name).</div>
+
+`fm_facets()` cleans each name, applies the lexicon and returns one row per
+item. **The same parser and the same lexicon run on both lists**, so each facet
+can be compared one to one.
+
+```{r facets}
+fq <- fm_facets(query, code = "code", name = "name_en", source = "query")
+fr <- fm_facets(ref,   code = "code", name = "name_en", source = "reference")
+kable(as.data.frame(fq)[, c("name", "identity", "cooking", "preservation", "physical", "fat", "additive", "implied")],
+      caption = "Facets of the query list")
+```
+
+Points to note:
+
+* **Identity** is what is left after facet terms, stop words and qualifiers are
+  removed, with synonyms applied ("beet root" and "beetroot" both give the same
+  identity).
+* **Implied facets.** Some words imply a facet (a whole grain or pulse word gives
+  `physical = whole`). Implied values are listed in `implied`, so a reviewer can
+  tell them from stated ones. A stated value always wins.
+* **Descriptor columns.** If the reference list has tag columns outside the name
+  (for example a "processed meat" tag), pass them with `descriptors =`; mapped
+  values become facets through the descriptor map.
+
+## The lexicon
+
+All food knowledge sits in CSV tables, not in code:
+
+```{r lexicon}
+lx <- fm_lexicon()
+lx
+kable(head(lx$synonyms, 5), caption = "First rows of the synonym table")
+```
+
+A missing synonym or facet term is fixed by adding one row. To keep local
+additions apart from the package, copy the folder
+`system.file("extdata", "lexicon", package = "foodmatchr")`, edit the copy and
+load it with `fm_lexicon(dir = "my_lexicon")`.
+
+# Step 3: hierarchical matching
+
+```{r fig3, echo=FALSE, out.width="80%", fig.alt="Funnel of the matching hierarchy: reference rows in scope, candidate pool, identity gate, form ranking, other facets ranking, top-k candidates"}
+fig("pkg_fig3_hierarchy.png")
+```
+<div class="cap">Figure 3. Only identity is a hard gate by default. Form and other facets rank and flag unless the user sets a cut-off.</div>
+
+## Comparing facets: five states, not two
+
+A reference name often states no form at all ("Rice"). Treating that as a
+mismatch would push good candidates down. So a facet comparison has five states:
+
+```{r states}
+st <- data.frame(query = c("boiled", "raw", "boiled", NA, NA),
+                 reference = c("boiled", "fried", NA, "fried", NA))
+st$state <- fm_compare_facets(st$query, st$reference)
+st$`counts in form/other score as` <- c("1", "0", "0.5 (form gap)", "0.5", "left out")
+kable(st, caption = "fm_compare_facets(): the five states")
+```
+
+## Running the match
+
+```{r match}
+m <- fm_match(fq, fr, identity_min = 0.35, k = 3)
+m
+cols <- c("query_name", "rank", "ref_name", "identity_score", "form_score", "other_score", "total", "form_gap")
+kable(m$candidates[m$candidates$query_code %in% c("D001", "D002", "D005", "D009"), cols],
+      row.names = FALSE, caption = "Candidates for four query items")
+```
+
+How to read this:
+
+* **Rice, white, boiled → Rice** (rank 1): same food; "boiled" is not stated by
+  the reference, so it shows as a form gap, not a failure.
+* **Egg, hen, poached**: "Hen eggs" ranks above "Poached eggs" because identity
+  comes first (the banded sort). The reviewer sees both and the form evidence.
+* **Cassava, flour → Cassava flour**: the physical form matches, so it beats
+  "Cassava (root)".
+* **Banana, ripe, raw → Dried banana** is rank 2 with a preservation conflict
+  flagged.
+
+## Settings: all chosen by the user
+
+| Argument | Meaning | Default |
+|---|---|---|
+| `identity_min` | minimum identity score to pass the gate | none: must be set |
+| `form_min`, `other_min` | optional cut-offs for stages (b) and (c) | `NULL` (rank only) |
+| `drop_conflict` | drop candidates whose form contradicts the query (raw vs fried) | `FALSE` |
+| `k` | candidates kept per query row | 10 |
+| `weights` | identity / form / other weights in `total` | 0.70 / 0.20 / 0.10 |
+| `sort` | `"banded"` (identity band, then total), `"weighted"`, `"lexicographic"` | `"banded"` |
+| `identity_band` | band width for the banded sort | 0.10 |
+| `string_weight` | share of identity score from spelling similarity | 0.25 |
+| `string_fallback` | compare by spelling when no word is shared (catches typos) | `TRUE` |
+
+$$\text{total} = w_{\text{identity}} \cdot \text{identity} + w_{\text{form}} \cdot \text{form} + w_{\text{other}} \cdot \text{other}$$
+
+With the banded sort, form can re-order candidates of similar identity but
+never lifts a weak identity above a strong one. `fm_score()` re-scores and
+re-sorts an existing candidate table, for example to test other weights:
+
+```{r rescore}
+alt <- fm_score(m$candidates, weights = c(identity = 0.5, form = 0.4, other = 0.1), sort = "weighted")
+kable(alt[alt$query_code == "D002", c("query_name", "rank", "ref_name", "total")], row.names = FALSE,
+      caption = "Egg, hen, poached with weights 0.5 / 0.4 / 0.1 and the weighted sort")
+```
+
+Query rows that pass no candidate are returned in `m$no_identity_match`, for
+manual search, a proxy rule or an "unmatched" decision:
+
+```{r noid}
+q2 <- rbind(query[, c("code", "name_en")], data.frame(code = "D011", name_en = "Quinoa, cooked"))
+m2 <- fm_match(fm_facets(q2), fr, identity_min = 0.35, k = 3)
+m2$no_identity_match
+```
+
+# Steps 4-5: the review loop
+
+```{r fig4, echo=FALSE, out.width="88%", fig.alt="Review loop: candidates, review workbook, reviewers, import with checks, append-only decision log, next round for open rows"}
+fig("pkg_fig4_review_loop.png")
+```
+<div class="cap">Figure 4. Review rounds. Nothing is overwritten: each decision keeps its round, reviewer and date.</div>
+
+## Export
+
+`fm_review_export()` writes one workbook. The `review` sheet has one block per
+query row: the candidates in rank order, then one **manual row** for a
+reference item that is not among the candidates (a better match or a proxy) or
+for the decision "no defensible match". Other sheets hold the match codes,
+instructions and the settings of the run.
+
+```{r export}
+wb_file <- file.path(tempdir(), "example_review_round1.xlsx")
+rv <- fm_review_export(m2, wb_file, round = 1, overwrite = TRUE,
+                       ref_list = ref, ref_list_sheet = "ref_list")
+openxlsx::getSheetNames(wb_file)
+kable(rv[rv$query_code %in% c("D001", "D011"),
+         c("review_id", "row_type", "has_candidate", "query_name", "ref_code", "ref_name",
+           "select_final", "match_code", "manual_ref_code")],
+      row.names = FALSE, caption = "Two blocks of the review sheet (reviewer columns empty)")
+```
+
+* `review_id` is `<query code>|r1` … `|r<k>` for candidates and `<query code>|manual`
+  for the manual row. It is the key that the import reads.
+* `has_candidate = "no"` marks query rows with no proposed candidate: only their
+  manual row is shown. Filter on it to find the rows that need a manual search.
+* `ref_list` adds a sheet with the reference list to search in, and
+  `manual_ref_code` gets a drop-down of its first column.
+
+Reviewer columns: `select_final` (1 = chosen), `match_code`, `manual_ref_code`,
+`manual_ref_name`, `form_gap_note`, `assumption_note`, `comment`,
+`expert_question`, `expert_response`, `reviewer`, `review_date`.
+
+### A shorter sheet for reviewers
+
+The full sheet carries every facet state, which is useful for checking the
+parser but long for reviewers. `drop` leaves out columns (regular expressions)
+and `col_order` puts the listed columns first; the full evidence stays in the
+`fm_match()` object and the candidate file. Key columns needed by the import
+(`review_id`, `round`, `row_type`, `query_name`, `ref_code`, `ref_name`, the
+candidate flag, `select_final`, `match_code`, `manual_ref_code`) are always kept.
+
+```{r export-short}
+rv_short <- fm_review_export(
+  m2, file.path(tempdir(), "example_review_short.xlsx"), overwrite = TRUE, ref_list = ref,
+  candidate_flag = "ref_candidate",
+  drop = c("query_code", "rank", "total", "form_score", "other_score", "channel",
+           "state_.*", "q_.*", "r_.*"),
+  col_order = c("review_id", "round", "row_type", "query_name", "ref_code", "ref_name",
+                "ref_candidate", "form_gap", "select_final", "match_code", "manual_ref_code",
+                "manual_ref_name", "comment"))
+names(rv_short)
+```
+
+```{r codes, echo=FALSE}
+kable(fm_match_codes(), row.names = FALSE, caption = "Match codes (draft; the list is a CSV in the lexicon folder)")
+```
+
+## Import
+
+Here a reviewer is simulated: four query rows are decided, one with a mistake,
+the rest are left open.
+
+```{r review-sim}
+s <- openxlsx::read.xlsx(wb_file, sheet = "review")
+pick <- function(id, code, cmt = NA, manual = NA) {
+  i <- which(s$review_id == id)
+  s$select_final[i] <<- 1; s$match_code[i] <<- code; s$comment[i] <<- cmt
+  s$manual_ref_code[i] <<- manual
+  s$reviewer[i] <<- "reviewer A"; s$review_date[i] <<- "2026-12-10"
+}
+pick("D001|r1", 2)                                   # Rice: matched with form gap
+pick("D005|r1", 1)                                   # Cassava flour: exact
+pick("D007|r1", 3)                                   # code 3 needs a comment: left out on purpose
+pick("D011|manual", 4, "no quinoa in the list; proxy: rice", manual = "R001")   # proxy from ref_list
+wb <- openxlsx::loadWorkbook(wb_file)
+openxlsx::writeData(wb, "review", s)
+openxlsx::saveWorkbook(wb, wb_file, overwrite = TRUE)
+
+imp <- fm_review_import(wb_file, decision_log = NULL, reference_version = "example v1")
+kable(imp$report[imp$report$status != "open", ], row.names = FALSE, caption = "Import report: imported and error rows")
+imp$summary
+```
+
+`fm_review_import()` checks, per query row:
+
+* one selection (several only with code 5, multi-ingredient);
+* a valid `match_code`;
+* a selected manual row has `manual_ref_code` (unless code 9, unmatched);
+* codes 3 and 4 have a comment or assumption note.
+
+Rows with errors are not imported and are listed in the report. Rows with no
+selection stay open. If `query_code` was dropped from the sheet, the import
+reads it from `review_id`.
+
+## The next round
+
+The log is passed back to the export: decided rows are left out, open rows and
+rows with errors come back in round 2.
+
+```{r round2}
+rv2 <- fm_review_export(m2, file.path(tempdir(), "example_review_round2.xlsx"),
+                        decision_log = imp$log, round = 2, overwrite = TRUE)
+setdiff(unique(rv$query_code), unique(rv2$query_code))     # decided in round 1, not exported again
+kable(fm_current_decisions(imp$log)[, c("query_code", "query_name", "ref_code", "ref_name", "match_code",
+                                        "match_label", "round", "reviewer")],
+      row.names = FALSE, caption = "fm_current_decisions(): the latest decision per query row")
+```
+
+# Steps 2-4 in one call: `fm_run_match()`
+
+In a workflow script the steps above are usually run with one call. It builds
+facets for both lists, matches, writes the result files, and writes the
+round-1 workbook. Trace and info columns are passed as data frames keyed by
+`code`; `review_args` passes options on to `fm_review_export()`.
+
+```{r run}
+out <- file.path(tempdir(), "example_run")
+m3 <- fm_run_match(query, ref, query_code = "code", query_name = "name_en",
+                   ref_code = "code", ref_name = "name_en", out_dir = out,
+                   workbook = "example_review_round1.xlsx", labels = c("query", "ref"),
+                   query_trace = data.frame(code = query$code, source_item = query$code),
+                   review_args = list(ref_list = ref, drop = c("state_.*", "q_.*", "r_.*")),
+                   identity_min = 0.35, k = 3)
+list.files(out, recursive = TRUE)
+```
+
+| File | Content |
+|---|---|
+| `results/step1_facets_<query label>.csv`, `step1_facets_<ref label>.csv` | facets of both lists |
+| `results/step2_candidates.rds` | the `fm_match()` object |
+| `results/step2_candidates.csv` | candidates with trace columns of both sides |
+| `results/step2_no_identity_match.csv` | query rows with no candidate |
+| `review/<workbook>` | round-1 review workbook |
+
+# Step 6: linking values back
+
+After review, each query row has one selected reference row. The value is
+joined through the reference code, and rebuilt for multi-ingredient items
+through the trace id:
+
+$$\text{value}_{\text{item}} = \sum_{i \in \text{rows of the item}} \text{share}_i \times \text{value}(\text{selected reference row}_i)$$
+
+This step stays in the user's script because its rules depend on the value: a
+price needs a statistic and a unit conversion, an EI factor may need a
+cooking-yield factor. The rules for query rows with no match (proxy,
+another block, or no value) must be written down there. A small illustration
+with **made-up values**:
+
+```{r link}
+dec <- fm_current_decisions(imp$log)
+values <- data.frame(ref_code = c("R001", "R010"), value = c(1.2, 0.8))   # illustrative numbers only
+merge(dec[, c("query_code", "query_name", "ref_code", "match_code")], values, by = "ref_code", all.x = TRUE)
+```
+
+# R and Stata
+
+```{r fig5, echo=FALSE, out.width="85%", fig.alt="Where the code lives: user workflow scripts call the foodmatchr R package and optional Stata twins; the lexicon feeds the package; outputs are written by code"}
+fig("pkg_fig5_architecture.png")
+```
+<div class="cap">Figure 5. Where the code lives. General code is in the package (and its Stata twins); data-specific rules stay in the user's workflow scripts.</div>
+
+Preparation (steps 0-1) is often done in Stata. The helpers used there have
+Stata twins with the same rules and the same output files, so a team can
+prepare its lists in either tool. Matching and review (steps 2-5) are R only.
+The Stata twins are kept with the projects that use them; they are not part
+of this R package.
+
+| R function | Stata twin | Purpose |
+|---|---|---|
+| `fm_check_input()` | `fm_check_input_dta` | input problems report |
+| `fm_name_key()` | `fm_name_key` | name key for comparing |
+| `fm_namesim()` | `namesim` | edit-distance similarity and word share |
+| `fm_nearest()` | `fm_nearest` | most similar name in another list |
+| `fm_flag_share()` | `fm_flag_share` | records and units with a flag, by group |
+| `fm_qc_check()`, `fm_write_qc()` | `fm_qc_init`, `fm_qc_add`, `fm_export_qc` | QC workbook: summary + one sheet per check |
+| `fm_registry_ids()` | `fm_registry_ids` | stable ids from a registry file |
+| `fm_write_csv()`, `fm_format_num()` | `fm_export_csv`, `string()` | CSV output, fixed-decimal text |
+
+<div class="ok">
+**Rule for any workflow:** general helper code lives in the package or the
+Stata function folder, never in a workflow folder. Workflow scripts hold only
+data-specific rules: variable names, flags, the matching unit, the scope and the
+settings. If both R and Stata are used for a step, compare their outputs cell by
+cell.
+</div>
+
+# Applying the package to a new pair of lists
+
+1. **Name the two lists.** Which list needs the value (query) and which carries
+   it (reference)?
+2. **Prepare each list** (step 0), run `fm_check_input()` and write the QC
+   workbook with `fm_qc_check()` / `fm_write_qc()`.
+3. **Choose the matching unit.** Whole items, or item × ingredient with trace ids
+   and shares (plus a whole-item row if the reference may carry the whole item).
+4. **Choose the scope.** Blocks, reference rows left out (listed in a check file),
+   rows kept with a flag.
+5. **Check the lexicon** against the new names: run `fm_facets()` and look at
+   the identity column. Add synonyms and facet terms as CSV rows.
+6. **Set the cut-offs and k** in the script, and record why.
+7. **Agree the review sheet** with the reviewers (`drop`, `col_order`,
+   `ref_list`, the candidate flag name).
+8. **Run** `fm_run_match()`, review, import with `fm_review_import()`, and repeat
+   until no rows are open.
+9. **Link the values** (step 6), with the rules for missing matches written down.
+
+# Limits
+
+What the package supports:
+
+* ranked, explained candidates for any two lists of food names;
+* a recorded, repeatable review with an audit trail;
+* QC workbooks that show the rows behind every count;
+* identical preparation outputs from R and Stata.
+
+What it does not establish:
+
+* **Accuracy.** The scores rank candidates; they are not probabilities of a
+  correct match. Accuracy is known only from reviewed decisions, ideally
+  checked on lists not used to tune the settings.
+* **Default settings.** `identity_min`, the weights and the band are
+  demonstration values. They should be chosen per application, for example
+  with past decisions held out.
+* **Language and food culture.** The lexicon was built and tested on English names
+  from a small number of food lists. Other languages and food cultures will
+  need lexicon rows, and the parser has not been tested on them.
+* **Repeated ingredients.** An ingredient that appears in many items is reviewed
+  once per item; there is no shared-decision feature yet.
+
+# Function reference
+
+| Function | Step | Purpose |
+|---|---|---|
+| `fm_check_input()` | 0 | report input problems (no changes) |
+| `fm_qc_check()`, `fm_write_qc()` | 0-4 | QC checks with all observed rows; QC workbook |
+| `fm_registry_ids()` | 0 | stable ids (e.g. for "other, specify" foods) |
+| `fm_name_key()` | 0-1 | name key for comparing (any script, digits kept) |
+| `fm_namesim()` | 0-1 | edit-distance similarity and word share |
+| `fm_nearest()` | 0 | most similar name in another list |
+| `fm_flag_share()` | 0 | records and units with a flag, by group |
+| `fm_format_num()`, `fm_write_csv()` | all | fixed-decimal text; UTF-8 CSV |
+| `fm_lexicon()` | 2 | load the lexicon tables (package copy or own folder) |
+| `fm_clean()` | 2 | the cleaning used inside `fm_facets()` |
+| `fm_facets()` | 2 | facets for a list (`descriptors =` for tag columns) |
+| `fm_compare_facets()` | 3 | five-state facet comparison |
+| `fm_match()` | 3 | hierarchical matching: candidates + no-identity list |
+| `fm_score()` | 3 | re-score or re-sort with other weights |
+| `fm_run_match()` | 2-4 | facets, match, result files with trace columns, review workbook |
+| `fm_review_export()` | 4 | write the review workbook (`ref_list`, `drop`, `col_order`, `candidate_flag`; `decision_log =` for later rounds) |
+| `fm_match_codes()` | 4-5 | the match code list |
+| `fm_review_import()` | 5 | read, validate, append to the decision log |
+| `fm_current_decisions()` | 5 | latest decision per query row |
+
+<div class="cap">Figures drawn by `data-raw/vignette_figures.R` in the package source. All examples run on the package's synthetic lists.</div>

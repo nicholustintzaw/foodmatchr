@@ -1,8 +1,16 @@
 # foodmatchr
 
+<!-- badges: start -->
+[![Project Status: WIP](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![R-CMD-check](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/pkgdown.yaml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+<!-- badges: end -->
+
 **Facet-based food-item matching between dietary data and reference databases, with managed manual review.**
 
-> Status: early development (0.0.0.9004). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export/import with a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Design notes: `vignette("design")`.
+> Status: early development (0.0.0.9004). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export/import with a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Website: <https://nicholustintzaw.github.io/foodmatchr/>. Start with the guide `vignette("foodmatchr")` (concept and workflow, on synthetic data); the December 2026 design record is `vignette("design")`.
 
 ## Why
 
@@ -45,10 +53,10 @@ The package **does not try to make final decisions automatically**. Manual and e
 ## Installation (development)
 
 ```r
-# from a local clone
+# install.packages("remotes")
+remotes::install_github("nicholustintzaw/foodmatchr", build_vignettes = TRUE)
+# or from a local clone
 install.packages("path/to/foodmatchr", repos = NULL, type = "source")
-# or, with devtools
-# devtools::install_github("nicholustintzaw/foodmatchr")
 ```
 
 ## Example
@@ -107,5 +115,7 @@ This repository contains code, lexicon tables and small **synthetic** examples o
 
 ## Development notes
 
-* `NAMESPACE` is hand-written for now. After installing roxygen2, run `devtools::document()` to generate `man/` and the namespace from the roxygen comments.
+* `man/` and `NAMESPACE` are generated from the roxygen comments in `R/`: run `roxygen2::roxygenise()` after changing them.
+* Vignette: the text of the guide is `vignettes/_children/_foodmatchr_body.Rmd` (included by `vignettes/foodmatchr.Rmd`); its figures are drawn by `Rscript data-raw/vignette_figures.R`.
+* Website: `pkgdown::build_site()` locally; on GitHub, `.github/workflows/pkgdown.yaml` builds and publishes it to GitHub Pages on every push to `main`.
 * Tests: `devtools::test()` or `testthat::test_local()`.

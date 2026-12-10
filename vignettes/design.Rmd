@@ -11,7 +11,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-*Status: design draft, 6 December 2026. Sections marked **open** need a team decision.*
+*Status: design draft, 6 December 2026, kept as a record of the design discussion. Sections marked **open** were open at that date; several have since been decided. The current workflow is described in `vignette("foodmatchr")`.*
 
 ## 1. What the package is for and what it is not
 
