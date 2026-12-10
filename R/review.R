@@ -69,6 +69,9 @@ fm_match_codes <- function(file = NULL) {
 #'   `query_code` from it). `review_id`, `round`, `row_type`, `query_name`,
 #'   `ref_code`, `ref_name`, the candidate flag, `select_final`, `match_code`
 #'   and `manual_ref_code` are always kept.
+#' @param col_order Optional column names: these columns come first, in
+#'   this order; the other columns follow in the default order. Names not
+#'   in the sheet are ignored.
 #' @param candidate_flag Name of the yes / no column that says whether the
 #'   item has any candidate.
 #' @return Invisibly, the review table that was written.
@@ -76,7 +79,7 @@ fm_match_codes <- function(file = NULL) {
 fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decision_log = NULL, round = 1,
                              include_decided = FALSE, overwrite = FALSE,
                              ref_list = NULL, ref_list_sheet = "ref_list", drop = NULL,
-                             candidate_flag = "has_candidate") {
+                             candidate_flag = "has_candidate", col_order = NULL) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
   stopifnot(inherits(x, "fm_candidates"))
   if (file.exists(file) && !overwrite) stop("File exists: ", file, " (use overwrite = TRUE).", call. = FALSE)
@@ -137,6 +140,7 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
       warning("drop: always-kept columns not dropped: ", paste(names(rev)[hit & names(rev) %in% keep_always], collapse = ", "), call. = FALSE)
     rev <- rev[, !hit | names(rev) %in% keep_always, drop = FALSE]
   }
+  if (length(col_order)) rev <- rev[, c(intersect(col_order, names(rev)), setdiff(names(rev), col_order)), drop = FALSE]
   item_of_row <- sub("[|][^|]*$", "", rev$review_id)       # query_code, also when that column is dropped
   rownames(rev) <- NULL
 

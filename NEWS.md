@@ -6,9 +6,10 @@
   * `has_candidate` column ("yes" / "no", name set by `candidate_flag`) with the key columns, replacing the 0/1 `no_identity_candidate`, so items with no proposed candidate (manual row only) are easy to filter.
   * `ref_list` (+ `ref_list_sheet`): an extra sheet with the reference list to search for a manual or proxy match; `manual_ref_code` gets a drop-down of its first column.
   * `drop`: regular expressions of evidence or info columns to leave out of the review sheet. `query_code` and `rank` may be dropped too (both are in `review_id`); `review_id`, `round`, `row_type`, `query_name`, `ref_code`, `ref_name`, the candidate flag, `select_final`, `match_code` and `manual_ref_code` are always kept.
-* `fm_review_import()` reads `query_code` from `review_id` when the column is not in the sheet.
+  * `col_order`: columns to put first, in that order (the others follow).
   * Instructions sheet: `manual_ref_code` is the reference code (the old text named the Intake fmdcode).
-* `fm_run_match()` gains `review_args`, a list passed on to `fm_review_export()`.
+* `fm_review_import()` reads `query_code` from `review_id` when the column is not in the sheet.
+* `fm_run_match()` gains `review_args`, a list passed on to `fm_review_export()` (e.g. `ref_list`, `drop`, `candidate_flag`, `col_order`).
 * Tests in `tests/testthat/test-review.R`.
 
 # foodmatchr 0.0.0.9003

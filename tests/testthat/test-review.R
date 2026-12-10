@@ -69,3 +69,10 @@ test_that("query_code and rank can be dropped; import reads query_code from revi
   expect_equal(res$report$status[res$report$query_code == "D009"], "imported")
   expect_equal(res$log$ref_code[res$log$query_code == "D009"], "R017")
 })
+
+test_that("col_order puts the named columns first", {
+  f <- tempfile(fileext = ".xlsx")
+  rev <- suppressMessages(fm_review_export(m, f, col_order = c("review_id", "query_name", "select_final", "not_a_column")))
+  expect_equal(names(rev)[1:3], c("review_id", "query_name", "select_final"))
+  expect_equal(names(openxlsx::read.xlsx(f, "review"))[1:3], c("review_id", "query_name", "select_final"))
+})
