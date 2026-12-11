@@ -10,7 +10,7 @@
 
 **Facet-based food-item matching between dietary data and reference databases, with managed manual review.**
 
-> Status: early development (0.0.0.9004). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export/import with a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Website: <https://nicholustintzaw.github.io/foodmatchr/>. Start with the guide `vignette("foodmatchr")` (concept and workflow, on synthetic data); the December 2026 design record is `vignette("design")`.
+> Status: early development (0.0.0.9005). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export, QC after every round and consolidation into a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Website: <https://nicholustintzaw.github.io/foodmatchr/>. Start with the guide `vignette("foodmatchr")` (concept and workflow, on synthetic data); the December 2026 design record is `vignette("design")`.
 
 ## Why
 
@@ -44,8 +44,10 @@ Reference **tag columns** (Intake `tag1` / `tag2`) are read into the same facets
                       (c) other facets
                       cut-offs at each level set by the user
 3. Score and rank     identity, form, other scores, sorted     fm_score()
-4. Review             export -> select, code, comment ->       fm_review_export()
-                      import -> decision log (repeat rounds)   fm_review_import()
+4. Review             export -> select, code, comment          fm_review_export()
+5. Review QC          check each reviewed workbook, fix,       fm_review_qc()
+                      open queries -> next round               fm_review_import()
+6. Consolidate        all rounds -> decision log, final list   fm_review_consolidate()
 ```
 
 The package **does not try to make final decisions automatically**. Manual and expert review, often over several rounds, stays in the loop. foodmatchr makes that review faster (better candidates, explained scores, automatic form-gap flags) and reproducible (a decision log instead of a hand-edited master spreadsheet).
@@ -79,8 +81,10 @@ head(m$candidates[, c("query_name", "ref_code", "ref_name", "rank", "total", "fo
 
 fm_review_export(m, "review_round1.xlsx")
 # ... reviewers fill in select_final, match_code, comment ...
-res <- fm_review_import("review_round1.xlsx", log_file = "decision_log.csv")
-fm_current_decisions("decision_log.csv")
+qc <- fm_review_qc("review_round1.xlsx")             # after every round
+fm_write_qc(qc$checks, "review_qc_round1.xlsx")      # fix the workbook until no stop-level rows
+fin <- fm_review_consolidate("review_round1.xlsx", log_file = "decision_log.csv")   # when nothing is open
+fin$decisions
 ```
 
 All in one call (facets, match, result files, review workbook):

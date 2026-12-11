@@ -9,7 +9,7 @@
 # OUTPUT  vignettes/figures/pkg_fig1_workflow.png      steps and functions
 #         vignettes/figures/pkg_fig2_facets.png        one name split into facets
 #         vignettes/figures/pkg_fig3_hierarchy.png     the matching hierarchy
-#         vignettes/figures/pkg_fig4_review_loop.png   export -> review -> import -> log
+#         vignettes/figures/pkg_fig4_review_loop.png   export -> review -> QC -> next round / consolidate
 #         vignettes/figures/pkg_fig5_architecture.png  package, lexicon, Stata twins, user scripts
 # =============================================================================
 library(grid)
@@ -85,16 +85,17 @@ save_fig("pkg_fig1_workflow", 11, 10.5, function() {
   arr(c(30, 30), c(40.4, 35.2))
   box(80, 31.5, 26, 7, c("Reviewers (Excel)", "select · code · comment"), pal$data, size = 10)
   arr(c(53.2, 66.8), c(31.5, 31.5))
-  box(30, 18.5, 46, 7, c("Step 5 · Import and log", "fm_review_import() · fm_current_decisions()"), pal$rev)
+  box(30, 18.5, 46, 7, c("Step 5 · Review QC, after every round", "fm_review_qc() · fix until no stop-level rows"), pal$rev)
   arr(c(80, 80, 53.2), c(27.8, 18.5, 18.5))
   grid.lines(unit(c(6.8, 4, 4, 6.8), "native"), unit(c(18.5, 18.5, 31.5, 31.5), "native"),
              arrow = arrow(length = unit(2.6, "mm"), type = "closed"),
              gp = gpar(col = "#756bb1", fill = "#756bb1", lwd = 1.8))
   note(5, 25, "open rows:", col = "#756bb1", size = 9.5, just = "left")
   note(5, 23, "next round", col = "#756bb1", size = 9.5, just = "left")
-  box(50, 6, 86, 6, c("Step 6 · Link the reference values to the query items through the trace ids (your script)"),
-      pal$final, txt = "white")
+  box(30, 6, 46, 6, c("Step 6 · Consolidate: fm_review_consolidate()"), pal$rev, size = 10.5)
   arr(c(30, 30), c(14.9, 9.1))
+  box(77, 6, 38, 6, c("Step 7 · Link the values (your script)"), pal$final, txt = "white", size = 10.5)
+  arr(c(53.2, 57.8), c(6, 6))
   grid.lines(unit(c(54.5, 56, 56, 54.5), "native"), unit(c(61.5, 61.5, 28, 28), "native"),
              gp = gpar(col = "#31a354", lwd = 2))
   note(56.5, 64.2, "fm_run_match(): steps 2-4 in one call", col = "#1d6b35", size = 10, just = "left", face = "bold")
@@ -158,18 +159,20 @@ save_fig("pkg_fig4_review_loop", 11, 5.4, function() {
   box(14, 78, 22, 18, c("Candidates", "fm_match() object", "(round r)"), pal$match, size = 10.5)
   box(40, 78, 22, 18, c("Workbook", "fm_review_export()", "candidates + 1 manual row", "reference list sheet"), pal$rev, size = 10.5)
   box(66, 78, 22, 18, c("Reviewers", "select_final · match_code", "comment · expert question"), pal$data, size = 10.5)
-  box(90, 78, 18, 18, c("Import", "fm_review_import()", "4 checks"), pal$rev, size = 10.5)
+  box(90, 78, 18, 18, c("Review QC", "fm_review_qc()", "after every round", "stop · review · info"), pal$rev, size = 10.5)
   arr(c(25.2, 28.8), c(78, 78)); arr(c(51.2, 54.8), c(78, 78)); arr(c(77.2, 80.8), c(78, 78))
-  box(78, 22, 34, 16, c("Decision log (CSV)", "append-only: round · reviewer · date"), pal$lex, size = 10.5)
+  box(78, 22, 34, 16, c("Decision log (CSV)", "fm_review_consolidate(): all rounds", "round · reviewer · date"), pal$lex, size = 10.5)
   arr(c(90, 90), c(68.8, 30.2))
-  box(30, 22, 34, 16, c("fm_current_decisions()", "latest decision per query row"), pal$final, txt = "white", size = 10.5)
+  box(30, 22, 34, 16, c("Final decisions", "latest per query row", "n_ref_items > 1: team decision"), pal$final, txt = "white", size = 10.5)
   arr(c(60.8, 47.2), c(22, 22))
-  grid.lines(unit(c(78, 78, 40, 40), "native"), unit(c(30.2, 48, 48, 68.8), "native"),
+  grid.lines(unit(c(84, 84, 40, 40), "native"), unit(c(68.8, 48, 48, 68.8), "native"),
              arrow = arrow(length = unit(2.6, "mm"), type = "closed"),
              gp = gpar(col = "#756bb1", fill = "#756bb1", lwd = 1.6, lty = 2))
-  note(42, 52, "round r + 1: decided rows left out, open rows exported again (decision_log =)",
+  note(42, 52, "queries still open: round r + 1 (fm_review_export(decision_log =))",
        col = "#756bb1", size = 10, just = "left")
-  note(30, 6, "→ step 6: link values", size = 10, col = "#1f5f8b", face = "bold")
+  note(91.2, 42, "nothing open:", size = 9.5, col = "#555555", just = "left")
+  note(91.2, 38.5, "step 6", size = 9.5, col = "#555555", just = "left")
+  note(30, 6, "→ step 7: link values", size = 10, col = "#1f5f8b", face = "bold")
 })
 
 # ---- Figure 5: architecture --------------------------------------------------------------
@@ -180,8 +183,8 @@ save_fig("pkg_fig5_architecture", 11, 6, function() {
   box(25, 51, 40, 25, c("foodmatchr (R package)",
                         "engine: fm_clean · fm_facets · fm_compare_facets",
                         "fm_match · fm_score · fm_run_match",
-                        "review: fm_review_export · fm_review_import",
-                        "fm_current_decisions · fm_match_codes",
+                        "review: fm_review_export · fm_review_qc · fm_review_import",
+                        "fm_review_consolidate · fm_current_decisions · fm_match_codes",
                         "QC: fm_qc_check · fm_write_qc · fm_registry_ids",
                         "helpers: fm_check_input · fm_name_key · fm_namesim",
                         "fm_nearest · fm_flag_share · fm_format_num · fm_write_csv"), pal$match, size = 10)

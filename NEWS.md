@@ -1,9 +1,13 @@
 # foodmatchr 0.0.0.9005
 
-## 2026-12-11: QC of a reviewed workbook (after every round)
+## 2026-12-11: review QC (after every round) and consolidation of all rounds
+
+The review now has three steps: step 4 export (`fm_review_export()`), step 5 QC of each reviewed workbook (`fm_review_qc()`, after every round) and step 6 consolidation (`fm_review_consolidate()`, once nothing is open). Linking values is now step 7.
 
 * New `fm_review_qc()`: checks a reviewed workbook before the decisions are consolidated and returns `fm_qc_check()` objects for `fm_write_qc()`. Stop-level checks: invalid `select_final`, missing or invalid `match_code`, queries with no decision (with `groups`, a group is answered by its whole-item row or by all its parts), selected manual rows without or with an unknown `manual_ref_code`, codes 3 / 4 without a rationale. Review / info: whole item and parts both answered, codes or manual codes on unselected rows, candidates selected as unmatched, code 9 without a rationale (optional), queries with more than one selected row (for a team decision) and all selected rows with their final reference code.
 * `fm_review_import()` gains `allow_multi`: several selected rows per item are imported (e.g. several reference items for an average price, after a team decision). Unmatched decisions (code 9) now get an empty `ref_code` and `ref_name`, also when a candidate row was selected.
+* New `fm_review_consolidate()`: imports the reviewed workbooks of all rounds, in order, into one decision log and returns the final decisions (one row per query x chosen reference item, with `group`, `level` and `n_ref_items`). It checks each workbook with `fm_review_qc()` first and stops on stop-level rows (open queries of an earlier round are allowed) or when a group is still unanswered after the last round.
+* Vignette: section "Steps 4-6: review, QC and consolidation" with a worked two-round example; figures 1, 4 and 5 redrawn (`data-raw/vignette_figures.R`).
 * Tests in `tests/testthat/test-review-qc.R`.
 
 # foodmatchr 0.0.0.9004

@@ -96,5 +96,6 @@ fm_write_qc(qc$checks, "review_qc.xlsx")
 }
 }
 \seealso{
-\code{\link[=fm_review_import]{fm_review_import()}} to consolidate the decisions afterwards.
+\code{\link[=fm_review_consolidate]{fm_review_consolidate()}} to build the final decisions once the stop-level
+checks are empty.
 }

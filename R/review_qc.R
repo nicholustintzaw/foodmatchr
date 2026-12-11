@@ -57,7 +57,8 @@
 #' @return A list: `checks` (list of [fm_qc_check()] objects), `selected`
 #'   (the `review_selected_all` rows), `status` (one row per group) and
 #'   `n_stop` (number of stop-level rows).
-#' @seealso [fm_review_import()] to consolidate the decisions afterwards.
+#' @seealso [fm_review_consolidate()] to build the final decisions once the stop-level
+#'   checks are empty.
 #' @export
 #' @examples
 #' \dontrun{
@@ -86,12 +87,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   rev$match_label <- codes$label[match(mc, codes$code)]
 
   # groups
-  if (is.null(groups)) groups <- data.frame(code = character(0), group = character(0), level = character(0))
-  if (!all(c("code", "group", "level") %in% names(groups)))
-    stop("`groups` needs columns code, group and level.", call. = FALSE)
-  gi <- match(rev$query_code, as.character(groups$code))
-  rev$group <- ifelse(is.na(gi), rev$query_code, as.character(groups$group[gi]))
-  rev$level <- if (any(!is.na(gi))) as.character(groups$level[gi]) else NA_character_
+  g <- .fm_assign_groups(rev$query_code, groups)
+  rev$group <- g$group; rev$level <- g$level
   if (is.null(ref_codes) && !is.null(ref_list_sheet))
     ref_codes <- as.character(openxlsx::read.xlsx(file, sheet = ref_list_sheet)[[1]])
 
@@ -115,19 +112,7 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   qs <- qs[!duplicated(qs$query_code), ]
   qs$n_selected <- as.integer(tapply(is_sel, rev$query_code, sum)[qs$query_code])
   qs$answered <- qs$n_selected > 0
-  st <- do.call(rbind, lapply(split(qs, factor(qs$group, levels = unique(qs$group))), function(g) {
-    w <- !is.na(g$level) & g$level == whole_level
-    p <- g[!w, ]
-    whole_ok <- any(w) && any(g$answered[w])
-    parts_ok <- nrow(p) > 0 && all(p$answered)
-    data.frame(group = g$group[1], n_queries = nrow(g), has_whole = any(w), whole_answered = whole_ok,
-               n_parts = nrow(p), n_parts_answered = sum(p$answered),
-               answered = if (any(w)) whole_ok || parts_ok else all(g$answered),
-               whole_and_parts = whole_ok && any(p$answered), stringsAsFactors = FALSE)
-  }))
-  rownames(st) <- NULL
-  st$status <- ifelse(st$answered, ifelse(st$whole_and_parts, "answered (whole item and parts)", "answered"),
-                      ifelse(st$whole_answered | st$n_parts_answered > 0, "partly answered", "no decision"))
+  st <- .fm_group_status(qs, whole_level)
 
   # checks
   k_badsel <- !is.na(sf) & !sf %in% c("0", "1")
@@ -207,4 +192,129 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   lv <- vapply(checks, `[[`, character(1), "level")
   n_stop <- sum(vapply(checks[lv == "stop"], function(k) nrow(k$data), numeric(1)))
   list(checks = checks, selected = selected, status = st, n_stop = n_stop)
+}
+
+#' Consolidate the reviewed workbooks of all rounds into the final decisions
+#'
+#' Run when the review is finished (after [fm_review_qc()] shows no stop-level
+#' rows). Imports the `select_final = 1` rows of every round, in order, with
+#' [fm_review_import()] into one decision log, keeps the latest decision per
+#' query ([fm_current_decisions()]) and checks that every group is answered
+#' across the rounds (a later round holds only the queries left open before).
+#'
+#' With `check = TRUE` (default) each workbook is first checked with
+#' [fm_review_qc()]; the function stops if any workbook has stop-level rows
+#' other than open queries, or if a group is still unanswered after the last
+#' round (`require_complete = TRUE`). Nothing is written in that case.
+#'
+#' Several selected rows per query are kept (`allow_multi = TRUE`), e.g.
+#' several reference items whose values are averaged after a team decision;
+#' `n_ref_items` gives their number. Unmatched decisions (code 9) have an empty
+#' `ref_code`.
+#'
+#' @param files Reviewed workbooks, one per round, in round order.
+#' @param groups,ref_codes,ref_list_sheet,whole_level As in [fm_review_qc()].
+#' @param reference_version Label of the reference list version, kept in the log.
+#' @param allow_multi Keep several selected rows per query (see above).
+#' @param check Run [fm_review_qc()] on each workbook first.
+#' @param require_complete Stop when a group is unanswered after the last round.
+#' @param log_file Optional CSV path for the decision log.
+#' @return A list: `decisions` (one row per query x chosen reference item, with
+#'   `group`, `level` and `n_ref_items`), `log` (all imported rows, all
+#'   rounds), `status` (one row per group, across rounds) and `report` (the
+#'   import report of each round, with a `source_file` column).
+#' @export
+#' @examples
+#' \dontrun{
+#' fin <- fm_review_consolidate(c("review_round1_done.xlsx", "review_round2_done.xlsx"),
+#'                              ref_list_sheet = "ref_list")
+#' fin$decisions
+#' }
+fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_list_sheet = NULL,
+                                  whole_level = "whole_item", reference_version = NA_character_,
+                                  allow_multi = TRUE, check = TRUE, require_complete = TRUE,
+                                  log_file = NULL) {
+  if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
+  miss <- files[!file.exists(files)]
+  if (length(miss)) stop("Workbook not found: ", paste(miss, collapse = ", "), call. = FALSE)
+  if (check) for (f in files) {
+    q <- fm_review_qc(f, groups = groups, ref_codes = ref_codes, ref_list_sheet = ref_list_sheet,
+                      whole_level = whole_level)
+    stop_rows <- vapply(q$checks, function(k) if (k$level == "stop" && k$name != "review_no_decision")
+      nrow(k$data) else 0, numeric(1))
+    if (sum(stop_rows) > 0) {
+      nm <- vapply(q$checks, `[[`, character(1), "name")[stop_rows > 0]
+      stop(basename(f), ": ", sum(stop_rows), " stop-level rows (", paste(nm, collapse = ", "),
+           "). Run fm_review_qc(), fix the workbook and rerun.", call. = FALSE)
+    }
+  }
+  log <- NULL; rep <- list(); all_q <- NULL
+  for (f in files) {
+    imp <- suppressMessages(fm_review_import(f, decision_log = log, reference_version = reference_version,
+                                             allow_multi = allow_multi))
+    if (any(imp$report$status == "error"))
+      stop(basename(f), ": import errors (", paste(unique(imp$report$reason[imp$report$status == "error"]), collapse = "; "),
+           ")", call. = FALSE)
+    log <- imp$log
+    rep[[f]] <- cbind(imp$report, source_file = basename(f))
+    rv <- openxlsx::read.xlsx(f, sheet = "review", detectDates = FALSE)
+    qc <- if ("query_code" %in% names(rv)) as.character(rv$query_code) else sub("[|][^|]*$", "", as.character(rv$review_id))
+    all_q <- rbind(all_q, data.frame(query_code = qc, query_name = as.character(rv$query_name), stringsAsFactors = FALSE))
+  }
+  report <- do.call(rbind, rep); rownames(report) <- NULL
+  dec <- if (is.null(log)) NULL else fm_current_decisions(log)
+  if (is.null(dec) || !nrow(dec)) stop("No decisions to consolidate.", call. = FALSE)
+
+  qs <- all_q[!duplicated(all_q$query_code), ]
+  g <- .fm_assign_groups(qs$query_code, groups)
+  qs$group <- g$group; qs$level <- g$level
+  qs$n_selected <- as.integer(table(factor(dec$query_code, levels = qs$query_code))[qs$query_code])
+  qs$answered <- qs$n_selected > 0
+  st <- .fm_group_status(qs, whole_level)
+  open <- st$group[!st$answered]
+  if (require_complete && length(open))
+    stop(length(open), " group(s) still unanswered after the last round, e.g. ",
+         paste(utils::head(open, 5), collapse = ", "), ". Run another review round.", call. = FALSE)
+
+  gd <- .fm_assign_groups(dec$query_code, groups)
+  dec$group <- gd$group; dec$level <- gd$level
+  dec$n_ref_items <- as.integer(table(dec$query_code)[dec$query_code])
+  dec$status <- NULL
+  first <- c("query_code", "group", "level", "query_name", "ref_code", "ref_name", "match_code",
+             "match_label", "n_ref_items")
+  dec <- dec[order(dec$query_code, dec$ref_code, method = "radix"), c(first, setdiff(names(dec), first))]
+  rownames(dec) <- NULL
+  if (!is.null(log_file)) fm_write_csv(log, log_file)
+  message("fm_review_consolidate(): ", length(unique(dec$query_code)), " queries decided (", nrow(dec),
+          " rows; ", sum(dec$n_ref_items > 1), " rows of queries with several reference items); ",
+          sum(st$answered), " of ", nrow(st), " groups answered")
+  list(decisions = dec, log = log, status = st, report = report)
+}
+
+# ---- internal ----------------------------------------------------------------
+.fm_assign_groups <- function(query_code, groups) {
+  if (is.null(groups)) return(data.frame(group = query_code, level = NA_character_, stringsAsFactors = FALSE))
+  if (!all(c("code", "group", "level") %in% names(groups)))
+    stop("`groups` needs columns code, group and level.", call. = FALSE)
+  i <- match(query_code, as.character(groups$code))
+  data.frame(group = ifelse(is.na(i), query_code, as.character(groups$group[i])),
+             level = as.character(groups$level[i]), stringsAsFactors = FALSE)
+}
+
+# qs: one row per query with group, level, answered
+.fm_group_status <- function(qs, whole_level) {
+  st <- do.call(rbind, lapply(split(qs, factor(qs$group, levels = unique(qs$group))), function(g) {
+    w <- !is.na(g$level) & g$level == whole_level
+    p <- g[!w, ]
+    whole_ok <- any(w) && any(g$answered[w])
+    parts_ok <- nrow(p) > 0 && all(p$answered)
+    data.frame(group = g$group[1], n_queries = nrow(g), has_whole = any(w), whole_answered = whole_ok,
+               n_parts = nrow(p), n_parts_answered = sum(p$answered),
+               answered = if (any(w)) whole_ok || parts_ok else all(g$answered),
+               whole_and_parts = whole_ok && any(p$answered), stringsAsFactors = FALSE)
+  }))
+  rownames(st) <- NULL
+  st$status <- ifelse(st$answered, ifelse(st$whole_and_parts, "answered (whole item and parts)", "answered"),
+                      ifelse(st$whole_answered | st$n_parts_answered > 0, "partly answered", "no decision"))
+  st
 }

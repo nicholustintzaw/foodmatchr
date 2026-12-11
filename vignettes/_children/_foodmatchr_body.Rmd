@@ -41,15 +41,15 @@ throughout:
 | **Lexicon** | editable CSV tables that hold the food knowledge: facet terms, synonyms, stop words, qualifier words, descriptor map, implied facets |
 | **Candidate** | a reference row proposed for a query row, with scores and the state of every facet |
 | **QC check** | a named check with a one-line description, a level (stop / review / info) and **all its observed rows** |
-| **Review round** | one export → review → import cycle |
+| **Review round** | one export → review → QC cycle; open queries go to the next round |
 | **Decision log** | append-only CSV with one row per reviewer decision and round |
 
 # The workflow
 
-```{r fig1, echo=FALSE, out.width="85%", fig.alt="Flowchart of the workflow: query and reference lists, step 0 preparation, step 1 matching unit and scope, steps 2 to 5 facets, matching, review workbook and import, step 6 linking values"}
+```{r fig1, echo=FALSE, out.width="85%", fig.alt="Flowchart of the workflow: query and reference lists, step 0 preparation, step 1 matching unit and scope, steps 2 to 4 facets, matching and review workbook, step 5 review QC after every round, step 6 consolidation, step 7 linking values"}
 fig("pkg_fig1_workflow.png")
 ```
-<div class="cap">Figure 1. The workflow and the package function used in each step. Steps 0, 1 and 6 hold the data-specific rules and live in the user's script; steps 2-5 are the same for any pair of lists.</div>
+<div class="cap">Figure 1. The workflow and the package function used in each step. Steps 0, 1 and 7 hold the data-specific rules and live in the user's script; steps 2-6 are the same for any pair of lists.</div>
 
 | Step | What happens | Who decides | Function |
 |---|---|---|---|
@@ -60,8 +60,10 @@ fig("pkg_fig1_workflow.png")
 | 2-4 | The same in one call, with result files | package | `fm_run_match()` |
 | 4 | Export a review workbook | package | `fm_review_export()` |
 | — | Select, code and comment | reviewers | Excel |
-| 5 | Import, validate and append to the decision log | package | `fm_review_import()`, `fm_current_decisions()` |
-| 6 | Link reference values to query items | analyst | (user script) |
+| 5 | QC of each reviewed workbook, after every round; fix until the stop-level checks are empty | package; fixes by reviewers | `fm_review_qc()`, `fm_write_qc()` |
+| — | Next round for open queries | package | `fm_review_import()`, `fm_review_export(decision_log =)` |
+| 6 | Consolidate all rounds: decision log and final decisions | package | `fm_review_consolidate()` (`fm_review_import()`, `fm_current_decisions()`) |
+| 7 | Link reference values to query items | analyst | (user script) |
 
 # Installation and example data
 
@@ -190,7 +192,7 @@ script. It matters as much as the matching.
   each row keeping the item's id (trace id) and the ingredient share. If the
   reference may also carry the whole item (bread, a packaged dish), add a
   whole-item row as well and let the reviewer choose. The value of the item is
-  later rebuilt from its rows (step 6).
+  later rebuilt from its rows (step 7).
 * **Scope.** Run the matching in independent *blocks* when the value depends
   on the block (a price depends on the market, so run per country). Reference
   rows that are out of scope are left out and listed in a check file. Rows
@@ -319,14 +321,22 @@ m2 <- fm_match(fm_facets(q2), fr, identity_min = 0.35, k = 3)
 m2$no_identity_match
 ```
 
-# Steps 4-5: the review loop
+# Steps 4-6: review, QC and consolidation
 
-```{r fig4, echo=FALSE, out.width="88%", fig.alt="Review loop: candidates, review workbook, reviewers, import with checks, append-only decision log, next round for open rows"}
+```{r fig4, echo=FALSE, out.width="88%", fig.alt="Review loop: candidates, review workbook, reviewers, review QC after every round, next round for open rows, consolidation of all rounds into the decision log and the final decisions"}
 fig("pkg_fig4_review_loop.png")
 ```
-<div class="cap">Figure 4. Review rounds. Nothing is overwritten: each decision keeps its round, reviewer and date.</div>
+<div class="cap">Figure 4. Review rounds. Each reviewed workbook is checked (step 5) before the next round; when nothing is open, all rounds are consolidated (step 6). Nothing is overwritten: each decision keeps its round, reviewer and date.</div>
 
-## Export
+The review has three steps, each a separate script in a project:
+
+| Step | When | What | Function |
+|---|---|---|---|
+| 4 | once, then for each new round | write the review workbook | `fm_review_export()` (or `fm_run_match()`) |
+| 5 | after **every** review round | check the reviewed workbook; fix it until the stop-level checks are empty | `fm_review_qc()`, `fm_write_qc()` |
+| 6 | when no query is open | import all rounds into the decision log; the final decisions | `fm_review_consolidate()` |
+
+## Step 4: export
 
 `fm_review_export()` writes one workbook. The `review` sheet has one block per
 query row: the candidates in rank order, then one **manual row** for a
@@ -381,56 +391,150 @@ names(rv_short)
 kable(fm_match_codes(), row.names = FALSE, caption = "Match codes (draft; the list is a CSV in the lexicon folder)")
 ```
 
-## Import
+How to fill in the sheet:
 
-Here a reviewer is simulated: four query rows are decided, one with a mistake,
-the rest are left open.
+* choose a row with `select_final = 1` and give it a `match_code`;
+* for a reference item that is not a candidate, use the manual row:
+  `manual_ref_code` = the **code in the first column** of the reference list
+  sheet, plus `manual_ref_name`;
+* when nothing fits, select the manual row with code 9 (unmatched); a reason
+  in `comment` is optional but useful;
+* codes 3 (assumption) and 4 (proxy) **must** have a `comment` or
+  `assumption_note`;
+* leave `select_final` empty for a query that is still open (e.g. waiting for
+  an expert); it comes back in the next round.
+
+## Step 5: QC of each reviewed workbook
+
+Here a reviewer is simulated: four query rows are decided, one with a mistake
+(code 3 without a rationale), the rest are left open.
 
 ```{r review-sim}
 s <- openxlsx::read.xlsx(wb_file, sheet = "review")
-pick <- function(id, code, cmt = NA, manual = NA) {
+pick <- function(s, id, code, cmt = NA, manual = NA) {
   i <- which(s$review_id == id)
-  s$select_final[i] <<- 1; s$match_code[i] <<- code; s$comment[i] <<- cmt
-  s$manual_ref_code[i] <<- manual
-  s$reviewer[i] <<- "reviewer A"; s$review_date[i] <<- "2026-12-10"
+  s$select_final[i] <- 1; s$match_code[i] <- code; s$comment[i] <- cmt
+  s$manual_ref_code[i] <- manual
+  s$reviewer[i] <- "reviewer A"; s$review_date[i] <- "2026-12-10"
+  s
 }
-pick("D001|r1", 2)                                   # Rice: matched with form gap
-pick("D005|r1", 1)                                   # Cassava flour: exact
-pick("D007|r1", 3)                                   # code 3 needs a comment: left out on purpose
-pick("D011|manual", 4, "no quinoa in the list; proxy: rice", manual = "R001")   # proxy from ref_list
-wb <- openxlsx::loadWorkbook(wb_file)
-openxlsx::writeData(wb, "review", s)
-openxlsx::saveWorkbook(wb, wb_file, overwrite = TRUE)
-
-imp <- fm_review_import(wb_file, decision_log = NULL, reference_version = "example v1")
-kable(imp$report[imp$report$status != "open", ], row.names = FALSE, caption = "Import report: imported and error rows")
-imp$summary
+save_sheet <- function(s, file) {
+  wb <- openxlsx::loadWorkbook(file); openxlsx::writeData(wb, "review", s)
+  openxlsx::saveWorkbook(wb, file, overwrite = TRUE)
+}
+s <- pick(s, "D001|r1", 2)                                   # Rice: matched with form gap
+s <- pick(s, "D005|r1", 1)                                   # Cassava flour: exact
+s <- pick(s, "D007|r1", 3)                                   # code 3 without a rationale: a mistake
+s <- pick(s, "D011|manual", 4, "no quinoa in the list; proxy: rice", manual = "R001")  # proxy from ref_list
+save_sheet(s, wb_file)
 ```
 
-`fm_review_import()` checks, per query row:
+`fm_review_qc()` checks the workbook and returns the checks for
+`fm_write_qc()`: a QC workbook with a summary sheet and one sheet per check
+with all its rows (`row_no` = the Excel row in the review sheet).
 
-* one selection (several only with code 5, multi-ingredient);
-* a valid `match_code`;
-* a selected manual row has `manual_ref_code` (unless code 9, unmatched);
-* codes 3 and 4 have a comment or assumption note.
+```{r review-qc}
+qc1 <- fm_review_qc(wb_file, ref_list_sheet = "ref_list")
+smry <- fm_write_qc(qc1$checks, file.path(tempdir(), "review_qc_round1.xlsx"))
+kable(smry[, c("check", "level", "n_rows")], row.names = FALSE, caption = "Summary sheet of the review QC workbook")
+ck <- setNames(qc1$checks, vapply(qc1$checks, `[[`, "", "name"))
+kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "query_name", "ref_name", "match_code")],
+      row.names = FALSE, caption = "review_rationale_missing: the row to fix")
+```
 
-Rows with errors are not imported and are listed in the report. Rows with no
-selection stay open. If `query_code` was dropped from the sheet, the import
-reads it from `review_id`.
+| Check | Level | What it lists |
+|---|---|---|
+| `review_select_invalid` | stop | `select_final` other than blank, 0 or 1 |
+| `review_code_invalid` | stop | selected rows with a missing or unknown `match_code` (or 0) |
+| `review_no_decision` | stop | queries with no selected row (in an intermediate round these are the open queries for the next round) |
+| `review_manual_no_ref` | stop | selected manual row without `manual_ref_code` (unless code 9) |
+| `review_manual_ref_unknown` | stop | `manual_ref_code` not in the reference list (e.g. a code from another column was typed) |
+| `review_rationale_missing` | stop | codes 3 / 4 without `comment` or `assumption_note` |
+| `review_whole_and_parts` | review | a group answered both as a whole item and through its parts |
+| `review_manual_ref_unselected`, `review_code_not_selected` | review | a code filled in on a row that is not selected |
+| `review_unmatched_on_candidate` | review | a candidate row selected with code 9 (the candidate is not used) |
+| `review_multi_selected` | review | queries with more than one selected row, for a team decision: keep one, or keep several (e.g. an average value) |
+| `review_summary`, `review_unmatched_no_rationale`, `review_selected_all` | info | counts; code 9 without a reason; every selected row with its final reference code |
+
+**Groups.** When query rows are parts of one item (item × ingredient, with a
+whole-item row), pass `groups = data.frame(code, group, level)`: a group is
+answered by its whole-item row (`level = whole_level`) **or** by all its
+other rows.
+
+The reviewer fixes the workbook and the QC is run again. Only the open
+queries remain, which is expected in an intermediate round:
+
+```{r review-qc-fixed}
+s <- pick(s, "D007|r1", 3, "unspecified fat level taken as full fat")
+save_sheet(s, wb_file)
+qc1 <- fm_review_qc(wb_file, ref_list_sheet = "ref_list")
+stops <- qc1$checks[vapply(qc1$checks, `[[`, "", "level") == "stop"]
+setNames(vapply(stops, function(k) nrow(k$data), 1), vapply(stops, `[[`, "", "name"))   # rows per stop check
+```
 
 ## The next round
 
-The log is passed back to the export: decided rows are left out, open rows and
-rows with errors come back in round 2.
+The decisions of round 1 are imported with `fm_review_import()` and the log is
+passed back to the export: decided queries are left out, open queries come back
+in round 2.
 
 ```{r round2}
-rv2 <- fm_review_export(m2, file.path(tempdir(), "example_review_round2.xlsx"),
-                        decision_log = imp$log, round = 2, overwrite = TRUE)
+imp <- fm_review_import(wb_file, reference_version = "example v1")
+imp$summary
+wb2 <- file.path(tempdir(), "example_review_round2.xlsx")
+rv2 <- fm_review_export(m2, wb2, decision_log = imp$log, round = 2, overwrite = TRUE,
+                        ref_list = ref, ref_list_sheet = "ref_list")
 setdiff(unique(rv$query_code), unique(rv2$query_code))     # decided in round 1, not exported again
-kable(fm_current_decisions(imp$log)[, c("query_code", "query_name", "ref_code", "ref_name", "match_code",
-                                        "match_label", "round", "reviewer")],
-      row.names = FALSE, caption = "fm_current_decisions(): the latest decision per query row")
 ```
+
+`fm_review_import()` reads the selected rows, checks them (one selection per
+query unless `allow_multi = TRUE` or code 5, a valid code, a manual code, a
+rationale for codes 3 and 4) and appends them to the decision log. It is the
+building block of step 6.
+
+In round 2 every open query is answered: here, with the manual row and code 9.
+The QC of round 2 has no stop-level rows.
+
+```{r round2-review}
+s2 <- openxlsx::read.xlsx(wb2, sheet = "review")
+for (id in s2$review_id[s2$row_type == "manual_entry"])
+  s2 <- pick(s2, id, 9, "not in the reference list")
+save_sheet(s2, wb2)
+qc2 <- fm_review_qc(wb2, ref_list_sheet = "ref_list")
+qc2$n_stop
+```
+
+## Step 6: consolidate all rounds
+
+When the QC of the last round is clean, `fm_review_consolidate()` builds the
+final decisions from the workbooks of **all rounds**, in order. It checks each
+workbook again with `fm_review_qc()` and stops if any has stop-level rows (open
+queries of an earlier round are fine when a later round answers them), imports
+every round into one decision log, keeps the latest decision per query and
+stops if a query (or group) is still unanswered. Queries with several selected
+reference items are kept (`n_ref_items` > 1) for a value rule such as an
+average.
+
+```{r consolidate}
+fin <- fm_review_consolidate(c(wb_file, wb2), ref_list_sheet = "ref_list",
+                             reference_version = "example v1",
+                             log_file = file.path(tempdir(), "decision_log.csv"))
+kable(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name", "match_code",
+                        "match_label", "n_ref_items", "round", "comment")],
+      row.names = FALSE, caption = "fm_review_consolidate()$decisions: the final list")
+```
+
+`fin$log` is the decision log (every imported row, all rounds; written to
+`log_file`), `fin$status` the answer status of each group and `fin$report` the
+import report of each round. `fm_current_decisions(log)` gives the same final
+decisions from a saved log.
+
+<div class="ok">
+**In a project, one script per step.** For example: `02_match_and_export`
+(steps 2-4), `03_review_qc` (step 5, run after every round; one QC workbook
+per round) and `04_consolidate` (step 6, run once nothing is open; writes the
+decision log and the final list joined to the item information).
+</div>
 
 # Steps 2-4 in one call: `fm_run_match()`
 
@@ -458,9 +562,9 @@ list.files(out, recursive = TRUE)
 | `results/step2_no_identity_match.csv` | query rows with no candidate |
 | `review/<workbook>` | round-1 review workbook |
 
-# Step 6: linking values back
+# Step 7: linking values back
 
-After review, each query row has one selected reference row. The value is
+After consolidation, each query row has its selected reference row (or several, when the team kept more than one). The value is
 joined through the reference code, and rebuilt for multi-ingredient items
 through the trace id:
 
@@ -473,7 +577,7 @@ another block, or no value) must be written down there. A small illustration
 with **made-up values**:
 
 ```{r link}
-dec <- fm_current_decisions(imp$log)
+dec <- fin$decisions
 values <- data.frame(ref_code = c("R001", "R010"), value = c(1.2, 0.8))   # illustrative numbers only
 merge(dec[, c("query_code", "query_name", "ref_code", "match_code")], values, by = "ref_code", all.x = TRUE)
 ```
@@ -487,7 +591,7 @@ fig("pkg_fig5_architecture.png")
 
 Preparation (steps 0-1) is often done in Stata. The helpers used there have
 Stata twins with the same rules and the same output files, so a team can
-prepare its lists in either tool. Matching and review (steps 2-5) are R only.
+prepare its lists in either tool. Matching and review (steps 2-6) are R only.
 The Stata twins are kept with the projects that use them; they are not part
 of this R package.
 
@@ -525,9 +629,12 @@ cell.
 6. **Set the cut-offs and k** in the script, and record why.
 7. **Agree the review sheet** with the reviewers (`drop`, `col_order`,
    `ref_list`, the candidate flag name).
-8. **Run** `fm_run_match()`, review, import with `fm_review_import()`, and repeat
-   until no rows are open.
-9. **Link the values** (step 6), with the rules for missing matches written down.
+8. **Run** `fm_run_match()` and review; after **every** round run `fm_review_qc()`
+   and fix the workbook until the stop-level checks are empty; export the next
+   round for open queries.
+9. **Consolidate** all rounds with `fm_review_consolidate()` once nothing is open;
+   the team decides on queries with several selected reference items.
+10. **Link the values** (step 7), with the rules for missing matches written down.
 
 # Limits
 
@@ -557,7 +664,7 @@ What it does not establish:
 | Function | Step | Purpose |
 |---|---|---|
 | `fm_check_input()` | 0 | report input problems (no changes) |
-| `fm_qc_check()`, `fm_write_qc()` | 0-4 | QC checks with all observed rows; QC workbook |
+| `fm_qc_check()`, `fm_write_qc()` | 0-5 | QC checks with all observed rows; QC workbook |
 | `fm_registry_ids()` | 0 | stable ids (e.g. for "other, specify" foods) |
 | `fm_name_key()` | 0-1 | name key for comparing (any script, digits kept) |
 | `fm_namesim()` | 0-1 | edit-distance similarity and word share |
@@ -572,8 +679,10 @@ What it does not establish:
 | `fm_score()` | 3 | re-score or re-sort with other weights |
 | `fm_run_match()` | 2-4 | facets, match, result files with trace columns, review workbook |
 | `fm_review_export()` | 4 | write the review workbook (`ref_list`, `drop`, `col_order`, `candidate_flag`; `decision_log =` for later rounds) |
-| `fm_match_codes()` | 4-5 | the match code list |
-| `fm_review_import()` | 5 | read, validate, append to the decision log |
-| `fm_current_decisions()` | 5 | latest decision per query row |
+| `fm_match_codes()` | 4-6 | the match code list |
+| `fm_review_qc()` | 5 | QC of a reviewed workbook (after every round) |
+| `fm_review_import()` | 5-6 | read, validate, append one round to the decision log |
+| `fm_review_consolidate()` | 6 | all rounds → decision log and final decisions |
+| `fm_current_decisions()` | 6 | latest decision per query row from a log |
 
 <div class="cap">Figures drawn by `data-raw/vignette_figures.R` in the package source. All examples run on the package's synthetic lists.</div>

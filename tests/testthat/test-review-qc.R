@@ -92,3 +92,39 @@ test_that("fm_review_import: allow_multi and unmatched candidate rows", {
   expect_equal(sum(b$log$query_code == qm), 2)
   expect_true(is.na(b$log$ref_code[b$log$query_code == qc9]))
 })
+
+test_that("fm_review_consolidate combines rounds, keeps multiple picks and stops when open", {
+  w <- reviewed(); x <- w$x
+  cand <- table(x$query_code[x$row_type == "candidate"])
+  qm <- setdiff(names(cand)[cand >= 2], "D004")[1]
+  i <- row_of(x, qm); x$select_final[i] <- NA; x$match_code[i] <- NA
+  for (k in 1:2) { i <- row_of(x, qm, "candidate", k); x$select_final[i] <- 1; x$match_code[i] <- 1 }
+  i <- row_of(x, "D004"); x$select_final[i] <- NA; x$match_code[i] <- NA          # left open in round 1
+  save_rev(w$f, x)
+
+  expect_error(suppressMessages(fm_review_consolidate(w$f)), "unanswered")
+  # round 2: only the open query comes back
+  log1 <- suppressMessages(fm_review_import(w$f, allow_multi = TRUE))$log
+  f2 <- tempfile(fileext = ".xlsx")
+  suppressMessages(fm_review_export(m, f2, decision_log = log1, round = 2))
+  y <- openxlsx::read.xlsx(f2, "review")
+  expect_equal(unique(y$query_code), "D004")
+  i <- which(y$row_type == "manual_entry"); y$select_final[i] <- 1; y$match_code[i] <- 9
+  save_rev(f2, y)
+
+  logf <- tempfile(fileext = ".csv")
+  fin <- suppressMessages(fm_review_consolidate(c(w$f, f2), log_file = logf))
+  d <- fin$decisions
+  expect_true(file.exists(logf))
+  expect_setequal(unique(d$query_code), unique(x$query_code))
+  expect_equal(d$n_ref_items[d$query_code == qm], c(2L, 2L))
+  expect_true(is.na(d$ref_code[d$query_code == "D004"]))
+  expect_equal(d$round[d$query_code == "D004"], "2")
+  expect_true(all(fin$status$answered))
+  expect_error(suppressMessages(fm_review_consolidate(c(w$f, f2), allow_multi = FALSE)), "import errors")
+
+  # a stop-level row (code 3 without rationale) blocks consolidation
+  i <- row_of(y, "D004"); y$match_code[i] <- 3
+  save_rev(f2, y)
+  expect_error(suppressMessages(fm_review_consolidate(c(w$f, f2))), "review_rationale_missing")
+})

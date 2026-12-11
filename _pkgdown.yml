@@ -64,11 +64,12 @@ reference:
       - fm_score
       - fm_run_match
 
-  - title: Steps 4-5 · Review rounds
-    desc: Review workbook, import with checks, and the decision log.
+  - title: Steps 4-6 · Review, QC and consolidation
+    desc: Review workbook, QC of each reviewed workbook, consolidation of all rounds and the decision log.
     contents:
       - fm_review_export
       - fm_review_qc
       - fm_review_import
+      - fm_review_consolidate
       - fm_current_decisions
       - fm_match_codes
