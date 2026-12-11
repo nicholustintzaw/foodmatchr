@@ -68,6 +68,7 @@ reference:
     desc: Review workbook, import with checks, and the decision log.
     contents:
       - fm_review_export
+      - fm_review_qc
       - fm_review_import
       - fm_current_decisions
       - fm_match_codes

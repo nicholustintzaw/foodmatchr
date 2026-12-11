@@ -8,7 +8,8 @@ fm_review_import(
   file,
   decision_log = NULL,
   reference_version = NA_character_,
-  log_file = NULL
+  log_file = NULL,
+  allow_multi = FALSE
 )
 }
 \arguments{
@@ -22,6 +23,10 @@ example the Intake / EI file name or date).}
 
 \item{log_file}{Optional CSV path; if given, the updated log is written
 there.}
+
+\item{allow_multi}{If \code{TRUE}, an item may have several selected rows with
+any match code (for example several reference items whose prices are
+averaged, after a team decision); all are imported.}
 }
 \value{
 A list with \code{log} (the updated decision log), \code{report} (one row
@@ -36,12 +41,17 @@ log.
 Checks:
 \itemize{
 \item each item has at most one row with \code{select_final = 1}, unless all its
-selected rows have \code{match_code} 5 (multi-ingredient);
+selected rows have \code{match_code} 5 (multi-ingredient) or \code{allow_multi = TRUE};
 \item selected rows have a valid \code{match_code};
 \item a selected manual row has \code{manual_ref_code}, unless \code{match_code} is 9
 (unmatched);
 \item codes 3 and 4 have a comment or assumption note.
 }
+
+Unmatched decisions (\code{match_code} 9) get an empty \code{ref_code} and \code{ref_name},
+also when a candidate row was selected.
+
+Run \code{\link[=fm_review_qc]{fm_review_qc()}} first: it lists the same problems, and more, row by row.
 
 Items with errors are not imported; they are listed in the report.
 Items without a selection stay \strong{open} and return in the next export.

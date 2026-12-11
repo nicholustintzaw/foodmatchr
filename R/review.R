@@ -219,11 +219,16 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
 #'
 #' Checks:
 #' * each item has at most one row with `select_final = 1`, unless all its
-#'   selected rows have `match_code` 5 (multi-ingredient);
+#'   selected rows have `match_code` 5 (multi-ingredient) or `allow_multi = TRUE`;
 #' * selected rows have a valid `match_code`;
 #' * a selected manual row has `manual_ref_code`, unless `match_code` is 9
 #'   (unmatched);
 #' * codes 3 and 4 have a comment or assumption note.
+#'
+#' Unmatched decisions (`match_code` 9) get an empty `ref_code` and `ref_name`,
+#' also when a candidate row was selected.
+#'
+#' Run [fm_review_qc()] first: it lists the same problems, and more, row by row.
 #'
 #' Items with errors are not imported; they are listed in the report.
 #' Items without a selection stay **open** and return in the next export.
@@ -237,11 +242,14 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
 #'   example the Intake / EI file name or date).
 #' @param log_file Optional CSV path; if given, the updated log is written
 #'   there.
+#' @param allow_multi If `TRUE`, an item may have several selected rows with
+#'   any match code (for example several reference items whose prices are
+#'   averaged, after a team decision); all are imported.
 #' @return A list with `log` (the updated decision log), `report` (one row
 #'   per item: imported / open / error and the reason) and `summary`.
 #' @export
 fm_review_import <- function(file, decision_log = NULL, reference_version = NA_character_,
-                             log_file = NULL) {
+                             log_file = NULL, allow_multi = FALSE) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
   need <- c("review_id", "round", "row_type", "query_name", "ref_code", "ref_name",
@@ -267,7 +275,7 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
     s <- sel[sel$query_code == q, ]
     err <- character(0)
     if (any(is.na(s$match_code)) || any(!s$match_code %in% codes$code)) err <- c(err, "missing or invalid match_code")
-    if (nrow(s) > 1 && !all(s$match_code %in% 5)) err <- c(err, "several rows selected without match_code 5")
+    if (!allow_multi && nrow(s) > 1 && !all(s$match_code %in% 5)) err <- c(err, "several rows selected without match_code 5")
     man_bad <- s$row_type == "manual_entry" & blank(s$manual_ref_code) & !(s$match_code %in% 9)
     if (any(man_bad)) err <- c(err, "manual row selected without manual_ref_code")
     needs_note <- s$match_code %in% c(3, 4) & blank(s$comment) & blank(s$assumption_note)
@@ -287,6 +295,8 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
     is_man <- new$row_type == "manual_entry"
     new$ref_code[is_man] <- new$manual_ref_code[is_man]
     new$ref_name[is_man] <- if ("manual_ref_name" %in% names(new)) new$manual_ref_name[is_man] else NA
+    um <- new$match_code %in% 9
+    new$ref_code[um] <- NA; new$ref_name[um] <- NA
   }
   log_new <- data.frame(
     query_code = new$query_code, query_name = new$query_name,

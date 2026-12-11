@@ -1,3 +1,11 @@
+# foodmatchr 0.0.0.9005
+
+## 2026-12-11: QC of a reviewed workbook (after every round)
+
+* New `fm_review_qc()`: checks a reviewed workbook before the decisions are consolidated and returns `fm_qc_check()` objects for `fm_write_qc()`. Stop-level checks: invalid `select_final`, missing or invalid `match_code`, queries with no decision (with `groups`, a group is answered by its whole-item row or by all its parts), selected manual rows without or with an unknown `manual_ref_code`, codes 3 / 4 without a rationale. Review / info: whole item and parts both answered, codes or manual codes on unselected rows, candidates selected as unmatched, code 9 without a rationale (optional), queries with more than one selected row (for a team decision) and all selected rows with their final reference code.
+* `fm_review_import()` gains `allow_multi`: several selected rows per item are imported (e.g. several reference items for an average price, after a team decision). Unmatched decisions (code 9) now get an empty `ref_code` and `ref_name`, also when a candidate row was selected.
+* Tests in `tests/testthat/test-review-qc.R`.
+
 # foodmatchr 0.0.0.9004
 
 ## 2026-12-10: documentation and website
