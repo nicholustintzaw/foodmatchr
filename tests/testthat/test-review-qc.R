@@ -68,7 +68,9 @@ test_that("fm_review_qc finds the reviewer problems", {
   res2 <- fm_review_qc(w$f, groups = grp)
   ck2 <- setNames(res2$checks, vapply(res2$checks, `[[`, character(1), "name"))
   expect_setequal(ck2$review_whole_and_parts$data$query_code, c("D001", "D003"))
-  expect_equal(nrow(ck2$review_manual_ref_unknown$data), 0)          # no reference list given
+  expect_equal(ck2$review_manual_ref_unknown$data$query_code, "D009")   # sheet found via settings
+  res3 <- fm_review_qc(w$f, groups = grp, ref_codes = c(r$code, "R999"))                    # explicit codes win
+  expect_equal(nrow(setNames(res3$checks, vapply(res3$checks, `[[`, "", "name"))$review_manual_ref_unknown$data), 0)
 
   qcf <- tempfile(fileext = ".xlsx")
   fm_write_qc(res$checks, qcf)

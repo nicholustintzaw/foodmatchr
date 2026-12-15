@@ -44,7 +44,9 @@ columns) added to the candidate file.}
 \item{lexicon}{A lexicon from \code{\link[=fm_lexicon]{fm_lexicon()}}.}
 
 \item{review_args}{Optional list of further arguments for
-\code{\link[=fm_review_export]{fm_review_export()}}, for example \code{list(ref_list = ..., drop = ..., candidate_flag = ..., col_order = ...)}.}
+\code{\link[=fm_review_export]{fm_review_export()}}, for example \code{list(ref_list = ..., drop = ..., candidate_flag = ..., col_order = ..., list_labels = ..., column_notes = ...)}.
+Without \code{list_labels}, the workbook names the lists from \code{labels}
+(e.g. "query list (diet)").}
 
 \item{...}{Matching settings passed to \code{\link[=fm_match]{fm_match()}} (\code{identity_min} is
 required; for example \code{form_min}, \code{other_min}, \code{k}, \code{weights}, \code{sort},

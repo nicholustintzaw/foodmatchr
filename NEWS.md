@@ -1,3 +1,18 @@
+# foodmatchr 0.0.0.9006
+
+## 2026-12-14: review workbook explains itself
+
+* `fm_review_export()`:
+  * new first sheet **`metadata`**: what the workbook is for, what the query and reference lists are, what each sheet holds and the meaning of every column of the review and reference-list sheets (group, who fills it in), for reviewers who have not used the package;
+  * sheets now in reading order: `metadata`, `instructions`, `review`, `match_codes`, the reference list, `settings`;
+  * general names only: the reference-list sheet is called `reference_list` by default (was `ref_list`), and the instructions say "query item" instead of "diet item";
+  * new `list_labels = c(query = ..., reference = ...)`: what the two lists are, in plain words (metadata and instructions);
+  * new `column_notes`: meanings of the extra columns added with `query_info`, `ref_info` or `ref_list`;
+  * the `settings` sheet records the list labels, the reference-list sheet, the candidate flag and the package version.
+* `fm_review_qc()` and `fm_review_consolidate()` find the reference-list sheet from the `settings` sheet when `ref_list_sheet` is not given.
+* `fm_run_match()` passes `labels` as list labels (e.g. "query list (diet)") unless `review_args` has `list_labels`.
+* Vignette and tests updated.
+
 # foodmatchr 0.0.0.9005
 
 ## 2026-12-11: review QC (after every round) and consolidation of all rounds

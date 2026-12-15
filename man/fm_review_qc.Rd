@@ -26,7 +26,9 @@ fm_review_qc(
 \code{manual_ref_code}.}
 
 \item{ref_list_sheet}{Optional sheet of the workbook whose first column
-holds the valid reference codes (used when \code{ref_codes} is \code{NULL}).}
+holds the valid reference codes (used when \code{ref_codes} is \code{NULL}). When
+\code{NULL}, the sheet named in the workbook's \code{settings} sheet
+(\code{reference_list_sheet}, written by \code{\link[=fm_review_export]{fm_review_export()}}) is used, if any.}
 
 \item{whole_level}{Level of the row that answers the whole group.}
 

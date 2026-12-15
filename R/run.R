@@ -27,7 +27,9 @@
 #' @param lexicon A lexicon from [fm_lexicon()].
 #' @param review_args Optional list of further arguments for
 #'   [fm_review_export()], for example `list(ref_list = ..., drop = ...,
-#'   candidate_flag = ..., col_order = ...)`.
+#'   candidate_flag = ..., col_order = ..., list_labels = ..., column_notes = ...)`.
+#'   Without `list_labels`, the workbook names the lists from `labels`
+#'   (e.g. "query list (diet)").
 #' @param ... Matching settings passed to [fm_match()] (`identity_min` is
 #'   required; for example `form_min`, `other_min`, `k`, `weights`, `sort`,
 #'   `identity_band`, `drop_conflict`).
@@ -75,8 +77,13 @@ fm_run_match <- function(query, ref, query_code, query_name, ref_code, ref_name,
   wr(ni, "step2_no_identity_match.csv")
 
   # 4. review workbook (round 1)
-  if (!is.null(workbook))
+  if (!is.null(workbook)) {
+    # plain-word labels of the two lists for the workbook, from `labels` unless given
+    if (is.null(review_args$list_labels) && !identical(labels, c("query", "ref")))
+      review_args$list_labels <- c(query = paste0("query list (", labels[1], ")"),
+                                   reference = paste0("reference list (", labels[2], ")"))
     do.call(fm_review_export, c(list(m, file.path(out_dir, "review", workbook), query_info = query_info,
                                      ref_info = ref_info, round = 1, overwrite = TRUE), review_args))
+  }
   invisible(m)
 }

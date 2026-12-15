@@ -76,3 +76,31 @@ test_that("col_order puts the named columns first", {
   expect_equal(names(rev)[1:3], c("review_id", "query_name", "select_final"))
   expect_equal(names(openxlsx::read.xlsx(f, "review"))[1:3], c("review_id", "query_name", "select_final"))
 })
+
+test_that("workbook: sheet order, metadata sheet, general reference-list name", {
+  f <- tempfile(fileext = ".xlsx")
+  rl <- data.frame(code = r$code, name = r$name, group = "g")
+  suppressMessages(fm_review_export(m, f, ref_list = rl, query_info = data.frame(code = q$code, local = "x"),
+                                    list_labels = c(query = "diet food items", reference = "outlet foods"),
+                                    column_notes = c(query_local = "Local name of the diet item.",
+                                                     group = "Food group of the outlet food.")))
+  expect_equal(openxlsx::getSheetNames(f),
+               c("metadata", "instructions", "review", "match_codes", "reference_list", "settings"))
+  md <- openxlsx::read.xlsx(f, "metadata", colNames = FALSE, skipEmptyRows = FALSE)
+  txt <- unlist(md)
+  expect_true(any(grepl("diet food items: the items that need a match", txt, fixed = TRUE)))
+  expect_true(any(grepl("outlet foods: the items the query items can be matched to", txt, fixed = TRUE)))
+  rv <- openxlsx::read.xlsx(f, "review")
+  expect_true(all(names(rv) %in% txt))                                     # every review column explained
+  expect_true("Local name of the diet item." %in% txt)
+  expect_true("Food group of the outlet food." %in% txt)
+  expect_false(any(grepl("Column added by the workflow script", txt)))     # all known here
+  st <- openxlsx::read.xlsx(f, "settings")
+  expect_equal(st$value[st$setting == "reference_list_sheet"], "reference_list")
+  ins <- openxlsx::read.xlsx(f, "instructions")$instructions
+  expect_false(any(grepl("diet item", ins, fixed = TRUE) & !grepl("diet food items", ins, fixed = TRUE)))
+  expect_error(suppressMessages(fm_review_export(m, tempfile(fileext = ".xlsx"), list_labels = c(query = "a"))),
+               "list_labels")
+  expect_error(suppressMessages(fm_review_export(m, tempfile(fileext = ".xlsx"), ref_list = rl, ref_list_sheet = "review")),
+               "ref_list_sheet")
+})

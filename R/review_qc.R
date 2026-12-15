@@ -47,7 +47,9 @@
 #' @param ref_codes Optional vector of valid reference codes for
 #'   `manual_ref_code`.
 #' @param ref_list_sheet Optional sheet of the workbook whose first column
-#'   holds the valid reference codes (used when `ref_codes` is `NULL`).
+#'   holds the valid reference codes (used when `ref_codes` is `NULL`). When
+#'   `NULL`, the sheet named in the workbook's `settings` sheet
+#'   (`reference_list_sheet`, written by [fm_review_export()]) is used, if any.
 #' @param whole_level Level of the row that answers the whole group.
 #' @param note_codes Match codes that need a rationale.
 #' @param optional_note_codes Match codes whose missing rationale is only
@@ -89,6 +91,7 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   # groups
   g <- .fm_assign_groups(rev$query_code, groups)
   rev$group <- g$group; rev$level <- g$level
+  if (is.null(ref_codes) && is.null(ref_list_sheet)) ref_list_sheet <- .fm_ref_list_sheet(file)
   if (is.null(ref_codes) && !is.null(ref_list_sheet))
     ref_codes <- as.character(openxlsx::read.xlsx(file, sheet = ref_list_sheet)[[1]])
 
@@ -318,3 +321,14 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_li
                       ifelse(st$whole_answered | st$n_parts_answered > 0, "partly answered", "no decision"))
   st
 }
+
+# name of the reference-list sheet recorded in the settings sheet (NULL if none)
+.fm_ref_list_sheet <- function(file) {
+  sh <- openxlsx::getSheetNames(file)
+  if (!"settings" %in% sh) return(NULL)
+  st <- openxlsx::read.xlsx(file, sheet = "settings", colNames = TRUE)
+  v <- st$value[st$setting == "reference_list_sheet"]
+  if (length(v) != 1 || is.na(v) || v == "" || !v %in% sh) return(NULL)
+  v
+}
+

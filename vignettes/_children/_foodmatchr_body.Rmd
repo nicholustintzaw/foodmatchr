@@ -338,17 +338,32 @@ The review has three steps, each a separate script in a project:
 
 ## Step 4: export
 
-`fm_review_export()` writes one workbook. The `review` sheet has one block per
-query row: the candidates in rank order, then one **manual row** for a
-reference item that is not among the candidates (a better match or a proxy) or
-for the decision "no defensible match". Other sheets hold the match codes,
-instructions and the settings of the run.
+`fm_review_export()` writes one workbook for reviewers, who may never have
+seen the package. The **query list** is the list of items that need a match
+(here the diet items); the **reference list** is the list they are matched to
+(here the reference foods). `list_labels` says what the two lists are in plain
+words; the workbook uses only these general terms, so the same layout serves
+any pair of lists (diet vs food environment, food environment vs a
+composition table, ...).
+
+| Sheet | Content |
+|---|---|
+| `metadata` | what the workbook is for, what the query and reference lists are, each sheet, and the meaning of **every column** of the review and reference-list sheets |
+| `instructions` | how to fill in the review sheet |
+| `review` | the working sheet: one block per query row (the candidates in rank order, then one **manual row** for a reference item that is not among the candidates, a better match or a proxy, or for the decision "no defensible match") |
+| `match_codes` | the match codes |
+| `reference_list` | the reference list to search for a manual match (with `ref_list`; name set by `ref_list_sheet`) |
+| `settings` | matching settings, round, date, package version, the names of the reference-list sheet and candidate flag |
 
 ```{r export}
 wb_file <- file.path(tempdir(), "example_review_round1.xlsx")
-rv <- fm_review_export(m2, wb_file, round = 1, overwrite = TRUE,
-                       ref_list = ref, ref_list_sheet = "ref_list")
+rv <- fm_review_export(m2, wb_file, round = 1, overwrite = TRUE, ref_list = ref,
+                       list_labels = c(query = "diet food items (example)",
+                                       reference = "reference foods (example)"))
 openxlsx::getSheetNames(wb_file)
+md <- openxlsx::read.xlsx(wb_file, "metadata", colNames = FALSE, skipEmptyRows = FALSE)
+kable(md[3:4, 1:2], row.names = FALSE, col.names = c("item", "meaning"),
+      caption = "Two rows of the metadata sheet: what the two lists are")
 kable(rv[rv$query_code %in% c("D001", "D011"),
          c("review_id", "row_type", "has_candidate", "query_name", "ref_code", "ref_name",
            "select_final", "match_code", "manual_ref_code")],
@@ -359,8 +374,11 @@ kable(rv[rv$query_code %in% c("D001", "D011"),
   for the manual row. It is the key that the import reads.
 * `has_candidate = "no"` marks query rows with no proposed candidate: only their
   manual row is shown. Filter on it to find the rows that need a manual search.
-* `ref_list` adds a sheet with the reference list to search in, and
+* `ref_list` adds the `reference_list` sheet to search in, and
   `manual_ref_code` gets a drop-down of its first column.
+* Columns added with `query_info`, `ref_info` or `ref_list` get a generic
+  description in the metadata sheet; give your own with
+  `column_notes = c(<column> = "<meaning>")`.
 
 Reviewer columns: `select_final` (1 = chosen), `match_code`, `manual_ref_code`,
 `manual_ref_name`, `form_gap_note`, `assumption_note`, `comment`,
@@ -431,10 +449,12 @@ save_sheet(s, wb_file)
 
 `fm_review_qc()` checks the workbook and returns the checks for
 `fm_write_qc()`: a QC workbook with a summary sheet and one sheet per check
-with all its rows (`row_no` = the Excel row in the review sheet).
+with all its rows (`row_no` = the Excel row in the review sheet). Manual codes
+are checked against the reference-list sheet named in the `settings` sheet
+(or give `ref_list_sheet` / `ref_codes`).
 
 ```{r review-qc}
-qc1 <- fm_review_qc(wb_file, ref_list_sheet = "ref_list")
+qc1 <- fm_review_qc(wb_file)
 smry <- fm_write_qc(qc1$checks, file.path(tempdir(), "review_qc_round1.xlsx"))
 kable(smry[, c("check", "level", "n_rows")], row.names = FALSE, caption = "Summary sheet of the review QC workbook")
 ck <- setNames(qc1$checks, vapply(qc1$checks, `[[`, "", "name"))
@@ -467,7 +487,7 @@ queries remain, which is expected in an intermediate round:
 ```{r review-qc-fixed}
 s <- pick(s, "D007|r1", 3, "unspecified fat level taken as full fat")
 save_sheet(s, wb_file)
-qc1 <- fm_review_qc(wb_file, ref_list_sheet = "ref_list")
+qc1 <- fm_review_qc(wb_file)
 stops <- qc1$checks[vapply(qc1$checks, `[[`, "", "level") == "stop"]
 setNames(vapply(stops, function(k) nrow(k$data), 1), vapply(stops, `[[`, "", "name"))   # rows per stop check
 ```
@@ -483,7 +503,7 @@ imp <- fm_review_import(wb_file, reference_version = "example v1")
 imp$summary
 wb2 <- file.path(tempdir(), "example_review_round2.xlsx")
 rv2 <- fm_review_export(m2, wb2, decision_log = imp$log, round = 2, overwrite = TRUE,
-                        ref_list = ref, ref_list_sheet = "ref_list")
+                        ref_list = ref)
 setdiff(unique(rv$query_code), unique(rv2$query_code))     # decided in round 1, not exported again
 ```
 
@@ -500,7 +520,7 @@ s2 <- openxlsx::read.xlsx(wb2, sheet = "review")
 for (id in s2$review_id[s2$row_type == "manual_entry"])
   s2 <- pick(s2, id, 9, "not in the reference list")
 save_sheet(s2, wb2)
-qc2 <- fm_review_qc(wb2, ref_list_sheet = "ref_list")
+qc2 <- fm_review_qc(wb2)
 qc2$n_stop
 ```
 
@@ -516,7 +536,7 @@ reference items are kept (`n_ref_items` > 1) for a value rule such as an
 average.
 
 ```{r consolidate}
-fin <- fm_review_consolidate(c(wb_file, wb2), ref_list_sheet = "ref_list",
+fin <- fm_review_consolidate(c(wb_file, wb2),
                              reference_version = "example v1",
                              log_file = file.path(tempdir(), "decision_log.csv"))
 kable(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name", "match_code",
@@ -678,7 +698,7 @@ What it does not establish:
 | `fm_match()` | 3 | hierarchical matching: candidates + no-identity list |
 | `fm_score()` | 3 | re-score or re-sort with other weights |
 | `fm_run_match()` | 2-4 | facets, match, result files with trace columns, review workbook |
-| `fm_review_export()` | 4 | write the review workbook (`ref_list`, `drop`, `col_order`, `candidate_flag`; `decision_log =` for later rounds) |
+| `fm_review_export()` | 4 | write the review workbook: metadata, instructions, review, match codes, reference list, settings (`list_labels`, `column_notes`, `ref_list`, `drop`, `col_order`, `candidate_flag`; `decision_log =` for later rounds) |
 | `fm_match_codes()` | 4-6 | the match code list |
 | `fm_review_qc()` | 5 | QC of a reviewed workbook (after every round) |
 | `fm_review_import()` | 5-6 | read, validate, append one round to the decision log |

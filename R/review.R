@@ -25,8 +25,16 @@ fm_match_codes <- function(file = NULL) {
 
 #' Export candidates for manual review
 #'
-#' Writes an Excel workbook with these sheets:
+#' Writes an Excel workbook for reviewers. The **query list** holds the
+#' items that need a match (e.g. diet food items); the **reference list**
+#' holds the items they are matched to (e.g. outlet or database foods).
+#' The sheets, in this order:
 #'
+#' * **metadata**: what the workbook is for, what the query and reference
+#'   lists are (`list_labels`), what each sheet holds, and the meaning of
+#'   every column of the review and reference-list sheets (for reviewers
+#'   who have not used the package).
+#' * **instructions**: how to fill in the review sheet.
 #' * **review**: one row per query item x candidate, sorted by rank, followed
 #'   by one `manual_entry` row per item for a reference item found by hand
 #'   (or for an "unmatched" decision). Items that failed the identity stage
@@ -39,12 +47,13 @@ fm_match_codes <- function(file = NULL) {
 #'     codes sheet), `manual_ref_code` / `manual_ref_name` (manual rows
 #'     only), notes, expert question / response, `reviewer` and
 #'     `review_date`.
-#' * **ref_list** (name set by `ref_list_sheet`), if `ref_list` is given: the
-#'   reference list to search for a manual match; `manual_ref_code` gets a
-#'   drop-down of its first column.
 #' * **match_codes**: the code list.
-#' * **instructions**: how to fill in the sheet.
-#' * **settings**: matching settings and run date.
+#' * **reference_list** (name set by `ref_list_sheet`), if `ref_list` is
+#'   given: the reference list to search for a manual match;
+#'   `manual_ref_code` gets a drop-down of its first column.
+#' * **settings**: matching settings, review round, run date, the names of
+#'   the reference-list sheet and candidate flag (read back by
+#'   [fm_review_qc()]).
 #'
 #' @param x An `fm_candidates` object from [fm_match()].
 #' @param file Path of the `.xlsx` workbook to write.
@@ -61,7 +70,15 @@ fm_match_codes <- function(file = NULL) {
 #' @param ref_list Optional data frame written as an extra sheet: the
 #'   reference items a reviewer can enter in `manual_ref_code`. Its first
 #'   column must be the reference code.
-#' @param ref_list_sheet Name of that sheet.
+#' @param ref_list_sheet Name of that sheet (default `"reference_list"`).
+#' @param list_labels Named character vector, `query` and `reference`: what
+#'   the two lists are, in plain words, shown in the metadata and
+#'   instructions sheets (e.g. `c(query = "diet food items, Vietnam",
+#'   reference = "food environment (outlet audit) foods, Vietnam")`).
+#' @param column_notes Optional named character vector: the meaning of
+#'   columns added through `query_info`, `ref_info` or `ref_list` (names =
+#'   column names as they appear in the workbook), shown in the metadata
+#'   sheet. Other columns get a generic description.
 #' @param drop Optional regular expressions (matched to whole column names)
 #'   of evidence or info columns to leave out of the review sheet, for
 #'   example `c("state_.*", "channel")`. `query_code` and `rank` may be
@@ -78,8 +95,15 @@ fm_match_codes <- function(file = NULL) {
 #' @export
 fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decision_log = NULL, round = 1,
                              include_decided = FALSE, overwrite = FALSE,
-                             ref_list = NULL, ref_list_sheet = "ref_list", drop = NULL,
-                             candidate_flag = "has_candidate", col_order = NULL) {
+                             ref_list = NULL, ref_list_sheet = "reference_list", drop = NULL,
+                             candidate_flag = "has_candidate", col_order = NULL,
+                             list_labels = c(query = "query list", reference = "reference list"),
+                             column_notes = NULL) {
+  if (!is.character(list_labels) || !all(c("query", "reference") %in% names(list_labels)))
+    stop("`list_labels` must be a named character vector with `query` and `reference`.", call. = FALSE)
+  if (!grepl("^[^][*?:/\\\\]{1,31}$", ref_list_sheet) ||
+      tolower(ref_list_sheet) %in% c("metadata", "instructions", "review", "match_codes", "settings"))
+    stop("`ref_list_sheet` must be a valid sheet name other than the standard sheets.", call. = FALSE)
   if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
   stopifnot(inherits(x, "fm_candidates"))
   if (file.exists(file) && !overwrite) stop("File exists: ", file, " (use overwrite = TRUE).", call. = FALSE)
@@ -144,9 +168,15 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
   item_of_row <- sub("[|][^|]*$", "", rev$review_id)       # query_code, also when that column is dropped
   rownames(rev) <- NULL
 
-  # ---- workbook ----
+  # ---- workbook: sheets in reading order ----
+  ql <- unname(list_labels[["query"]]); rl <- unname(list_labels[["reference"]])
+  has_rl <- !is.null(ref_list)
+  if (has_rl) stopifnot(is.data.frame(ref_list), nrow(ref_list) > 0)
   wb <- openxlsx::createWorkbook()
-  openxlsx::addWorksheet(wb, "review")
+  for (sh in c("metadata", "instructions", "review", if (nrow(rev)) "match_codes", if (has_rl) ref_list_sheet, "settings"))
+    openxlsx::addWorksheet(wb, sh)
+
+  # review
   openxlsx::writeData(wb, "review", rev, withFilter = TRUE)
   hdr_key <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#D9D9D9", wrapText = TRUE)
   hdr_rev <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#FCE4B6", wrapText = TRUE)
@@ -167,14 +197,13 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
     openxlsx::dataValidation(wb, "review", cols = col_of("select_final"), rows = 2:n,
                              type = "list", value = '"0,1"')
     codes <- fm_match_codes()
-    openxlsx::addWorksheet(wb, "match_codes")
     openxlsx::writeData(wb, "match_codes", codes)
+    openxlsx::addStyle(wb, "match_codes", hdr_evd, rows = 1, cols = seq_along(codes))
+    openxlsx::setColWidths(wb, "match_codes", cols = 1:3, widths = c(8, 28, 80))
     openxlsx::dataValidation(wb, "review", cols = col_of("match_code"), rows = 2:n, type = "list",
                              value = paste0("'match_codes'!$A$2:$A$", nrow(codes) + 1))
   }
-  if (!is.null(ref_list)) {
-    stopifnot(is.data.frame(ref_list), nrow(ref_list) > 0)
-    openxlsx::addWorksheet(wb, ref_list_sheet)
+  if (has_rl) {
     openxlsx::writeData(wb, ref_list_sheet, ref_list, withFilter = TRUE)
     openxlsx::addStyle(wb, ref_list_sheet, hdr_evd, rows = 1, cols = seq_along(ref_list))
     openxlsx::freezePane(wb, ref_list_sheet, firstRow = TRUE)
@@ -186,25 +215,38 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
   openxlsx::setColWidths(wb, "review", cols = col_of(c("query_name", "ref_name")), widths = 40)
   openxlsx::setColWidths(wb, "review", cols = col_of(c("comment", "form_gap")), widths = 30)
 
-  openxlsx::addWorksheet(wb, "instructions")
+  # instructions
+  rs <- if (has_rl) paste0(" (pick it from the ", ref_list_sheet, " sheet)") else ""
   openxlsx::writeData(wb, "instructions", data.frame(instructions = c(
-    "One block per diet item: candidate rows (rank 1 = best) and one manual_entry row.",
-    paste0(candidate_flag, " = no: the item has no proposed candidate; only its manual_entry row is shown (filter on it)."),
-    "Grey header = keys: do not edit. Orange header = reviewer columns. Blue header = evidence.",
-    "Choose the final match: select_final = 1 on that row and give a match_code (see match_codes sheet).",
-    "Several reference items for one diet item are allowed only with match_code 5 (multi-ingredient).",
-    paste0("Correct item not listed (or no candidate): on the manual_entry row, fill manual_ref_code (the reference code",
-           if (!is.null(ref_list)) paste0(", from the ", ref_list_sheet, " sheet") else "", ") and manual_ref_name, select_final = 1, match_code (e.g. 4 = proxy)."),
-    "No defensible match: manual_entry row, select_final = 1, match_code = 9.",
+    paste0("Query list = ", ql, ": the items that need a match. Reference list = ", rl, ": the items they can be matched to."),
+    "Start with the metadata sheet: it explains every sheet and every column.",
+    "Review sheet: one block per query item: its candidate rows (rank 1 = best) and one manual_entry row.",
+    paste0(candidate_flag, " = no: the query item has no proposed candidate; only its manual_entry row is shown (filter on it)."),
+    "Grey header = keys: do not edit. Orange header = reviewer columns. Blue header = evidence and information.",
+    "Choose the final match: select_final = 1 on that row and give a match_code (see the match_codes sheet).",
+    "Several selected rows for one query item are listed in the QC for a team decision (keep one, or keep several on purpose).",
+    paste0("Correct item not among the candidates (or no candidate): on the manual_entry row, fill manual_ref_code = the reference code",
+           rs, ", manual_ref_name, select_final = 1 and a match_code (e.g. 4 = proxy)."),
+    "No defensible match: manual_entry row, select_final = 1, match_code = 9 (a reason in comment is optional but useful).",
     "Codes 3 (assumption) and 4 (proxy) need a comment or assumption_note.",
-    "Leave select_final empty for items still open (e.g. waiting for expert response); they return in the next round.",
+    "Leave select_final empty for items still open (e.g. waiting for an expert response); they return in the next round.",
     "Rows with select_final = 0 or empty are not imported as decisions.")))
-  openxlsx::addWorksheet(wb, "settings")
-  s <- x$settings
+  openxlsx::setColWidths(wb, "instructions", cols = 1, widths = 140)
+
+  # settings
+  st <- x$settings
   openxlsx::writeData(wb, "settings", data.frame(
-    setting = c(names(s), "review_round", "exported_at"),
-    value = c(vapply(s, function(v) if (is.null(v)) "NULL" else paste(names(v), v, sep = ifelse(is.null(names(v)), "", "="), collapse = ", "), ""),
-              as.character(round), format(Sys.time(), "%Y-%m-%d %H:%M"))))
+    setting = c(names(st), "review_round", "exported_at", "query_list", "reference_list",
+                "reference_list_sheet", "candidate_flag", "foodmatchr_version"),
+    value = c(vapply(st, function(v) if (is.null(v)) "NULL" else paste(names(v), v, sep = ifelse(is.null(names(v)), "", "="), collapse = ", "), ""),
+              as.character(round), format(Sys.time(), "%Y-%m-%d %H:%M"), ql, rl,
+              if (has_rl) ref_list_sheet else "", candidate_flag, as.character(utils::packageVersion("foodmatchr")))))
+
+  # metadata
+  .fm_write_metadata(wb, rev = rev, ref_list = ref_list, ref_list_sheet = ref_list_sheet, ql = ql, rl = rl,
+                     candidate_flag = candidate_flag, key_cols = key_cols, column_notes = column_notes,
+                     round = round, has_codes = nrow(rev) > 0)
+  openxlsx::activeSheet(wb) <- 1
   openxlsx::saveWorkbook(wb, file, overwrite = overwrite)
   message("Review workbook written: ", file, " (", length(unique(item_of_row)), " items, ",
           nrow(rev), " rows)")

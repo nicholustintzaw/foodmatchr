@@ -14,10 +14,12 @@ fm_review_export(
   include_decided = FALSE,
   overwrite = FALSE,
   ref_list = NULL,
-  ref_list_sheet = "ref_list",
+  ref_list_sheet = "reference_list",
   drop = NULL,
   candidate_flag = "has_candidate",
-  col_order = NULL
+  col_order = NULL,
+  list_labels = c(query = "query list", reference = "reference list"),
+  column_notes = NULL
 )
 }
 \arguments{
@@ -45,7 +47,7 @@ left out, unless \code{include_decided = TRUE}.}
 reference items a reviewer can enter in \code{manual_ref_code}. Its first
 column must be the reference code.}
 
-\item{ref_list_sheet}{Name of that sheet.}
+\item{ref_list_sheet}{Name of that sheet (default \code{"reference_list"}).}
 
 \item{drop}{Optional regular expressions (matched to whole column names)
 of evidence or info columns to leave out of the review sheet, for
@@ -61,15 +63,32 @@ item has any candidate.}
 \item{col_order}{Optional column names: these columns come first, in
 this order; the other columns follow in the default order. Names not
 in the sheet are ignored.}
+
+\item{list_labels}{Named character vector, \code{query} and \code{reference}: what
+the two lists are, in plain words, shown in the metadata and
+instructions sheets (e.g. \code{c(query = "diet food items, Vietnam", reference = "food environment (outlet audit) foods, Vietnam")}).}
+
+\item{column_notes}{Optional named character vector: the meaning of
+columns added through \code{query_info}, \code{ref_info} or \code{ref_list} (names =
+column names as they appear in the workbook), shown in the metadata
+sheet. Other columns get a generic description.}
 }
 \value{
 Invisibly, the review table that was written.
 }
 \description{
-Writes an Excel workbook with these sheets:
+Writes an Excel workbook for reviewers. The \strong{query list} holds the
+items that need a match (e.g. diet food items); the \strong{reference list}
+holds the items they are matched to (e.g. outlet or database foods).
+The sheets, in this order:
 }
 \details{
 \itemize{
+\item \strong{metadata}: what the workbook is for, what the query and reference
+lists are (\code{list_labels}), what each sheet holds, and the meaning of
+every column of the review and reference-list sheets (for reviewers
+who have not used the package).
+\item \strong{instructions}: how to fill in the review sheet.
 \item \strong{review}: one row per query item x candidate, sorted by rank, followed
 by one \code{manual_entry} row per item for a reference item found by hand
 (or for an "unmatched" decision). Items that failed the identity stage
@@ -84,11 +103,12 @@ codes sheet), \code{manual_ref_code} / \code{manual_ref_name} (manual rows
 only), notes, expert question / response, \code{reviewer} and
 \code{review_date}.
 }
-\item \strong{ref_list} (name set by \code{ref_list_sheet}), if \code{ref_list} is given: the
-reference list to search for a manual match; \code{manual_ref_code} gets a
-drop-down of its first column.
 \item \strong{match_codes}: the code list.
-\item \strong{instructions}: how to fill in the sheet.
-\item \strong{settings}: matching settings and run date.
+\item \strong{reference_list} (name set by \code{ref_list_sheet}), if \code{ref_list} is
+given: the reference list to search for a manual match;
+\code{manual_ref_code} gets a drop-down of its first column.
+\item \strong{settings}: matching settings, review round, run date, the names of
+the reference-list sheet and candidate flag (read back by
+\code{\link[=fm_review_qc]{fm_review_qc()}}).
 }
 }
