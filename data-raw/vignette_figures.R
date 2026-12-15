@@ -158,7 +158,7 @@ save_fig("pkg_fig3_hierarchy", 11, 6.5, function() {
 save_fig("pkg_fig4_review_loop", 11, 5.4, function() {
   box(14, 78, 22, 18, c("Candidates", "fm_match() object", "(round r)"), pal$match, size = 10.5)
   box(40, 78, 22, 18, c("Workbook", "fm_review_export()", "candidates + 1 manual row", "reference list sheet"), pal$rev, size = 10.5)
-  box(66, 78, 22, 18, c("Reviewers", "select_final · match_code", "comment · expert question"), pal$data, size = 10.5)
+  box(66, 78, 22, 18, c("Reviewers", "select_final · match_code", "comment · expert · final_note"), pal$data, size = 10.5)
   box(90, 78, 18, 18, c("Review QC", "fm_review_qc()", "after every round", "stop · review · info"), pal$rev, size = 10.5)
   arr(c(25.2, 28.8), c(78, 78)); arr(c(51.2, 54.8), c(78, 78)); arr(c(77.2, 80.8), c(78, 78))
   box(78, 22, 34, 16, c("Decision log (CSV)", "fm_review_consolidate(): all rounds", "round · reviewer · date"), pal$lex, size = 10.5)

@@ -45,7 +45,8 @@ selected rows have \code{match_code} 5 (multi-ingredient) or \code{allow_multi =
 \item selected rows have a valid \code{match_code};
 \item a selected manual row has \code{manual_ref_code}, unless \code{match_code} is 9
 (unmatched);
-\item codes 3 and 4 have a comment or assumption note.
+\item codes 3 and 4 have a reason (comment or assumption note) and a
+\code{final_note}.
 }
 
 Unmatched decisions (\code{match_code} 9) get an empty \code{ref_code} and \code{ref_name},

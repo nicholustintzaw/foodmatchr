@@ -13,7 +13,8 @@ fm_review_qc(
   note_codes = c(3, 4),
   optional_note_codes = 9,
   unmatched_codes = 9,
-  note_cols = c("comment", "assumption_note")
+  note_cols = c("comment", "assumption_note"),
+  final_note_cols = "final_note"
 )
 }
 \arguments{
@@ -39,7 +40,10 @@ listed.}
 
 \item{unmatched_codes}{Match codes meaning "no match" (no reference code).}
 
-\item{note_cols}{Columns that count as a rationale.}
+\item{note_cols}{Columns that count as a reason (any one of them).}
+
+\item{final_note_cols}{Columns that count as the final note, also
+needed for \code{note_codes} (any one of them); \code{NULL} to not require it.}
 }
 \value{
 A list: \code{checks} (list of \code{\link[=fm_qc_check]{fm_qc_check()}} objects), \code{selected}
@@ -80,7 +84,12 @@ that is not selected.
 \item \code{review_unmatched_on_candidate} (review): a candidate row selected with
 an unmatched code (9); the candidate is not used.
 \item \code{review_rationale_missing} (stop): selected rows with a code in
-\code{note_codes} (3 assumption, 4 proxy) and none of \code{note_cols} filled in.
+\code{note_codes} (3 assumption, 4 proxy) without a reason (none of
+\code{note_cols}) or without a final note (\code{final_note_cols}); column
+\code{missing} says which.
+\item \code{review_expert_no_final_note} (review): rows where an expert was asked
+(\code{expert_question} or \code{expert_response} filled in) but no final note
+closes the exchange.
 \item \code{review_unmatched_no_rationale} (info): selected rows with a code in
 \code{optional_note_codes} (9) and no rationale; optional.
 \item \code{review_multi_selected} (review): queries with more than one selected
@@ -89,6 +98,11 @@ several, e.g. an average price).
 \item \code{review_selected_all} (info): every selected row with its final
 reference code (\code{final_ref_code}: the manual code on manual rows, empty
 for unmatched codes) and rationale.
+\item \code{review_extra_columns} (info): columns of the review sheet that the
+package did not export (added by hand); they stay in the file but are
+not used by \code{\link[=fm_review_import]{fm_review_import()}} or \code{\link[=fm_review_consolidate]{fm_review_consolidate()}}. The
+exported columns are read from the \code{settings} sheet (\code{review_columns});
+for older workbooks, from the known column names.
 }
 }
 \examples{

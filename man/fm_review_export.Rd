@@ -98,10 +98,16 @@ candidate and "no" on the manual row of an item without one.
 \itemize{
 \item Key columns (\code{review_id}, \code{query_code}, \code{ref_code}, ...) are stored as
 text and should not be edited.
-\item Reviewers fill in \code{select_final} (1 = chosen), \code{match_code} (see the
-codes sheet), \code{manual_ref_code} / \code{manual_ref_name} (manual rows
-only), notes, expert question / response, \code{reviewer} and
-\code{review_date}.
+\item Reviewers fill in, in this order: \code{select_final} (1 = chosen),
+\code{match_code} (see the codes sheet), \code{manual_ref_code} /
+\code{manual_ref_name} (manual rows only), \code{form_gap_note},
+\code{assumption_note}, \code{comment}, \code{reviewer}, \code{review_date}, then
+\code{expert_question} / \code{expert_response}, then the final consolidated
+note on the review and the expert answer: \code{final_note},
+\code{final_reviewer}, \code{final_date}. Codes 3 and 4 need a reason
+(\code{comment} or \code{assumption_note}) and a \code{final_note}.
+\item Columns a user adds by hand are ignored by \code{\link[=fm_review_import]{fm_review_import()}} and
+\code{\link[=fm_review_consolidate]{fm_review_consolidate()}} and listed by \code{\link[=fm_review_qc]{fm_review_qc()}}.
 }
 \item \strong{match_codes}: the code list.
 \item \strong{reference_list} (name set by \code{ref_list_sheet}), if \code{ref_list} is

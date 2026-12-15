@@ -80,7 +80,7 @@ m <- fm_match(fd, fr, identity_min = 0.35, k = 10)   # cut-offs are your choice
 head(m$candidates[, c("query_name", "ref_code", "ref_name", "rank", "total", "form_gap")])
 
 fm_review_export(m, "review_round1.xlsx")
-# ... reviewers fill in select_final, match_code, comment ...
+# ... reviewers fill in select_final, match_code, comment; expert columns; final_note ...
 qc <- fm_review_qc("review_round1.xlsx")             # after every round
 fm_write_qc(qc$checks, "review_qc_round1.xlsx")      # fix the workbook until no stop-level rows
 fin <- fm_review_consolidate("review_round1.xlsx", log_file = "decision_log.csv")   # when nothing is open

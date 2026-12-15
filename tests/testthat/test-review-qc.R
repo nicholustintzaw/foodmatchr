@@ -39,7 +39,7 @@ test_that("fm_review_qc finds the reviewer problems", {
   for (k in 1:2) { i <- row_of(x, qm, "candidate", k); x$select_final[i] <- 1; x$match_code[i] <- 1 }
   i <- row_of(x, q3); x$select_final[i] <- NA; x$match_code[i] <- NA; x$comment[i] <- NA
   i <- row_of(x, q3, "candidate"); x$select_final[i] <- 1; x$match_code[i] <- 3        # assumption, no note
-  i <- row_of(x, "D009"); x$match_code[i] <- 4; x$manual_ref_code[i] <- "R999"          # unknown code
+  i <- row_of(x, "D009"); x$match_code[i] <- 4; x$manual_ref_code[i] <- "R999"; x$final_note[i] <- "proxy agreed"  # unknown code
   i <- row_of(x, "D008"); x$match_code[i] <- 1; x$comment[i] <- NA                      # manual without code
   i <- row_of(x, "D007"); x$comment[i] <- NA                                            # 9 without note: info
   save_rev(w$f, x)
@@ -52,6 +52,7 @@ test_that("fm_review_qc finds the reviewer problems", {
   expect_equal(unique(ck$review_multi_selected$data$query_code), qm)
   expect_equal(nrow(ck$review_multi_selected$data), 2)
   expect_equal(ck$review_rationale_missing$data$query_code, q3)
+  expect_equal(ck$review_rationale_missing$data$missing, "reason and final note")
   expect_equal(ck$review_manual_ref_unknown$data$query_code, "D009")
   expect_equal(ck$review_manual_no_ref$data$query_code, "D008")
   expect_true("D007" %in% ck$review_unmatched_no_rationale$data$query_code)
@@ -129,4 +130,33 @@ test_that("fm_review_consolidate combines rounds, keeps multiple picks and stops
   i <- row_of(y, "D004"); y$match_code[i] <- 3
   save_rev(f2, y)
   expect_error(suppressMessages(fm_review_consolidate(c(w$f, f2))), "review_rationale_missing")
+})
+
+test_that("final note: codes 3/4 need reason and final note; expert rows; extra columns", {
+  w <- reviewed(); x <- w$x
+  rv <- names(x)
+  rc <- c("select_final", "match_code", "manual_ref_code", "manual_ref_name", "form_gap_note", "assumption_note",
+          "comment", "reviewer", "review_date", "expert_question", "expert_response", "final_note",
+          "final_reviewer", "final_date")
+  expect_equal(rv[rv %in% rc], rc)                                    # exported in this order
+  i <- row_of(x, "D001"); x$match_code[i] <- 3; x$manual_ref_code[i] <- "R001"   # reason (comment), no final note
+  i <- row_of(x, "D002"); x$match_code[i] <- 4; x$manual_ref_code[i] <- "R001"; x$final_note[i] <- "ok after expert"
+  i <- row_of(x, "D005"); x$expert_question[i] <- "Is this sold here?"                 # expert, no final note
+  i <- row_of(x, "D006"); x$expert_response[i] <- "yes"; x$final_note[i] <- "kept"     # closed
+  x$my_note <- NA; x$my_note[1] <- "own column"                        # added by hand
+  save_rev(w$f, x)
+  res <- fm_review_qc(w$f)
+  ck <- setNames(res$checks, vapply(res$checks, `[[`, "", "name"))
+  expect_equal(ck$review_rationale_missing$data$query_code, "D001")
+  expect_equal(ck$review_rationale_missing$data$missing, "final note")
+  expect_equal(ck$review_expert_no_final_note$data$query_code, "D005")
+  expect_equal(ck$review_extra_columns$data$column, "my_note")
+  expect_equal(ck$review_extra_columns$data$n_filled, 1)
+  expect_equal(nrow(fm_review_qc(w$f, final_note_cols = NULL)$checks[[which(names(ck) == "review_rationale_missing")]]$data), 0)
+  # import: same rule; final columns go into the log, the extra column does not
+  imp <- suppressMessages(fm_review_import(w$f))
+  expect_equal(imp$report$reason[imp$report$query_code == "D001"], "code 3/4 without final_note")
+  expect_equal(imp$log$final_note[imp$log$query_code == "D002"], "ok after expert")
+  expect_true(all(c("final_note", "final_reviewer", "final_date") %in% names(imp$log)))
+  expect_false("my_note" %in% names(imp$log))
 })

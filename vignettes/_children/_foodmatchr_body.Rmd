@@ -380,9 +380,16 @@ kable(rv[rv$query_code %in% c("D001", "D011"),
   description in the metadata sheet; give your own with
   `column_notes = c(<column> = "<meaning>")`.
 
-Reviewer columns: `select_final` (1 = chosen), `match_code`, `manual_ref_code`,
-`manual_ref_name`, `form_gap_note`, `assumption_note`, `comment`,
-`expert_question`, `expert_response`, `reviewer`, `review_date`.
+Reviewer columns, in three parts:
+
+| Part | Columns |
+|---|---|
+| first review | `select_final` (1 = chosen), `match_code`, `manual_ref_code`, `manual_ref_name`, `form_gap_note`, `assumption_note`, `comment`, `reviewer`, `review_date` |
+| expert | `expert_question`, `expert_response` (e.g. a country expert) |
+| final note | `final_note`, `final_reviewer`, `final_date`: the consolidated note on the review and the expert answer, carried into the final list |
+
+Columns a reviewer adds by hand stay in the file but are not used when the
+decisions are consolidated; the QC lists them.
 
 ### A shorter sheet for reviewers
 
@@ -417,22 +424,23 @@ How to fill in the sheet:
   sheet, plus `manual_ref_name`;
 * when nothing fits, select the manual row with code 9 (unmatched); a reason
   in `comment` is optional but useful;
-* codes 3 (assumption) and 4 (proxy) **must** have a `comment` or
-  `assumption_note`;
+* codes 3 (assumption) and 4 (proxy) **must** have a reason (`comment` or
+  `assumption_note`) **and** a `final_note`;
+* when an expert was asked, close the exchange with a `final_note`;
 * leave `select_final` empty for a query that is still open (e.g. waiting for
   an expert); it comes back in the next round.
 
 ## Step 5: QC of each reviewed workbook
 
 Here a reviewer is simulated: four query rows are decided, one with a mistake
-(code 3 without a rationale), the rest are left open.
+(code 3 without a reason or final note), the rest are left open.
 
 ```{r review-sim}
 s <- openxlsx::read.xlsx(wb_file, sheet = "review")
-pick <- function(s, id, code, cmt = NA, manual = NA) {
+pick <- function(s, id, code, cmt = NA, manual = NA, final = NA) {
   i <- which(s$review_id == id)
   s$select_final[i] <- 1; s$match_code[i] <- code; s$comment[i] <- cmt
-  s$manual_ref_code[i] <- manual
+  s$manual_ref_code[i] <- manual; s$final_note[i] <- final
   s$reviewer[i] <- "reviewer A"; s$review_date[i] <- "2026-12-10"
   s
 }
@@ -442,8 +450,9 @@ save_sheet <- function(s, file) {
 }
 s <- pick(s, "D001|r1", 2)                                   # Rice: matched with form gap
 s <- pick(s, "D005|r1", 1)                                   # Cassava flour: exact
-s <- pick(s, "D007|r1", 3)                                   # code 3 without a rationale: a mistake
-s <- pick(s, "D011|manual", 4, "no quinoa in the list; proxy: rice", manual = "R001")  # proxy from ref_list
+s <- pick(s, "D007|r1", 3)                                   # code 3 without reason or final note: a mistake
+s <- pick(s, "D011|manual", 4, "no quinoa in the list; proxy: rice", manual = "R001",
+          final = "proxy rice agreed with the country expert")            # proxy from ref_list
 save_sheet(s, wb_file)
 ```
 
@@ -458,7 +467,7 @@ qc1 <- fm_review_qc(wb_file)
 smry <- fm_write_qc(qc1$checks, file.path(tempdir(), "review_qc_round1.xlsx"))
 kable(smry[, c("check", "level", "n_rows")], row.names = FALSE, caption = "Summary sheet of the review QC workbook")
 ck <- setNames(qc1$checks, vapply(qc1$checks, `[[`, "", "name"))
-kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "query_name", "ref_name", "match_code")],
+kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "missing", "query_name", "ref_name", "match_code")],
       row.names = FALSE, caption = "review_rationale_missing: the row to fix")
 ```
 
@@ -469,12 +478,14 @@ kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "query_name", 
 | `review_no_decision` | stop | queries with no selected row (in an intermediate round these are the open queries for the next round) |
 | `review_manual_no_ref` | stop | selected manual row without `manual_ref_code` (unless code 9) |
 | `review_manual_ref_unknown` | stop | `manual_ref_code` not in the reference list (e.g. a code from another column was typed) |
-| `review_rationale_missing` | stop | codes 3 / 4 without `comment` or `assumption_note` |
+| `review_rationale_missing` | stop | codes 3 / 4 without a reason (`comment` or `assumption_note`) or without a `final_note`; `missing` says which |
+| `review_expert_no_final_note` | review | an expert was asked but no `final_note` closes the exchange |
 | `review_whole_and_parts` | review | a group answered both as a whole item and through its parts |
 | `review_manual_ref_unselected`, `review_code_not_selected` | review | a code filled in on a row that is not selected |
 | `review_unmatched_on_candidate` | review | a candidate row selected with code 9 (the candidate is not used) |
 | `review_multi_selected` | review | queries with more than one selected row, for a team decision: keep one, or keep several (e.g. an average value) |
 | `review_summary`, `review_unmatched_no_rationale`, `review_selected_all` | info | counts; code 9 without a reason; every selected row with its final reference code |
+| `review_extra_columns` | info | columns added by hand: kept in the file, not consolidated |
 
 **Groups.** When query rows are parts of one item (item × ingredient, with a
 whole-item row), pass `groups = data.frame(code, group, level)`: a group is
@@ -485,7 +496,8 @@ The reviewer fixes the workbook and the QC is run again. Only the open
 queries remain, which is expected in an intermediate round:
 
 ```{r review-qc-fixed}
-s <- pick(s, "D007|r1", 3, "unspecified fat level taken as full fat")
+s <- pick(s, "D007|r1", 3, "unspecified fat level taken as full fat",
+          final = "full fat confirmed in the final review")
 save_sheet(s, wb_file)
 qc1 <- fm_review_qc(wb_file)
 stops <- qc1$checks[vapply(qc1$checks, `[[`, "", "level") == "stop"]
@@ -540,7 +552,7 @@ fin <- fm_review_consolidate(c(wb_file, wb2),
                              reference_version = "example v1",
                              log_file = file.path(tempdir(), "decision_log.csv"))
 kable(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name", "match_code",
-                        "match_label", "n_ref_items", "round", "comment")],
+                        "match_label", "n_ref_items", "round", "comment", "final_note")],
       row.names = FALSE, caption = "fm_review_consolidate()$decisions: the final list")
 ```
 

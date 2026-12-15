@@ -19,9 +19,10 @@ fm_match_codes <- function(file = NULL) {
 }
 
 # columns the reviewer fills in
+# (first review, then expert, then the final consolidated note)
 .fm_reviewer_cols <- c("select_final", "match_code", "manual_ref_code", "manual_ref_name",
-                       "form_gap_note", "assumption_note", "comment",
-                       "expert_question", "expert_response", "reviewer", "review_date")
+                       "form_gap_note", "assumption_note", "comment", "reviewer", "review_date",
+                       "expert_question", "expert_response", "final_note", "final_reviewer", "final_date")
 
 #' Export candidates for manual review
 #'
@@ -43,10 +44,16 @@ fm_match_codes <- function(file = NULL) {
 #'   candidate and "no" on the manual row of an item without one.
 #'   * Key columns (`review_id`, `query_code`, `ref_code`, ...) are stored as
 #'     text and should not be edited.
-#'   * Reviewers fill in `select_final` (1 = chosen), `match_code` (see the
-#'     codes sheet), `manual_ref_code` / `manual_ref_name` (manual rows
-#'     only), notes, expert question / response, `reviewer` and
-#'     `review_date`.
+#'   * Reviewers fill in, in this order: `select_final` (1 = chosen),
+#'     `match_code` (see the codes sheet), `manual_ref_code` /
+#'     `manual_ref_name` (manual rows only), `form_gap_note`,
+#'     `assumption_note`, `comment`, `reviewer`, `review_date`, then
+#'     `expert_question` / `expert_response`, then the final consolidated
+#'     note on the review and the expert answer: `final_note`,
+#'     `final_reviewer`, `final_date`. Codes 3 and 4 need a reason
+#'     (`comment` or `assumption_note`) and a `final_note`.
+#'   * Columns a user adds by hand are ignored by [fm_review_import()] and
+#'     [fm_review_consolidate()] and listed by [fm_review_qc()].
 #' * **match_codes**: the code list.
 #' * **reference_list** (name set by `ref_list_sheet`), if `ref_list` is
 #'   given: the reference list to search for a manual match;
@@ -228,7 +235,9 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
     paste0("Correct item not among the candidates (or no candidate): on the manual_entry row, fill manual_ref_code = the reference code",
            rs, ", manual_ref_name, select_final = 1 and a match_code (e.g. 4 = proxy)."),
     "No defensible match: manual_entry row, select_final = 1, match_code = 9 (a reason in comment is optional but useful).",
-    "Codes 3 (assumption) and 4 (proxy) need a comment or assumption_note.",
+    "Codes 3 (assumption) and 4 (proxy) need a reason (comment or assumption_note) and a final_note.",
+    "Column order of the reviewer part: first review (select_final ... review_date), then expert_question / expert_response, then the final consolidated note: final_note, final_reviewer, final_date.",
+    "Columns you add yourself are kept in your file but not used when the decisions are consolidated.",
     "Leave select_final empty for items still open (e.g. waiting for an expert response); they return in the next round.",
     "Rows with select_final = 0 or empty are not imported as decisions.")))
   openxlsx::setColWidths(wb, "instructions", cols = 1, widths = 140)
@@ -237,10 +246,11 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
   st <- x$settings
   openxlsx::writeData(wb, "settings", data.frame(
     setting = c(names(st), "review_round", "exported_at", "query_list", "reference_list",
-                "reference_list_sheet", "candidate_flag", "foodmatchr_version"),
+                "reference_list_sheet", "candidate_flag", "foodmatchr_version", "review_columns"),
     value = c(vapply(st, function(v) if (is.null(v)) "NULL" else paste(names(v), v, sep = ifelse(is.null(names(v)), "", "="), collapse = ", "), ""),
               as.character(round), format(Sys.time(), "%Y-%m-%d %H:%M"), ql, rl,
-              if (has_rl) ref_list_sheet else "", candidate_flag, as.character(utils::packageVersion("foodmatchr")))))
+              if (has_rl) ref_list_sheet else "", candidate_flag, as.character(utils::packageVersion("foodmatchr")),
+              paste(names(rev), collapse = ","))))
 
   # metadata
   .fm_write_metadata(wb, rev = rev, ref_list = ref_list, ref_list_sheet = ref_list_sheet, ql = ql, rl = rl,
@@ -265,7 +275,8 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
 #' * selected rows have a valid `match_code`;
 #' * a selected manual row has `manual_ref_code`, unless `match_code` is 9
 #'   (unmatched);
-#' * codes 3 and 4 have a comment or assumption note.
+#' * codes 3 and 4 have a reason (comment or assumption note) and a
+#'   `final_note`.
 #'
 #' Unmatched decisions (`match_code` 9) get an empty `ref_code` and `ref_name`,
 #' also when a candidate row was selected.
@@ -301,7 +312,8 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
   if (length(miss)) stop("Not a foodmatchr review sheet; missing: ", paste(miss, collapse = ", "), call. = FALSE)
   for (cc in setdiff(c(need, .fm_reviewer_cols), names(rev))) rev[[cc]] <- NA
   chr <- c("review_id", "query_code", "ref_code", "manual_ref_code", "manual_ref_name", "comment",
-           "assumption_note", "form_gap_note", "expert_question", "expert_response", "reviewer", "review_date")
+           "assumption_note", "form_gap_note", "expert_question", "expert_response", "reviewer", "review_date",
+           "final_note", "final_reviewer", "final_date")
   for (cc in chr) rev[[cc]] <- as.character(rev[[cc]])
   rev$select_final <- suppressWarnings(as.integer(rev$select_final))
   rev$match_code <- suppressWarnings(as.integer(rev$match_code))
@@ -322,6 +334,8 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
     if (any(man_bad)) err <- c(err, "manual row selected without manual_ref_code")
     needs_note <- s$match_code %in% c(3, 4) & blank(s$comment) & blank(s$assumption_note)
     if (any(needs_note)) err <- c(err, "code 3/4 without comment or assumption_note")
+    needs_final <- s$match_code %in% c(3, 4) & blank(s$final_note)
+    if (any(needs_final)) err <- c(err, "code 3/4 without final_note")
     if (length(err)) {
       report$status[report$query_code == q] <- "error"
       report$reason[report$query_code == q] <- paste(err, collapse = "; ")
@@ -350,7 +364,8 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
     form_gap_note = new$form_gap_note, assumption_note = new$assumption_note,
     comment = new$comment, expert_question = new$expert_question,
     expert_response = new$expert_response, reviewer = new$reviewer,
-    review_date = new$review_date, round = as.character(new$round),
+    review_date = new$review_date, final_note = new$final_note,
+    final_reviewer = new$final_reviewer, final_date = new$final_date, round = as.character(new$round),
     reference_version = reference_version,
     imported_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
     source_file = basename(file), stringsAsFactors = FALSE)

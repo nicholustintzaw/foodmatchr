@@ -1,5 +1,11 @@
 # foodmatchr 0.0.0.9006
 
+## 2026-12-14: final note after the expert review
+
+* Review sheet, reviewer columns now in three parts: first review (`select_final`, `match_code`, `manual_ref_code`, `manual_ref_name`, `form_gap_note`, `assumption_note`, `comment`, `reviewer`, `review_date`), expert (`expert_question`, `expert_response`), and the new **final note** (`final_note`, `final_reviewer`, `final_date`): the consolidated note on the review and the expert answer, carried into the decision log and the final list. Explained in the metadata and instructions sheets.
+* Codes 3 (assumption) and 4 (proxy) now need a reason (`comment` or `assumption_note`) **and** a `final_note`: `fm_review_qc()` (check `review_rationale_missing`, column `missing` says which; `final_note_cols = NULL` turns the final-note part off) and `fm_review_import()`.
+* `fm_review_qc()`: new checks `review_expert_no_final_note` (review: an expert was asked but no final note) and `review_extra_columns` (info: columns added by hand, which are not consolidated). The exported columns are recorded in the `settings` sheet (`review_columns`).
+
 ## 2026-12-14: review workbook explains itself
 
 * `fm_review_export()`:

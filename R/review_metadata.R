@@ -29,10 +29,13 @@
                         if (has_rl) paste0(" (first column of the ", ref_list_sheet, " sheet; drop-down)") else "", ".")),
     manual_ref_name = c("reviewer", "reviewer", "manual_entry row only: name of that reference item."),
     form_gap_note = c("reviewer", "reviewer", "Optional: note on a form difference (e.g. raw reference item used for a cooked query item)."),
-    assumption_note = c("reviewer", "reviewer", "The assumption made (needed for code 3 if comment is empty)."),
-    comment = c("reviewer", "reviewer", "Reason for the decision (needed for codes 3 and 4; optional but useful for code 9)."),
-    expert_question = c("reviewer", "reviewer", "Question for an expert, if the item is open."),
-    expert_response = c("reviewer", "reviewer", "The expert's answer."),
+    assumption_note = c("reviewer", "reviewer", "The assumption made (codes 3 and 4 need this or comment)."),
+    comment = c("reviewer", "reviewer", "Reason for the decision (codes 3 and 4 need this or assumption_note; optional but useful for code 9)."),
+    expert_question = c("reviewer", "reviewer", "Question for an expert (e.g. a country expert), if the reviewer is not sure."),
+    expert_response = c("reviewer", "expert / reviewer", "The expert's answer."),
+    final_note = c("reviewer", "final reviewer", "Final consolidated note on the decision: the reviewer's reason and the expert's answer brought together. Carried into the final match list; required for codes 3 and 4."),
+    final_reviewer = c("reviewer", "final reviewer", "Name or initials of the person who wrote the final note."),
+    final_date = c("reviewer", "final reviewer", "Date of the final note (YYYY-MM-DD)."),
     reviewer = c("reviewer", "reviewer", "Name or initials of the reviewer."),
     review_date = c("reviewer", "reviewer", "Date of the decision (YYYY-MM-DD)."))
   fixed[[candidate_flag]] <- c("key", "package", "yes = the query item has at least one proposed candidate; no = it has none: only its manual_entry row is shown (search by hand).")
