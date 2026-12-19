@@ -154,12 +154,18 @@ fm_format_num <- function(x, digits) ifelse(is.na(x), "", sprintf(paste0("%.", d
 #' Stata twin: `fm_export_csv using file` (writes the header even when there
 #' are no rows).
 #'
+#' Numbers are never written in scientific notation: a code such as 100000
+#' is written `100000`, not `1e+05`, as Stata writes it. Other numbers are
+#' written as `utils::write.csv()` writes them (up to 15 significant digits).
+#'
 #' @param x A data frame.
 #' @param file File path.
 #' @return `file`, invisibly.
 #' @export
 fm_write_csv <- function(x, file) {
   rownames(x) <- NULL
+  op <- options(scipen = 999)
+  on.exit(options(op), add = TRUE)
   utils::write.csv(x, file, row.names = FALSE, fileEncoding = "UTF-8", na = "")
   invisible(file)
 }

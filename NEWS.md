@@ -1,3 +1,10 @@
+# foodmatchr 0.0.0.9007
+
+## 2026-12-19: CSV numbers as Stata writes them
+
+* `fm_write_csv()` never writes numbers in scientific notation: a code such as 100000 is written `100000`, not `1e+05`, so R and Stata CSV outputs stay identical (found in the SHiFT Diet → FE workflow: `fmdcode` 100000). Other numbers are written as before.
+* Test in `tests/testthat/test-tools.R`.
+
 # foodmatchr 0.0.0.9006
 
 ## 2026-12-14: final note after the expert review

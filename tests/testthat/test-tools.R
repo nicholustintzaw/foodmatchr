@@ -37,6 +37,11 @@ test_that("fm_format_num and fm_write_csv", {
   f <- tempfile(fileext = ".csv")
   fm_write_csv(data.frame(a = c("x", NA)), f)
   expect_equal(readLines(f), c('"a"', '"x"', ""))
+  # whole numbers never in scientific notation (Stata writes 100000)
+  sp <- getOption("scipen")
+  fm_write_csv(data.frame(code = c(100000, 2048, NA), share = c(0.5, 0.25, 1)), f)
+  expect_equal(readLines(f), c('"code","share"', "100000,0.5", "2048,0.25", ",1"))
+  expect_equal(getOption("scipen"), sp)         # option restored
 })
 
 test_that("fm_run_match writes results with trace columns", {

@@ -18,3 +18,8 @@ fm_write_csv(x, file)
 Stata twin: \verb{fm_export_csv using file} (writes the header even when there
 are no rows).
 }
+\details{
+Numbers are never written in scientific notation: a code such as 100000
+is written \code{100000}, not \code{1e+05}, as Stata writes it. Other numbers are
+written as \code{utils::write.csv()} writes them (up to 15 significant digits).
+}
