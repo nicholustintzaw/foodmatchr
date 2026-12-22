@@ -161,6 +161,11 @@ fm_format_num <- function(x, digits) ifelse(is.na(x), "", sprintf(paste0("%.", d
 #' @param x A data frame.
 #' @param file File path.
 #' @return `file`, invisibly.
+#' @examples
+#' x <- data.frame(code = c(100000, 2048, 31), name = c("Sugar", "Wheat flour", NA),
+#'                 share = c(1, 0.5, 0.25))
+#' f <- fm_write_csv(x, tempfile(fileext = ".csv"))
+#' readLines(f)   # 100000 (not 1e+05); a missing value is an empty cell
 #' @export
 fm_write_csv <- function(x, file) {
   rownames(x) <- NULL

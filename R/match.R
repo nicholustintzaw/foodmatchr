@@ -226,6 +226,19 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
 #' @param identity_band Band width for `sort = "banded"`.
 #' @return `candidates` with `total` and `rank` added, sorted by query and
 #'   rank.
+#' @examples
+#' ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'                            colClasses = "character")
+#' q <- fm_facets(ex("example_diet.csv"), source = "diet")
+#' r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#' m <- fm_match(q, r, identity_min = 0.3, k = 3)   # default: banded sort
+#' cols <- c("query_name", "rank", "ref_name", "identity_score", "form_score", "total")
+#' egg <- function(x) x[x$query_name == "Egg, hen, poached", cols]
+#' egg(m$candidates)
+#' # re-rank the same candidates with more weight on form, without matching again
+#' w <- fm_score(m$candidates, weights = c(identity = 0.4, form = 0.5, other = 0.1),
+#'               sort = "weighted")
+#' egg(w)
 #' @export
 fm_score <- function(candidates, weights = c(identity = 0.70, form = 0.20, other = 0.10),
                      sort = c("banded", "weighted", "lexicographic"), identity_band = 0.10) {

@@ -17,3 +17,27 @@ Keeps the rows from each item's latest import (by \code{imported_at}, then
 \code{round}). Several rows per item remain only for multi-ingredient
 decisions.
 }
+\examples{
+if (requireNamespace("openxlsx", quietly = TRUE)) {
+  ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+                             colClasses = "character")
+  q <- fm_facets(ex("example_diet.csv"), source = "diet")
+  r <- fm_facets(ex("example_reference.csv"), source = "reference")
+  m <- fm_match(q, r, identity_min = 0.3, k = 3)
+  f <- file.path(tempdir(), "review_round1.xlsx")
+  fm_review_export(m, f, overwrite = TRUE)
+
+  # two decisions, set in code here (a reviewer does this in Excel)
+  x <- openxlsx::read.xlsx(f, sheet = "review")
+  pick <- which(x$review_id \%in\% c("D001|r1", "D002|r1"))
+  x$select_final[pick] <- 1
+  x$match_code[pick] <- 1
+  wb <- openxlsx::loadWorkbook(f)
+  openxlsx::writeData(wb, "review", x)
+  openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+
+  res <- fm_review_import(f)
+  # the latest decision per query item: what a next round leaves out
+  fm_current_decisions(res$log)[, c("query_code", "query_name", "ref_code", "match_code", "status")]
+}
+}

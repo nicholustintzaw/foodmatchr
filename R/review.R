@@ -99,6 +99,20 @@ fm_match_codes <- function(file = NULL) {
 #' @param candidate_flag Name of the yes / no column that says whether the
 #'   item has any candidate.
 #' @return Invisibly, the review table that was written.
+#' @examples
+#' if (requireNamespace("openxlsx", quietly = TRUE)) {
+#'   ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'                              colClasses = "character")
+#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
+#'   f <- file.path(tempdir(), "review_round1.xlsx")
+#'   fm_review_export(m, f, overwrite = TRUE,
+#'                    list_labels = c(query = "diet food list", reference = "reference food list"))
+#'   print(openxlsx::getSheetNames(f))
+#'   head(openxlsx::read.xlsx(f, sheet = "review")[, c("review_id", "row_type", "query_name",
+#'                                                     "ref_code", "ref_name")])
+#' }
 #' @export
 fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decision_log = NULL, round = 1,
                              include_decided = FALSE, overwrite = FALSE,
@@ -300,6 +314,32 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
 #'   averaged, after a team decision); all are imported.
 #' @return A list with `log` (the updated decision log), `report` (one row
 #'   per item: imported / open / error and the reason) and `summary`.
+#' @examples
+#' if (requireNamespace("openxlsx", quietly = TRUE)) {
+#'   ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'                              colClasses = "character")
+#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
+#'   f <- file.path(tempdir(), "review_round1.xlsx")
+#'   fm_review_export(m, f, overwrite = TRUE)
+#'
+#'   # a reviewer fills in the workbook in Excel; here two decisions are set in code:
+#'   # the rank-1 candidate of the first two query items, code 1 (exact or close match)
+#'   x <- openxlsx::read.xlsx(f, sheet = "review")
+#'   pick <- which(x$review_id %in% c("D001|r1", "D002|r1"))
+#'   x$select_final[pick] <- 1
+#'   x$match_code[pick] <- 1
+#'   wb <- openxlsx::loadWorkbook(f)
+#'   openxlsx::writeData(wb, "review", x)
+#'   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+#'
+#'   log_file <- file.path(tempdir(), "decision_log.csv")
+#'   unlink(log_file)
+#'   res <- fm_review_import(f, log_file = log_file)
+#'   print(res$summary)
+#'   head(res$report)
+#' }
 #' @export
 fm_review_import <- function(file, decision_log = NULL, reference_version = NA_character_,
                              log_file = NULL, allow_multi = FALSE) {
@@ -388,6 +428,29 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
 #'
 #' @param decision_log Decision log (data frame or CSV path).
 #' @return The current decisions, with a `status` column (`"decided"`).
+#' @examples
+#' if (requireNamespace("openxlsx", quietly = TRUE)) {
+#'   ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'                              colClasses = "character")
+#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
+#'   f <- file.path(tempdir(), "review_round1.xlsx")
+#'   fm_review_export(m, f, overwrite = TRUE)
+#'
+#'   # two decisions, set in code here (a reviewer does this in Excel)
+#'   x <- openxlsx::read.xlsx(f, sheet = "review")
+#'   pick <- which(x$review_id %in% c("D001|r1", "D002|r1"))
+#'   x$select_final[pick] <- 1
+#'   x$match_code[pick] <- 1
+#'   wb <- openxlsx::loadWorkbook(f)
+#'   openxlsx::writeData(wb, "review", x)
+#'   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+#'
+#'   res <- fm_review_import(f)
+#'   # the latest decision per query item: what a next round leaves out
+#'   fm_current_decisions(res$log)[, c("query_code", "query_name", "ref_code", "match_code", "status")]
+#' }
 #' @export
 fm_current_decisions <- function(decision_log) {
   log <- .fm_read_log(decision_log)
