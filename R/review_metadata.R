@@ -65,17 +65,18 @@
   title <- openxlsx::createStyle(textDecoration = "bold", fontSize = 13)
   hdr <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#D9D9D9", wrapText = TRUE)
   wrap <- openxlsx::createStyle(wrapText = TRUE, valign = "top")
-  r <- 1
-  put <- function(head, d) {
+  # writes one titled table starting at row r and returns the next free row
+  put <- function(r, head, d) {
     openxlsx::writeData(wb, "metadata", head, startRow = r, startCol = 1)
     openxlsx::addStyle(wb, "metadata", title, rows = r, cols = 1)
     openxlsx::writeData(wb, "metadata", d, startRow = r + 1, startCol = 1)
     openxlsx::addStyle(wb, "metadata", hdr, rows = r + 1, cols = seq_along(d))
     openxlsx::addStyle(wb, "metadata", wrap, rows = r + 1 + seq_len(nrow(d)), cols = seq_along(d), gridExpand = TRUE)
-    r <<- r + nrow(d) + 3
+    r + nrow(d) + 3
   }
+  r <- 1
 
-  put("About this workbook", data.frame(item = c(
+  r <- put(r, "About this workbook", data.frame(item = c(
     "Purpose", "Query list", "Reference list", "Candidate", "Manual row", "Decision", "Review round", "Made by"),
     meaning = c(
       "Manual review of proposed matches between two lists of food items: for each query item, choose the reference item that represents it (or record that none does).",
@@ -95,21 +96,22 @@
             match_codes = "The match codes for the match_code column, with their meaning.",
             settings = "Matching settings, review round, export date and package version (for the record; do not edit).")
   what[ref_list_sheet] <- paste0("The full ", rl, ": search it for a manual or proxy match; its first column is the code to enter in manual_ref_code.")
-  put("Sheets", data.frame(sheet = sheets, content = unname(what[sheets]), stringsAsFactors = FALSE))
+  r <- put(r, "Sheets", data.frame(sheet = sheets, content = unname(what[sheets]), stringsAsFactors = FALSE))
 
   m <- t(vapply(names(rev), .fm_review_col_meaning, character(3), candidate_flag = candidate_flag, ql = ql, rl = rl,
                 ref_list_sheet = ref_list_sheet, has_rl = has_rl, column_notes = column_notes))
   grp_lab <- c(key = "key (grey: do not edit)", reviewer = "reviewer (orange: fill in)",
                evidence = "evidence (blue)", information = "information (blue)")
-  put("Columns of the review sheet", data.frame(column = names(rev), meaning = m[, 3], group = unname(grp_lab[m[, 1]]),
-                                                filled_by = m[, 2], stringsAsFactors = FALSE))
+  r <- put(r, "Columns of the review sheet",
+           data.frame(column = names(rev), meaning = m[, 3], group = unname(grp_lab[m[, 1]]),
+                      filled_by = m[, 2], stringsAsFactors = FALSE))
   if (has_rl) {
     rm <- vapply(names(ref_list), function(nm)
       if (!is.null(column_notes) && nm %in% names(column_notes)) unname(column_notes[[nm]]) else
         if (nm == names(ref_list)[1]) "Reference code: the value to enter in manual_ref_code." else
         if (nm %in% c("name", "name_en")) "Name of the reference item (English)." else
         if (nm == "name_local") "Name of the reference item in the local language." else "Reference list column.", "")
-    put(paste0("Columns of the ", ref_list_sheet, " sheet"),
+    put(r, paste0("Columns of the ", ref_list_sheet, " sheet"),
         data.frame(column = names(ref_list), meaning = unname(rm), stringsAsFactors = FALSE))
   }
   openxlsx::setColWidths(wb, "metadata", cols = 1:4, widths = c(26, 110, 26, 12))
