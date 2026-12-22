@@ -75,9 +75,36 @@
 #'   checks are empty.
 #' @export
 #' @examples
-#' \dontrun{
-#' qc <- fm_review_qc("review_round1.xlsx", ref_list_sheet = "fe_list")
-#' fm_write_qc(qc$checks, "review_qc.xlsx")
+#' if (requireNamespace("openxlsx", quietly = TRUE)) {
+#'   ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'                              colClasses = "character")
+#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
+#'   f <- file.path(tempdir(), "review_round1.xlsx")
+#'   fm_review_export(m, f, overwrite = TRUE)
+#'
+#'   # a reviewer's decisions (set in code here): two clean decisions, and one
+#'   # code 3 (assumption) without a reason or final note, which QC must stop
+#'   x <- openxlsx::read.xlsx(f, sheet = "review")
+#'   i <- match(c("D001|r1", "D002|r1", "D003|r1"), x$review_id)
+#'   x$select_final[i] <- 1
+#'   x$match_code[i] <- c(1, 1, 3)
+#'   wb <- openxlsx::loadWorkbook(f)
+#'   openxlsx::writeData(wb, "review", x)
+#'   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+#'
+#'   qc <- fm_review_qc(f)
+#'   # one row per check: level and number of rows (stop checks must have 0 rows)
+#'   print(data.frame(check = vapply(qc$checks, `[[`, "", "name"),
+#'                    level = vapply(qc$checks, `[[`, "", "level"),
+#'                    n_rows = vapply(qc$checks, function(k) nrow(k$data), 0L)))
+#'   # stop: 7 items are still open (in a first round they go to the next round),
+#'   # and the code-3 decision has no reason and no final note
+#'   names(qc$checks) <- vapply(qc$checks, `[[`, "", "name")
+#'   print(qc$checks$review_rationale_missing$data[, c("missing", "review_id", "query_name", "ref_name", "match_code")])
+#'   # the QC workbook for the reviewer: a summary sheet and one sheet per check
+#'   fm_write_qc(qc$checks, file.path(tempdir(), "review_qc_round1.xlsx"))
 #' }
 fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet = NULL,
                          whole_level = "whole_item", note_codes = c(3, 4),
@@ -259,10 +286,33 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
 #'   import report of each round, with a `source_file` column).
 #' @export
 #' @examples
-#' \dontrun{
-#' fin <- fm_review_consolidate(c("review_round1_done.xlsx", "review_round2_done.xlsx"),
-#'                              ref_list_sheet = "ref_list")
-#' fin$decisions
+#' if (requireNamespace("openxlsx", quietly = TRUE)) {
+#'   ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'                              colClasses = "character")
+#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
+#'   f <- file.path(tempdir(), "review_round1.xlsx")
+#'   fm_review_export(m, f, overwrite = TRUE)
+#'
+#'   # a finished review (set in code here): every query item answered with its
+#'   # rank-1 candidate; one is an assumption (code 3) with its reason and final note
+#'   x <- openxlsx::read.xlsx(f, sheet = "review")
+#'   i <- which(grepl("[|]r1$", x$review_id))
+#'   x$select_final[i] <- 1
+#'   x$match_code[i] <- 1
+#'   j <- match("D001|r1", x$review_id)
+#'   x$match_code[j] <- 3
+#'   x$assumption_note[j] <- "Salt not stated in the reference; plain rice used"
+#'   x$final_note[j] <- "Agreed: rice, salt ignored"
+#'   wb <- openxlsx::loadWorkbook(f)
+#'   openxlsx::writeData(wb, "review", x)
+#'   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+#'
+#'   # checks every round's workbook again, then keeps the latest decision per item
+#'   fin <- fm_review_consolidate(f, log_file = file.path(tempdir(), "decision_log.csv"))
+#'   print(head(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name",
+#'                                "match_code", "final_note")]))
 #' }
 fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_list_sheet = NULL,
                                   whole_level = "whole_item", reference_version = NA_character_,

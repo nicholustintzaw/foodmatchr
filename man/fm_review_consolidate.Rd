@@ -57,9 +57,32 @@ several reference items whose values are averaged after a team decision;
 \code{ref_code}.
 }
 \examples{
-\dontrun{
-fin <- fm_review_consolidate(c("review_round1_done.xlsx", "review_round2_done.xlsx"),
-                             ref_list_sheet = "ref_list")
-fin$decisions
+if (requireNamespace("openxlsx", quietly = TRUE)) {
+  ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+                             colClasses = "character")
+  q <- fm_facets(ex("example_diet.csv"), source = "diet")
+  r <- fm_facets(ex("example_reference.csv"), source = "reference")
+  m <- fm_match(q, r, identity_min = 0.3, k = 3)
+  f <- file.path(tempdir(), "review_round1.xlsx")
+  fm_review_export(m, f, overwrite = TRUE)
+
+  # a finished review (set in code here): every query item answered with its
+  # rank-1 candidate; one is an assumption (code 3) with its reason and final note
+  x <- openxlsx::read.xlsx(f, sheet = "review")
+  i <- which(grepl("[|]r1$", x$review_id))
+  x$select_final[i] <- 1
+  x$match_code[i] <- 1
+  j <- match("D001|r1", x$review_id)
+  x$match_code[j] <- 3
+  x$assumption_note[j] <- "Salt not stated in the reference; plain rice used"
+  x$final_note[j] <- "Agreed: rice, salt ignored"
+  wb <- openxlsx::loadWorkbook(f)
+  openxlsx::writeData(wb, "review", x)
+  openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+
+  # checks every round's workbook again, then keeps the latest decision per item
+  fin <- fm_review_consolidate(f, log_file = file.path(tempdir(), "decision_log.csv"))
+  print(head(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name",
+                               "match_code", "final_note")]))
 }
 }
