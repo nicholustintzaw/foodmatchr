@@ -34,6 +34,16 @@
 #'   required; for example `form_min`, `other_min`, `k`, `weights`, `sort`,
 #'   `identity_band`, `drop_conflict`).
 #' @return The [fm_match()] object, invisibly.
+#' @examples
+#' ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'                            colClasses = "character")
+#' out <- file.path(tempdir(), "fm_run_example")
+#' m <- fm_run_match(ex("example_diet.csv"), ex("example_reference.csv"),
+#'                   query_code = "code", query_name = "name_en",
+#'                   ref_code = "code", ref_name = "name_en", out_dir = out,
+#'                   workbook = if (requireNamespace("openxlsx", quietly = TRUE)) "review_round1.xlsx",
+#'                   identity_min = 0.3, k = 3)
+#' list.files(out, recursive = TRUE)
 #' @export
 fm_run_match <- function(query, ref, query_code, query_name, ref_code, ref_name, out_dir,
                          workbook = NULL, labels = c("query", "ref"),
