@@ -2,6 +2,8 @@
 
 ## 2026-12-22: rOpenSci pre-submission check
 
+* New contributing guide (`.github/CONTRIBUTING.md`: reporting problems without project data, one issue and one branch per change, checks before merging, where things live, Stata twins) and code of conduct (`.github/CODE_OF_CONDUCT.md`, Contributor Covenant 2.1), both linked from the README (#1).
+
 * `fm_check_input()` and the metadata sheet writer of `fm_review_export()` no longer use the global assignment operator `<<-`: the helpers now return their result instead of changing a variable outside themselves. Output unchanged (#3).
 
 # foodmatchr 0.0.0.9007

@@ -117,6 +117,16 @@ Domain knowledge lives in editable CSV files under `inst/extdata/lexicon/`: face
 
 This repository contains code, lexicon tables and small **synthetic** examples only. Do not commit project food lists, reference databases or review workbooks. `.gitignore` excludes `*.xlsx` and `*.dta` by default.
 
+## Contributing
+
+Questions, problem reports and suggestions are welcome as
+[issues](https://github.com/nicholustintzaw/foodmatchr/issues). See the
+[contributing guide](.github/CONTRIBUTING.md) for how changes are made (one issue,
+one branch, tests and `R CMD check` before merging) and never attach real project
+data. This project is released with a
+[Contributor Code of Conduct](.github/CODE_OF_CONDUCT.md); by taking part you agree
+to abide by its terms.
+
 ## Development notes
 
 * `man/` and `NAMESPACE` are generated from the roxygen comments in `R/`: run `roxygen2::roxygenise()` after changing them.
