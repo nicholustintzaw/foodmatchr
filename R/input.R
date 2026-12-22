@@ -33,40 +33,41 @@ fm_check_input <- function(data, code, name_en, name_local = NULL) {
   absent <- setdiff(cols, names(data))
   if (length(absent)) stop("Column(s) not found: ", paste(absent, collapse = ", "), call. = FALSE)
 
-  issues <- list()
-  add <- function(rows, check, detail) {
-    if (length(rows)) {
-      issues[[length(issues) + 1]] <<- data.frame(
-        row = rows, code = as.character(data[[code]][rows]),
-        check = check, detail = detail, stringsAsFactors = FALSE)
-    }
+  # one check's rows as a data frame, or NULL when the check finds none
+  issue <- function(rows, check, detail) {
+    if (!length(rows)) return(NULL)
+    data.frame(row = rows, code = as.character(data[[code]][rows]),
+               check = check, detail = detail, stringsAsFactors = FALSE)
   }
 
-  if (!is.character(data[[code]])) {
-    add(seq_len(nrow(data)), "code_not_text",
-        "Code column is not character; leading zeros may be lost. Read with colClasses = 'character'.")
-  }
   nm <- as.character(data[[name_en]])
-  add(which(is.na(nm) | trimws(nm) == ""), "missing_name", "English name is empty")
 
   # code <-> name consistency
   key <- unique(data.frame(c = as.character(data[[code]]), n = nm, stringsAsFactors = FALSE))
   multi_name <- key$c[duplicated(key$c)]
   multi_code <- key$n[duplicated(key$n)]
-  add(which(data[[code]] %in% multi_name), "code_multiple_names", "Same code carries different names")
-  add(which(nm %in% multi_code), "name_multiple_codes", "Same name carries different codes")
 
   # script checks on the English name
-  nm <- enc2utf8(ifelse(is.na(nm), "", nm))
+  nm_utf8 <- enc2utf8(ifelse(is.na(nm), "", nm))
   latin_ext <- "\\x{00C0}-\\x{024F}\\x{1E00}-\\x{1EFF}"   # accented Latin incl. Vietnamese
-  non_latin <- grepl(paste0("(*UTF8)[^\\x{0001}-\\x{007F}", latin_ext, "]"), nm, perl = TRUE)
-  accented  <- !non_latin & grepl(paste0("(*UTF8)[", latin_ext, "]"), nm, perl = TRUE)
-  add(which(non_latin), "non_latin_in_english",
-      "Non-Latin script in English name; move it to the local-name column")
-  add(which(accented), "accented_in_english",
-      "Accented letters in English name; check it is not an untranslated local name")
-  add(which(grepl("(*UTF8)/\\s*[^\\x{0001}-\\x{007F}]", nm, perl = TRUE)), "bilingual_name",
-      "Looks like 'English / local' in one field; split into two columns")
+  non_latin <- grepl(paste0("(*UTF8)[^\\x{0001}-\\x{007F}", latin_ext, "]"), nm_utf8, perl = TRUE)
+  accented  <- !non_latin & grepl(paste0("(*UTF8)[", latin_ext, "]"), nm_utf8, perl = TRUE)
+
+  # the checks, in report order; checks with no rows give NULL and are skipped by rbind()
+  issues <- list(
+    if (!is.character(data[[code]]))
+      issue(seq_len(nrow(data)), "code_not_text",
+            "Code column is not character; leading zeros may be lost. Read with colClasses = 'character'."),
+    issue(which(is.na(nm) | trimws(nm) == ""), "missing_name", "English name is empty"),
+    issue(which(data[[code]] %in% multi_name), "code_multiple_names", "Same code carries different names"),
+    issue(which(nm %in% multi_code), "name_multiple_codes", "Same name carries different codes"),
+    issue(which(non_latin), "non_latin_in_english",
+          "Non-Latin script in English name; move it to the local-name column"),
+    issue(which(accented), "accented_in_english",
+          "Accented letters in English name; check it is not an untranslated local name"),
+    issue(which(grepl("(*UTF8)/\\s*[^\\x{0001}-\\x{007F}]", nm_utf8, perl = TRUE)), "bilingual_name",
+          "Looks like 'English / local' in one field; split into two columns"))
+  issues <- Filter(Negate(is.null), issues)
 
   out <- if (length(issues)) do.call(rbind, issues) else
     data.frame(row = integer(0), code = character(0), check = character(0),

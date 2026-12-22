@@ -1,3 +1,9 @@
+# foodmatchr (development version)
+
+## 2026-12-22: rOpenSci pre-submission check
+
+* `fm_check_input()` and the metadata sheet writer of `fm_review_export()` no longer use the global assignment operator `<<-`: the helpers now return their result instead of changing a variable outside themselves. Output unchanged (#3).
+
 # foodmatchr 0.0.0.9007
 
 ## 2026-12-19: CSV numbers as Stata writes them
