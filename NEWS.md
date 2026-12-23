@@ -2,6 +2,8 @@
 
 ## 2026-12-22: rOpenSci pre-submission check
 
+* Maintainer details completed in `DESCRIPTION` (real email in place of the placeholder, ORCID added), and the copyright holder in `LICENSE` and `LICENSE.md` corrected to "foodmatchr authors" (#6).
+
 * The examples of `fm_review_qc()` and `fm_review_consolidate()` now run (no more `\dontrun{}`): QC of a first-round workbook with a code-3 decision missing its reason and final note, and consolidation of a finished review; synthetic lists, `tempdir()` only, openxlsx needed (#5).
 
 * Runnable examples for `fm_score()` (re-ranking with other weights), `fm_write_csv()`, `fm_run_match()`, `fm_review_export()`, `fm_review_import()` and `fm_current_decisions()`, on the synthetic example lists and writing only to `tempdir()`; the review examples need openxlsx and fill two decisions in code, as a reviewer would in Excel (#2).
