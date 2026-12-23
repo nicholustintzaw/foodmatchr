@@ -95,14 +95,15 @@
 #'   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
 #'
 #'   qc <- fm_review_qc(f)
-#'   # one row per check: level and number of rows (stop checks must have 0 rows)
+#'   # one row per check: level and number of rows (stop checks need 0 rows)
 #'   print(data.frame(check = vapply(qc$checks, `[[`, "", "name"),
 #'                    level = vapply(qc$checks, `[[`, "", "level"),
 #'                    n_rows = vapply(qc$checks, function(k) nrow(k$data), 0L)))
-#'   # stop: 7 items are still open (in a first round they go to the next round),
-#'   # and the code-3 decision has no reason and no final note
+#'   # stop: 7 items are still open (in a first round they go to the next
+#'   # round), and the code-3 decision has no reason and no final note
 #'   names(qc$checks) <- vapply(qc$checks, `[[`, "", "name")
-#'   print(qc$checks$review_rationale_missing$data[, c("missing", "review_id", "query_name", "ref_name", "match_code")])
+#'   rationale <- qc$checks$review_rationale_missing$data
+#'   print(rationale[, c("missing", "review_id", "query_name", "match_code")])
 #'   # the QC workbook for the reviewer: a summary sheet and one sheet per check
 #'   fm_write_qc(qc$checks, file.path(tempdir(), "review_qc_round1.xlsx"))
 #' }
