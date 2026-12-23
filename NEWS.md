@@ -2,6 +2,8 @@
 
 ## 2026-12-22: rOpenSci pre-submission check
 
+* Code style (#8): a `.lintr` file with the lint rules of the rOpenSci pre-submission check (`goodpractice` 1.2.0), and a "Code style" section in the contributing guide. Help pages regenerated with roxygen2 8.1.1 (`DESCRIPTION` now records `Config/roxygen2/version`).
+
 * Maintainer details completed in `DESCRIPTION` (real email in place of the placeholder, ORCID added), and the copyright holder in `LICENSE` and `LICENSE.md` corrected to "foodmatchr authors" (#6).
 
 * The examples of `fm_review_qc()` and `fm_review_consolidate()` now run (no more `\dontrun{}`): QC of a first-round workbook with a code-3 decision missing its reason and final note, and consolidation of a finished review; synthetic lists, `tempdir()` only, openxlsx needed (#5).
