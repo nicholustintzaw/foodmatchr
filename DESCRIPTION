@@ -4,7 +4,8 @@ Title: Facet-Based Food-Item Matching Between Dietary and Food Composition or Im
 Version: 0.0.0.9007
 Authors@R:
     person("Nicholus", "Tint Zaw", role = c("aut", "cre"),
-           email = "maintainer@example.org")
+           email = "nicholustintzaw@gmail.com",
+           comment = c(ORCID = "0009-0002-8082-401X"))
 Description: Supports matching food items recorded in dietary intake data to
     items in a reference database, such as a food composition table or an
     environmental impact database. Food names from both sides are broken down
