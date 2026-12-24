@@ -294,7 +294,8 @@ print.fm_candidates <- function(x, ...) {
 .fm_facet_score <- function(cand, facets) {
   if (!nrow(cand)) return(numeric(0))
   val <- c(match = 1, conflict = 0, ref_not_stated = 0.5, query_not_stated = 0.5, both_not_stated = NA)
-  m <- sapply(facets, function(f) val[cand[[paste0("state_", f)]]])
+  m <- vapply(facets, function(f) unname(val[cand[[paste0("state_", f)]]]),
+              numeric(nrow(cand)))
   if (is.null(dim(m))) m <- matrix(m, nrow = 1)
   s <- rowMeans(m, na.rm = TRUE)
   s[is.nan(s)] <- 1
@@ -306,14 +307,17 @@ print.fm_candidates <- function(x, ...) {
 
 .fm_gap_text <- function(cand, query, facets) {
   if (!nrow(cand)) return(character(0))
-  g <- sapply(facets, function(f) {
+  g <- vapply(facets, function(f) {
     st <- cand[[paste0("state_", f)]]
     qv <- query[[f]][cand$q_index]
     qv_real <- vapply(strsplit(ifelse(is.na(qv), "", qv), "|", fixed = TRUE),
                       function(v) paste(setdiff(v, .fm_default_values), collapse = "|"), "")
-    ifelse(st == "ref_not_stated" & qv_real != "", paste0(f, ": ", qv_real, " -> generic"),
-           ifelse(st == "conflict", paste0(f, ": conflict"), NA_character_))
-  })
+    out <- rep(NA_character_, length(st))
+    out[which(st == "conflict")] <- paste0(f, ": conflict")
+    gap <- which(st == "ref_not_stated" & qv_real != "")
+    out[gap] <- paste0(f, ": ", qv_real[gap], " -> generic")
+    out
+  }, character(nrow(cand)))
   if (is.null(dim(g))) g <- matrix(g, nrow = 1)
   apply(g, 1, function(r) { r <- r[!is.na(r)]; if (length(r)) paste(r, collapse = "; ") else "" })
 }

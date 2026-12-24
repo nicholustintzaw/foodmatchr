@@ -217,7 +217,7 @@ fm_facets <- function(data, code = "code", name = "name_en", descriptors = NULL,
 #' @export
 print.fm_facets <- function(x, ...) {
   cat("<fm_facets>", nrow(x), "items")
-  if (!all(is.na(x$source))) cat(" | source:", paste(unique(x$source), collapse = ", "))
+  if (!all(is.na(x$source))) cat(" | source:", toString(unique(x$source)))
   cat("\n")
   print.data.frame(utils::head(x[, setdiff(names(x), c("source", "name_clean"))], 10),
                    right = FALSE, row.names = FALSE)

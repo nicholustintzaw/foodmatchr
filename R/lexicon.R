@@ -45,7 +45,7 @@ fm_lexicon <- function(dir = NULL) {
   missing <- !file.exists(paths)
   if (any(missing)) {
     stop("Lexicon file(s) not found in '", dir, "': ",
-         paste(files[missing], collapse = ", "), call. = FALSE)
+         toString(files[missing]), call. = FALSE)
   }
   out <- lapply(paths, utils::read.csv, stringsAsFactors = FALSE,
                 encoding = "UTF-8", na.strings = "")
@@ -78,7 +78,7 @@ fm_lexicon <- function(dir = NULL) {
 print.fm_lexicon <- function(x, ...) {
   cat("<fm_lexicon>\n")
   cat("  facet terms :", nrow(x$facet_terms), "(",
-      paste(unique(x$facet_terms$facet), collapse = ", "), ")\n")
+      toString(unique(x$facet_terms$facet)), ")\n")
   cat("  synonyms    :", nrow(x$synonyms), "\n")
   cat("  stopwords   :", nrow(x$stopwords), "\n")
   cat("  qualifiers  :", nrow(x$qualifier_words), "\n")

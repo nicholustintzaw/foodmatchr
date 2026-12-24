@@ -83,9 +83,29 @@ pull request whether the Stata twin needs the same change.
 
 ## Code style
 
-Follow the style of the surrounding code. The agreed style and its `lintr`
-settings are being set up in issue #8; this section will point to them once
-that issue is closed.
+The package follows the rules of the rOpenSci pre-submission check
+(`pkgcheck`), which runs the `lintr` rules of `goodpractice`. The `.lintr` file
+in the repository holds exactly those rules, so
+
+```r
+lintr::lint_package()
+```
+
+reports what the check reports. Before a pull request it should report no
+findings in the files you changed. The main rules:
+
+* lines of at most **80 characters** (code, comments, roxygen text and
+  examples);
+* in tests, `expect_identical()` when the expected value is exact (use
+  `expect_equal()` only for numbers compared with a tolerance), and the
+  specific expectations (`expect_named()`, `expect_length()`, ...);
+* `toString(x)` rather than `paste(x, collapse = ", ")`; `fixed = TRUE` for
+  fixed patterns in `grepl()`, `sub()` and the like; no nested `ifelse()`;
+* no `sapply()` (use `vapply()` with a declared type), no `<<-`, no
+  `library()` or `require()` inside package code.
+
+Use `# nolint` only where a rule cannot reasonably apply, name the rule, and
+say why, e.g. `library(foodmatchr) # nolint: library_require_linter. vignette setup`.
 
 ## Licence
 

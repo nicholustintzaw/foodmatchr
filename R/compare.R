@@ -24,13 +24,16 @@ fm_compare_facets <- function(query, reference) {
   stopifnot(length(query) == length(reference))
   q_na <- is.na(query) | query == ""
   r_na <- is.na(reference) | reference == ""
-  overlap <- mapply(function(a, b) {
-    length(intersect(strsplit(a, "|", fixed = TRUE)[[1]],
-                     strsplit(b, "|", fixed = TRUE)[[1]])) > 0
-  }, ifelse(q_na, "", query), ifelse(r_na, "", reference), USE.NAMES = FALSE)
-  out <- ifelse(q_na & r_na, "both_not_stated",
-         ifelse(q_na, "query_not_stated",
-         ifelse(r_na, "ref_not_stated",
-         ifelse(overlap, "match", "conflict"))))
-  unname(out)
+  q_val <- strsplit(as.character(ifelse(q_na, "", query)), "|", fixed = TRUE)
+  r_val <- strsplit(as.character(ifelse(r_na, "", reference)), "|", fixed = TRUE)
+  overlap <- vapply(seq_along(q_val), function(i) {
+    length(intersect(q_val[[i]], r_val[[i]])) > 0
+  }, logical(1))
+  # later assignments take precedence over earlier ones
+  out <- rep("conflict", length(query))
+  out[overlap] <- "match"
+  out[r_na] <- "ref_not_stated"
+  out[q_na] <- "query_not_stated"
+  out[q_na & r_na] <- "both_not_stated"
+  out
 }

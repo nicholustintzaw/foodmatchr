@@ -182,7 +182,7 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL, decisi
     keep_always <- c(setdiff(key_cols, "query_code"), "select_final", "match_code", "manual_ref_code")
     hit <- Reduce(`|`, lapply(drop, function(p) grepl(paste0("^(", p, ")$"), names(rev))), FALSE)
     if (any(hit & names(rev) %in% keep_always))
-      warning("drop: always-kept columns not dropped: ", paste(names(rev)[hit & names(rev) %in% keep_always], collapse = ", "), call. = FALSE)
+      warning("drop: always-kept columns not dropped: ", toString(names(rev)[hit & names(rev) %in% keep_always]), call. = FALSE)
     rev <- rev[, !hit | names(rev) %in% keep_always, drop = FALSE]
   }
   if (length(col_order)) rev <- rev[, c(intersect(col_order, names(rev)), setdiff(names(rev), col_order)), drop = FALSE]
@@ -349,7 +349,7 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
             "select_final", "match_code", "manual_ref_code")
   if (!"query_code" %in% names(rev)) rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
   miss <- setdiff(need, names(rev))
-  if (length(miss)) stop("Not a foodmatchr review sheet; missing: ", paste(miss, collapse = ", "), call. = FALSE)
+  if (length(miss)) stop("Not a foodmatchr review sheet; missing: ", toString(miss), call. = FALSE)
   for (cc in setdiff(c(need, .fm_reviewer_cols), names(rev))) rev[[cc]] <- NA
   chr <- c("review_id", "query_code", "ref_code", "manual_ref_code", "manual_ref_name", "comment",
            "assumption_note", "form_gap_note", "expert_question", "expert_response", "reviewer", "review_date",
@@ -368,9 +368,10 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
   for (q in unique(sel$query_code)) {
     s <- sel[sel$query_code == q, ]
     err <- character(0)
-    if (any(is.na(s$match_code)) || any(!s$match_code %in% codes$code)) err <- c(err, "missing or invalid match_code")
-    if (!allow_multi && nrow(s) > 1 && !all(s$match_code %in% 5)) err <- c(err, "several rows selected without match_code 5")
-    man_bad <- s$row_type == "manual_entry" & blank(s$manual_ref_code) & !(s$match_code %in% 9)
+    if (anyNA(s$match_code) || !all(s$match_code %in% codes$code)) err <- c(err, "missing or invalid match_code")
+    # match codes can be empty (NA): %in% treats NA as "no", where == would give NA
+    if (!allow_multi && nrow(s) > 1 && !all(s$match_code %in% 5)) err <- c(err, "several rows selected without match_code 5") # nolint: scalar_in_linter.
+    man_bad <- s$row_type == "manual_entry" & blank(s$manual_ref_code) & !(s$match_code %in% 9) # nolint: scalar_in_linter.
     if (any(man_bad)) err <- c(err, "manual row selected without manual_ref_code")
     needs_note <- s$match_code %in% c(3, 4) & blank(s$comment) & blank(s$assumption_note)
     if (any(needs_note)) err <- c(err, "code 3/4 without comment or assumption_note")
@@ -391,7 +392,7 @@ fm_review_import <- function(file, decision_log = NULL, reference_version = NA_c
     is_man <- new$row_type == "manual_entry"
     new$ref_code[is_man] <- new$manual_ref_code[is_man]
     new$ref_name[is_man] <- if ("manual_ref_name" %in% names(new)) new$manual_ref_name[is_man] else NA
-    um <- new$match_code %in% 9
+    um <- new$match_code %in% 9 # nolint: scalar_in_linter. NA-safe
     new$ref_code[um] <- NA; new$ref_name[um] <- NA
   }
   log_new <- data.frame(

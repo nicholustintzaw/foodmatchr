@@ -31,7 +31,7 @@ fm_check_input <- function(data, code, name_en, name_local = NULL) {
   stopifnot(is.data.frame(data))
   cols <- c(code, name_en, name_local)
   absent <- setdiff(cols, names(data))
-  if (length(absent)) stop("Column(s) not found: ", paste(absent, collapse = ", "), call. = FALSE)
+  if (length(absent)) stop("Column(s) not found: ", toString(absent), call. = FALSE)
 
   # one check's rows as a data frame, or NULL when the check finds none
   issue <- function(rows, check, detail) {
@@ -65,7 +65,7 @@ fm_check_input <- function(data, code, name_en, name_local = NULL) {
           "Non-Latin script in English name; move it to the local-name column"),
     issue(which(accented), "accented_in_english",
           "Accented letters in English name; check it is not an untranslated local name"),
-    issue(which(grepl("(*UTF8)/\\s*[^\\x{0001}-\\x{007F}]", nm_utf8, perl = TRUE)), "bilingual_name",
+    issue(grep("(*UTF8)/\\s*[^\\x{0001}-\\x{007F}]", nm_utf8, perl = TRUE), "bilingual_name",
           "Looks like 'English / local' in one field; split into two columns"))
   issues <- Filter(Negate(is.null), issues)
 
@@ -74,11 +74,11 @@ fm_check_input <- function(data, code, name_en, name_local = NULL) {
                detail = character(0), stringsAsFactors = FALSE)
 
   cat("fm_check_input():", nrow(data), "rows checked\n")
-  if (!nrow(out)) {
-    cat("  no issues found\n")
-  } else {
+  if (nrow(out)) {
     tab <- table(out$check)
     for (i in names(tab)) cat(sprintf("  %-24s %d row(s)\n", i, tab[[i]]))
+  } else {
+    cat("  no issues found\n")
   }
   invisible(out)
 }
