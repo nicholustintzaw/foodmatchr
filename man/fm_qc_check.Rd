@@ -2,7 +2,8 @@
 % Please edit documentation in R/qc.R
 \name{fm_qc_check}
 \alias{fm_qc_check}
-\title{One quality check: name, review level, action, description and the observed rows}
+\title{One quality check: name, review level, action, description and the observed
+rows}
 \usage{
 fm_qc_check(
   name,
@@ -35,10 +36,13 @@ the script stops otherwise), \code{"review"} (look at the rows) or \code{"info"}
 A list of class \code{fm_qc_check}.
 }
 \description{
-One quality check: name, review level, action, description and the observed rows
+One quality check: name, review level, action, description and the observed
+rows
 }
 \examples{
-fm_qc_check("code_name_conflicts", "Codes with more than one name; one row per record.",
+fm_qc_check("code_name_conflicts",
+            "Codes with more than one name; one row per record.",
             data.frame(code = c("01", "01"), name = c("rice", "rice white")),
-            level = "review", action = "Decide which name is right for each code.")
+            level = "review",
+            action = "Decide which name is right for each code.")
 }

@@ -2,7 +2,8 @@
 % Please edit documentation in R/qc.R
 \name{fm_registry_ids}
 \alias{fm_registry_ids}
-\title{Stable ids from a registry file (e.g. pseudo codes for "other, specify" foods)}
+\title{Stable ids from a registry file (e.g. pseudo codes for "other, specify"
+foods)}
 \usage{
 fm_registry_ids(
   items,

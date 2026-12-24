@@ -25,13 +25,16 @@
 #' @export
 #' @examples
 #' diet <- read.csv(system.file("extdata", "examples", "example_diet.csv",
-#'                              package = "foodmatchr"), colClasses = "character")
-#' fm_check_input(diet, code = "code", name_en = "name_en", name_local = "name_local")
+#'                              package = "foodmatchr"),
+#'                  colClasses = "character")
+#' fm_check_input(diet, code = "code", name_en = "name_en",
+#'                name_local = "name_local")
 fm_check_input <- function(data, code, name_en, name_local = NULL) {
   stopifnot(is.data.frame(data))
   cols <- c(code, name_en, name_local)
   absent <- setdiff(cols, names(data))
-  if (length(absent)) stop("Column(s) not found: ", toString(absent), call. = FALSE)
+  if (length(absent)) stop("Column(s) not found: ", toString(absent),
+                           call. = FALSE)
 
   # one check's rows as a data frame, or NULL when the check finds none
   issue <- function(rows, check, detail) {
@@ -43,29 +46,40 @@ fm_check_input <- function(data, code, name_en, name_local = NULL) {
   nm <- as.character(data[[name_en]])
 
   # code <-> name consistency
-  key <- unique(data.frame(c = as.character(data[[code]]), n = nm, stringsAsFactors = FALSE))
+  key <- unique(data.frame(c = as.character(data[[code]]), n = nm,
+                           stringsAsFactors = FALSE))
   multi_name <- key$c[duplicated(key$c)]
   multi_code <- key$n[duplicated(key$n)]
 
   # script checks on the English name
   nm_utf8 <- enc2utf8(ifelse(is.na(nm), "", nm))
-  latin_ext <- "\\x{00C0}-\\x{024F}\\x{1E00}-\\x{1EFF}"   # accented Latin incl. Vietnamese
-  non_latin <- grepl(paste0("(*UTF8)[^\\x{0001}-\\x{007F}", latin_ext, "]"), nm_utf8, perl = TRUE)
-  accented  <- !non_latin & grepl(paste0("(*UTF8)[", latin_ext, "]"), nm_utf8, perl = TRUE)
+  # accented Latin incl. Vietnamese
+  latin_ext <- "\\x{00C0}-\\x{024F}\\x{1E00}-\\x{1EFF}"
+  non_latin <- grepl(paste0("(*UTF8)[^\\x{0001}-\\x{007F}", latin_ext, "]"),
+                     nm_utf8, perl = TRUE)
+  accented  <- !non_latin & grepl(paste0("(*UTF8)[", latin_ext, "]"),
+                                  nm_utf8, perl = TRUE)
 
-  # the checks, in report order; checks with no rows give NULL and are skipped by rbind()
+  # the checks, in report order; checks with no rows give NULL and are
+  # skipped by rbind()
   issues <- list(
     if (!is.character(data[[code]]))
       issue(seq_len(nrow(data)), "code_not_text",
-            "Code column is not character; leading zeros may be lost. Read with colClasses = 'character'."),
-    issue(which(is.na(nm) | trimws(nm) == ""), "missing_name", "English name is empty"),
-    issue(which(data[[code]] %in% multi_name), "code_multiple_names", "Same code carries different names"),
-    issue(which(nm %in% multi_code), "name_multiple_codes", "Same name carries different codes"),
+            paste0("Code column is not character; leading zeros may be ",
+                   "lost. Read with colClasses = 'character'.")),
+    issue(which(is.na(nm) | trimws(nm) == ""), "missing_name",
+          "English name is empty"),
+    issue(which(data[[code]] %in% multi_name), "code_multiple_names",
+          "Same code carries different names"),
+    issue(which(nm %in% multi_code), "name_multiple_codes",
+          "Same name carries different codes"),
     issue(which(non_latin), "non_latin_in_english",
           "Non-Latin script in English name; move it to the local-name column"),
     issue(which(accented), "accented_in_english",
-          "Accented letters in English name; check it is not an untranslated local name"),
-    issue(grep("(*UTF8)/\\s*[^\\x{0001}-\\x{007F}]", nm_utf8, perl = TRUE), "bilingual_name",
+          paste0("Accented letters in English name; check it is not an ",
+                 "untranslated local name")),
+    issue(grep("(*UTF8)/\\s*[^\\x{0001}-\\x{007F}]", nm_utf8, perl = TRUE),
+          "bilingual_name",
           "Looks like 'English / local' in one field; split into two columns"))
   issues <- Filter(Negate(is.null), issues)
 

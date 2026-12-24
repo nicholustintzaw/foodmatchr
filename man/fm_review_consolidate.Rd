@@ -22,7 +22,8 @@ fm_review_consolidate(
 
 \item{groups, ref_codes, ref_list_sheet, whole_level}{As in \code{\link[=fm_review_qc]{fm_review_qc()}}.}
 
-\item{reference_version}{Label of the reference list version, kept in the log.}
+\item{reference_version}{Label of the reference list version, kept in the
+log.}
 
 \item{allow_multi}{Keep several selected rows per query (see above).}
 
@@ -58,7 +59,8 @@ several reference items whose values are averaged after a team decision;
 }
 \examples{
 if (requireNamespace("openxlsx", quietly = TRUE)) {
-  ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+  ex <- function(f) read.csv(system.file("extdata", "examples", f,
+                                         package = "foodmatchr"),
                              colClasses = "character")
   q <- fm_facets(ex("example_diet.csv"), source = "diet")
   r <- fm_facets(ex("example_reference.csv"), source = "reference")
@@ -67,7 +69,8 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
   fm_review_export(m, f, overwrite = TRUE)
 
   # a finished review (set in code here): every query item answered with its
-  # rank-1 candidate; one is an assumption (code 3) with its reason and final note
+  # rank-1 candidate; one is an assumption (code 3) with its reason and
+  # final note
   x <- openxlsx::read.xlsx(f, sheet = "review")
   i <- which(grepl("[|]r1$", x$review_id))
   x$select_final[i] <- 1
@@ -80,9 +83,12 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
   openxlsx::writeData(wb, "review", x)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
 
-  # checks every round's workbook again, then keeps the latest decision per item
-  fin <- fm_review_consolidate(f, log_file = file.path(tempdir(), "decision_log.csv"))
-  print(head(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name",
+  # checks every round's workbook again, then keeps the latest decision per
+  # item
+  fin <- fm_review_consolidate(f, log_file = file.path(tempdir(),
+                                                       "decision_log.csv"))
+  print(head(fin$decisions[, c("query_code", "query_name", "ref_code",
+                               "ref_name",
                                "match_code", "final_note")]))
 }
 }

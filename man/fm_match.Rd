@@ -86,11 +86,13 @@ example the Intake \code{fmdcode}), so it can be taken straight from the review
 output.
 }
 \examples{
-ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+ex <- function(f) read.csv(system.file("extdata", "examples", f,
+                                       package = "foodmatchr"),
                            colClasses = "character")
 q <- fm_facets(ex("example_diet.csv"), source = "diet")
 r <- fm_facets(ex("example_reference.csv"), source = "reference")
 m <- fm_match(q, r, identity_min = 0.3, k = 3)
-head(m$candidates[, c("query_name", "ref_code", "ref_name", "rank", "identity_score",
-                      "form_score", "total", "form_gap")])
+head(m$candidates[, c("query_name", "ref_code", "ref_name", "rank",
+                      "identity_score", "form_score", "total",
+                      "form_gap")])
 }

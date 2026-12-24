@@ -71,12 +71,13 @@
 #' @return A list: `checks` (list of [fm_qc_check()] objects), `selected`
 #'   (the `review_selected_all` rows), `status` (one row per group) and
 #'   `n_stop` (number of stop-level rows).
-#' @seealso [fm_review_consolidate()] to build the final decisions once the stop-level
-#'   checks are empty.
+#' @seealso [fm_review_consolidate()] to build the final decisions once the
+#'   stop-level checks are empty.
 #' @export
 #' @examples
 #' if (requireNamespace("openxlsx", quietly = TRUE)) {
-#'   ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
+#'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
 #'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
 #'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
@@ -107,22 +108,30 @@
 #'   # the QC workbook for the reviewer: a summary sheet and one sheet per check
 #'   fm_write_qc(qc$checks, file.path(tempdir(), "review_qc_round1.xlsx"))
 #' }
-fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet = NULL,
+fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
+                         ref_list_sheet = NULL,
                          whole_level = "whole_item", note_codes = c(3, 4),
                          optional_note_codes = 9, unmatched_codes = 9,
-                         note_cols = c("comment", "assumption_note"), final_note_cols = "final_note") {
-  if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
+                         note_cols = c("comment", "assumption_note"),
+                         final_note_cols = "final_note") {
+  if (!requireNamespace("openxlsx", quietly = TRUE))
+    stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
   extra <- setdiff(names(rev), .fm_exported_cols(file, names(rev)))
-  need <- c("review_id", "row_type", "query_name", "ref_code", "ref_name", "select_final", "match_code")
+  need <- c("review_id", "row_type", "query_name", "ref_code", "ref_name",
+            "select_final", "match_code")
   miss <- setdiff(need, names(rev))
-  if (length(miss)) stop("Not a foodmatchr review sheet; missing: ", toString(miss), call. = FALSE)
-  if (!"query_code" %in% names(rev)) rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
+  if (length(miss)) stop("Not a foodmatchr review sheet; missing: ",
+                         toString(miss), call. = FALSE)
+  if (!"query_code" %in% names(rev))
+    rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
   for (cc in setdiff(c(.fm_reviewer_cols, "round"), names(rev))) rev[[cc]] <- NA
-  for (cc in names(rev)) if (!is.numeric(rev[[cc]]) || cc %in% c("select_final", "match_code"))
+  for (cc in names(rev)) if (!is.numeric(rev[[cc]]) ||
+                             cc %in% c("select_final", "match_code"))
     rev[[cc]] <- as.character(rev[[cc]])
   blank <- function(v) is.na(v) | trimws(v) == ""
-  for (cc in names(rev)) if (is.character(rev[[cc]])) rev[[cc]][blank(rev[[cc]])] <- NA
+  for (cc in names(rev))
+    if (is.character(rev[[cc]])) rev[[cc]][blank(rev[[cc]])] <- NA
   rev$row_no <- seq_len(nrow(rev)) + 1L                       # Excel row number
   codes <- fm_match_codes()
   sf <- trimws(rev$select_final)
@@ -132,15 +141,19 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   # groups
   g <- .fm_assign_groups(rev$query_code, groups)
   rev$group <- g$group; rev$level <- g$level
-  if (is.null(ref_codes) && is.null(ref_list_sheet)) ref_list_sheet <- .fm_ref_list_sheet(file)
+  if (is.null(ref_codes) && is.null(ref_list_sheet))
+    ref_list_sheet <- .fm_ref_list_sheet(file)
   if (is.null(ref_codes) && !is.null(ref_list_sheet))
-    ref_codes <- as.character(openxlsx::read.xlsx(file, sheet = ref_list_sheet)[[1]])
+    ref_codes <- as.character(
+      openxlsx::read.xlsx(file, sheet = ref_list_sheet)[[1]])
 
   is_sel <- !is.na(sf) & sf == "1"
   is_man <- !is.na(rev$row_type) & rev$row_type == "manual_entry"
-  has_note <- Reduce(`|`, lapply(intersect(note_cols, names(rev)), function(cc) !blank(rev[[cc]])), FALSE)
-  has_final <- if (length(final_note_cols)) Reduce(`|`, lapply(intersect(final_note_cols, names(rev)),
-                                                         function(cc) !blank(rev[[cc]])), FALSE) else TRUE
+  has_note <- Reduce(`|`, lapply(intersect(note_cols, names(rev)),
+                                 function(cc) !blank(rev[[cc]])), FALSE)
+  has_final <- if (length(final_note_cols)) Reduce(`|`,
+    lapply(intersect(final_note_cols, names(rev)),
+           function(cc) !blank(rev[[cc]])), FALSE) else TRUE
   has_final <- rep_len(has_final, nrow(rev))
   asked <- !blank(rev$expert_question) | !blank(rev$expert_response)
   rev$final_ref_code <- ifelse(is_man, rev$manual_ref_code, rev$ref_code)
@@ -148,18 +161,26 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   um <- mc %in% unmatched_codes
   rev$final_ref_code[um] <- NA; rev$final_ref_name[um] <- NA
 
-  show <- c("row_no", "review_id", "query_code", "group", "level", "query_name",
-            intersect("query_dish_name", names(rev)), "row_type", "ref_code", "ref_name",
-            "select_final", "match_code", "match_label", "manual_ref_code", "manual_ref_name",
-            intersect(c("form_gap_note", "assumption_note", "comment", "reviewer", "review_date",
-                        "expert_question", "expert_response", "final_note", "final_reviewer",
+  show <- c("row_no", "review_id", "query_code", "group", "level",
+            "query_name",
+            intersect("query_dish_name", names(rev)), "row_type", "ref_code",
+            "ref_name",
+            "select_final", "match_code", "match_label", "manual_ref_code",
+            "manual_ref_name",
+            intersect(c("form_gap_note", "assumption_note", "comment",
+                        "reviewer", "review_date",
+                        "expert_question", "expert_response", "final_note",
+                        "final_reviewer",
                         "final_date", "round"), names(rev)))
-  pick <- function(k, cols = show) { d <- rev[k, cols, drop = FALSE]; rownames(d) <- NULL; d }
+  pick <- function(k, cols = show) {
+    d <- rev[k, cols, drop = FALSE]; rownames(d) <- NULL; d
+  }
 
   # query and group status
   qs <- unique(rev[, c("query_code", "group", "level", "query_name")])
   qs <- qs[!duplicated(qs$query_code), ]
-  qs$n_selected <- as.integer(tapply(is_sel, rev$query_code, sum)[qs$query_code])
+  qs$n_selected <- as.integer(
+    tapply(is_sel, rev$query_code, sum)[qs$query_code])
   qs$answered <- qs$n_selected > 0
   st <- .fm_group_status(qs, whole_level)
 
@@ -173,7 +194,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   wp <- rev$group %in% st$group[st$whole_and_parts] & is_sel
   k_mnoref <- is_sel & is_man & blank(rev$manual_ref_code) & !um
   k_munk <- if (is.null(ref_codes)) rep(FALSE, nrow(rev)) else
-    is_sel & is_man & !blank(rev$manual_ref_code) & !rev$manual_ref_code %in% ref_codes
+    is_sel & is_man & !blank(rev$manual_ref_code) &
+      !rev$manual_ref_code %in% ref_codes
   k_munsel <- !is_sel & !blank(rev$manual_ref_code)
   k_codens <- !is_sel & !is.na(mc) & mc != 0
   k_umcand <- is_sel & !is_man & um
@@ -181,9 +203,12 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   rn <- pick(k_note)
   rn$missing <- ifelse(has_note[k_note], "final note", "reason")
   rn$missing[!has_note[k_note] & !has_final[k_note]] <- "reason and final note"
-  rn <- rn[, c("row_no", "review_id", "missing", setdiff(names(rn), c("row_no", "review_id", "missing")))]
+  rn <- rn[, c("row_no", "review_id", "missing",
+               setdiff(names(rn), c("row_no", "review_id", "missing")))]
   k_expert <- asked & !has_final
-  xc <- data.frame(column = extra, n_filled = vapply(extra, function(cc) sum(!blank(as.character(rev[[cc]]))), 1),
+  xc <- data.frame(column = extra,
+                   n_filled = vapply(extra, function(cc)
+                     sum(!blank(as.character(rev[[cc]]))), 1),
                    stringsAsFactors = FALSE, row.names = NULL)
   k_onote <- is_sel & mc %in% optional_note_codes & !has_note
   nsel <- table(rev$query_code[is_sel])
@@ -193,9 +218,11 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   selected <- pick(is_sel, sel_cols)
   mu <- pick(k_multi, sel_cols)
   mu$n_selected <- as.integer(nsel[mu$query_code])
-  mu <- mu[, c("query_code", "n_selected", setdiff(names(mu), c("query_code", "n_selected")))]
+  mu <- mu[, c("query_code", "n_selected",
+               setdiff(names(mu), c("query_code", "n_selected")))]
 
-  cnt <- function(what, n) data.frame(item = what, n = as.integer(n), stringsAsFactors = FALSE)
+  cnt <- function(what, n) data.frame(item = what, n = as.integer(n),
+                                      stringsAsFactors = FALSE)
   smry <- rbind(
     cnt("review rows", nrow(rev)),
     cnt("queries", nrow(qs)),
@@ -210,49 +237,119 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
     cnt("selected candidate rows", sum(is_sel & !is_man)),
     cnt("selected manual rows", sum(is_sel & is_man)),
     do.call(rbind, lapply(codes$code[codes$code != 0], function(cd)
-      cnt(paste0("selected rows with match_code ", cd, " (", codes$label[codes$code == cd], ")"),
+      cnt(paste0("selected rows with match_code ", cd, " (",
+                 codes$label[codes$code == cd], ")"),
           sum(is_sel & mc %in% cd)))))
 
   ck <- function(...) fm_qc_check(...)
   checks <- list(
-    ck("review_summary", "Counts of review rows, queries, groups, selections and match codes.", smry,
-       type = "summary", level = "info", action = "Overview of the round; compare with the previous round."),
-    ck("review_select_invalid", "Rows whose select_final is not blank, 0 or 1. One row per review row (row_no = Excel row).",
-       pick(k_badsel), level = "stop", action = "Must be empty: set select_final to 1 (chosen), 0 or blank."),
-    ck("review_code_invalid", "Selected rows with a missing or unknown match_code, or code 0. One row per review row.",
-       pick(k_code), level = "stop", action = "Must be empty: give each selected row a match_code from the match_codes sheet."),
-    ck("review_no_decision", "Queries of unanswered groups that have no selected row (a group is answered by its whole-item row or by all its parts). One row per query.",
-       nd, level = "stop", action = "Must be empty: select a row for each query, or the manual row with match_code 9 when nothing matches."),
-    ck("review_whole_and_parts", "Groups answered both as a whole item and through some of their parts. One row per selected row.",
-       pick(wp), level = "review", action = "Decide whether the item is priced as a whole or by its parts; keep one of the two."),
-    ck("review_manual_no_ref", "Selected manual rows without manual_ref_code (match_code is not unmatched). One row per review row.",
-       pick(k_mnoref), level = "stop", action = "Must be empty: give the reference code of the manual match, or use match_code 9."),
-    ck("review_manual_ref_unknown", "Selected manual rows whose manual_ref_code is not in the reference list. One row per review row.",
-       pick(k_munk), level = "stop", action = "Must be empty: correct the code (pick it from the reference list sheet)."),
-    ck("review_manual_ref_unselected", "Rows with a manual_ref_code that are not selected. One row per review row.",
-       pick(k_munsel), level = "review", action = "Forgot select_final = 1, or the code should be removed."),
-    ck("review_code_not_selected", "Rows with a match_code (other than 0) that are not selected. One row per review row.",
-       pick(k_codens), level = "review", action = "Forgot select_final = 1, or the code should be removed."),
-    ck("review_unmatched_on_candidate", "Candidate rows selected with an unmatched code (9); the candidate is not used. One row per review row.",
-       pick(k_umcand), level = "review", action = "Check the intent: the candidate is dropped and the query counts as unmatched."),
-    ck("review_rationale_missing", paste0("Selected rows with match_code ", paste(note_codes, collapse = "/"),
-       " without a reason (", paste(note_cols, collapse = " or "), ")",
-       if (length(final_note_cols)) paste0(" or without a final note (", paste(final_note_cols, collapse = " or "), ")") else "",
-       "; column missing says which. One row per review row."),
-       rn, level = "stop", action = "Must be empty: write the assumption or the reason for the proxy, and the final note."),
-    ck("review_expert_no_final_note", "Rows where an expert was asked (expert_question or expert_response filled in) but there is no final note. One row per review row.",
-       pick(k_expert), level = "review", action = "Close the expert exchange with a final_note (and final_reviewer, final_date)."),
-    ck("review_unmatched_no_rationale", paste0("Selected rows with match_code ", paste(optional_note_codes, collapse = "/"),
-       " and no rationale (optional). One row per review row."),
-       pick(k_onote), level = "info", action = "Optional: add why no reference item fits."),
-    ck("review_multi_selected", "Queries with more than one selected row, with all their selected rows. One row per selected row.",
-       mu, level = "review", action = "Team decision: keep one item, or keep several (e.g. average price); then update the workbook."),
-    ck("review_selected_all", "Every selected row with its final reference code (manual code on manual rows; empty for unmatched) and rationale. One row per selected row.",
-       selected, level = "info", action = "The decisions of this round, as they will be consolidated."),
-    ck("review_extra_columns", "Columns of the review sheet that the package did not export (added by hand), with the number of filled cells. One row per column.",
-       xc, level = "info", action = "These columns stay in your file but are not carried into the decision log or the final list."))
+    ck("review_summary",
+       paste0("Counts of review rows, queries, groups, selections and ",
+              "match codes."), smry,
+       type = "summary", level = "info",
+       action = paste0("Overview of the round; compare with the previous ",
+                       "round.")),
+    ck("review_select_invalid",
+       paste0("Rows whose select_final is not blank, 0 or 1. One row per ",
+              "review row (row_no = Excel row)."),
+       pick(k_badsel), level = "stop",
+       action = paste0("Must be empty: set select_final to 1 (chosen), 0 or ",
+                       "blank.")),
+    ck("review_code_invalid",
+       paste0("Selected rows with a missing or unknown match_code, or code ",
+              "0. One row per review row."),
+       pick(k_code), level = "stop",
+       action = paste0("Must be empty: give each selected row a match_code ",
+                       "from the match_codes sheet.")),
+    ck("review_no_decision",
+       paste0("Queries of unanswered groups that have no selected row (a ",
+              "group is answered by its whole-item row or by all its ",
+              "parts). One row per query."),
+       nd, level = "stop",
+       action = paste0("Must be empty: select a row for each query, or the ",
+                       "manual row with match_code 9 when nothing matches.")),
+    ck("review_whole_and_parts",
+       paste0("Groups answered both as a whole item and through some of ",
+              "their parts. One row per selected row."),
+       pick(wp), level = "review",
+       action = paste0("Decide whether the item is priced as a whole or by ",
+                       "its parts; keep one of the two.")),
+    ck("review_manual_no_ref",
+       paste0("Selected manual rows without manual_ref_code (match_code is ",
+              "not unmatched). One row per review row."),
+       pick(k_mnoref), level = "stop",
+       action = paste0("Must be empty: give the reference code of the manual ",
+                       "match, or use match_code 9.")),
+    ck("review_manual_ref_unknown",
+       paste0("Selected manual rows whose manual_ref_code is not in the ",
+              "reference list. One row per review row."),
+       pick(k_munk), level = "stop",
+       action = paste0("Must be empty: correct the code (pick it from the ",
+                       "reference list sheet).")),
+    ck("review_manual_ref_unselected",
+       paste0("Rows with a manual_ref_code that are not selected. One row ",
+              "per review row."),
+       pick(k_munsel), level = "review",
+       action = "Forgot select_final = 1, or the code should be removed."),
+    ck("review_code_not_selected",
+       paste0("Rows with a match_code (other than 0) that are not selected. ",
+              "One row per review row."),
+       pick(k_codens), level = "review",
+       action = "Forgot select_final = 1, or the code should be removed."),
+    ck("review_unmatched_on_candidate",
+       paste0("Candidate rows selected with an unmatched code (9); the ",
+              "candidate is not used. One row per review row."),
+       pick(k_umcand), level = "review",
+       action = paste0("Check the intent: the candidate is dropped and the ",
+                       "query counts as unmatched.")),
+    ck("review_rationale_missing",
+       paste0("Selected rows with match_code ",
+              paste(note_codes, collapse = "/"),
+              " without a reason (", paste(note_cols, collapse = " or "), ")",
+              if (length(final_note_cols))
+                paste0(" or without a final note (",
+                       paste(final_note_cols, collapse = " or "), ")")
+              else "",
+              "; column missing says which. One row per review row."),
+       rn, level = "stop",
+       action = paste0("Must be empty: write the assumption or the reason ",
+                       "for the proxy, and the final note.")),
+    ck("review_expert_no_final_note",
+       paste0("Rows where an expert was asked (expert_question or ",
+              "expert_response filled in) but there is no final note. One ",
+              "row per review row."),
+       pick(k_expert), level = "review",
+       action = paste0("Close the expert exchange with a final_note (and ",
+                       "final_reviewer, final_date).")),
+    ck("review_unmatched_no_rationale",
+       paste0("Selected rows with match_code ",
+              paste(optional_note_codes, collapse = "/"),
+              " and no rationale (optional). One row per review row."),
+       pick(k_onote), level = "info",
+       action = "Optional: add why no reference item fits."),
+    ck("review_multi_selected",
+       paste0("Queries with more than one selected row, with all their ",
+              "selected rows. One row per selected row."),
+       mu, level = "review",
+       action = paste0("Team decision: keep one item, or keep several (e.g. ",
+                       "average price); then update the workbook.")),
+    ck("review_selected_all",
+       paste0("Every selected row with its final reference code (manual ",
+              "code on manual rows; empty for unmatched) and rationale. One ",
+              "row per selected row."),
+       selected, level = "info",
+       action = paste0("The decisions of this round, as they will be ",
+                       "consolidated.")),
+    ck("review_extra_columns",
+       paste0("Columns of the review sheet that the package did not export ",
+              "(added by hand), with the number of filled cells. One row ",
+              "per column."),
+       xc, level = "info",
+       action = paste0("These columns stay in your file but are not carried ",
+                       "into the decision log or the final list.")))
   lv <- vapply(checks, `[[`, character(1), "level")
-  n_stop <- sum(vapply(checks[lv == "stop"], function(k) nrow(k$data), numeric(1)))
+  n_stop <- sum(vapply(checks[lv == "stop"], function(k) nrow(k$data),
+                       numeric(1)))
   list(checks = checks, selected = selected, status = st, n_stop = n_stop)
 }
 
@@ -276,7 +373,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
 #'
 #' @param files Reviewed workbooks, one per round, in round order.
 #' @param groups,ref_codes,ref_list_sheet,whole_level As in [fm_review_qc()].
-#' @param reference_version Label of the reference list version, kept in the log.
+#' @param reference_version Label of the reference list version, kept in the
+#'   log.
 #' @param allow_multi Keep several selected rows per query (see above).
 #' @param check Run [fm_review_qc()] on each workbook first.
 #' @param require_complete Stop when a group is unanswered after the last round.
@@ -288,7 +386,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
 #' @export
 #' @examples
 #' if (requireNamespace("openxlsx", quietly = TRUE)) {
-#'   ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+#'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
+#'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
 #'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
 #'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
@@ -297,7 +396,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
 #'   fm_review_export(m, f, overwrite = TRUE)
 #'
 #'   # a finished review (set in code here): every query item answered with its
-#'   # rank-1 candidate; one is an assumption (code 3) with its reason and final note
+#'   # rank-1 candidate; one is an assumption (code 3) with its reason and
+#'   # final note
 #'   x <- openxlsx::read.xlsx(f, sheet = "review")
 #'   i <- which(grepl("[|]r1$", x$review_id))
 #'   x$select_final[i] <- 1
@@ -310,99 +410,132 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
 #'   openxlsx::writeData(wb, "review", x)
 #'   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
 #'
-#'   # checks every round's workbook again, then keeps the latest decision per item
-#'   fin <- fm_review_consolidate(f, log_file = file.path(tempdir(), "decision_log.csv"))
-#'   print(head(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name",
+#'   # checks every round's workbook again, then keeps the latest decision per
+#'   # item
+#'   fin <- fm_review_consolidate(f, log_file = file.path(tempdir(),
+#'                                                        "decision_log.csv"))
+#'   print(head(fin$decisions[, c("query_code", "query_name", "ref_code",
+#'                                "ref_name",
 #'                                "match_code", "final_note")]))
 #' }
-fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_list_sheet = NULL,
-                                  whole_level = "whole_item", reference_version = NA_character_,
-                                  allow_multi = TRUE, check = TRUE, require_complete = TRUE,
+fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL,
+                                  ref_list_sheet = NULL,
+                                  whole_level = "whole_item",
+                                  reference_version = NA_character_,
+                                  allow_multi = TRUE, check = TRUE,
+                                  require_complete = TRUE,
                                   log_file = NULL) {
-  if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
+  if (!requireNamespace("openxlsx", quietly = TRUE))
+    stop("Package 'openxlsx' is needed.", call. = FALSE)
   miss <- files[!file.exists(files)]
   if (length(miss)) stop("Workbook not found: ", toString(miss), call. = FALSE)
   if (check) for (f in files) {
-    q <- fm_review_qc(f, groups = groups, ref_codes = ref_codes, ref_list_sheet = ref_list_sheet,
+    q <- fm_review_qc(f, groups = groups, ref_codes = ref_codes,
+                      ref_list_sheet = ref_list_sheet,
                       whole_level = whole_level)
-    stop_rows <- vapply(q$checks, function(k) if (k$level == "stop" && k$name != "review_no_decision")
-      nrow(k$data) else 0, numeric(1))
+    stop_rows <- vapply(q$checks, function(k)
+      if (k$level == "stop" && k$name != "review_no_decision")
+        nrow(k$data) else 0, numeric(1))
     if (sum(stop_rows) > 0) {
       nm <- vapply(q$checks, `[[`, character(1), "name")[stop_rows > 0]
-      stop(basename(f), ": ", sum(stop_rows), " stop-level rows (", toString(nm),
+      stop(basename(f), ": ", sum(stop_rows), " stop-level rows (",
+           toString(nm),
            "). Run fm_review_qc(), fix the workbook and rerun.", call. = FALSE)
     }
   }
   log <- NULL; rep <- list(); all_q <- NULL
   for (f in files) {
-    imp <- suppressMessages(fm_review_import(f, decision_log = log, reference_version = reference_version,
+    imp <- suppressMessages(fm_review_import(f, decision_log = log,
+                                             reference_version =
+                                               reference_version,
                                              allow_multi = allow_multi))
     if (any(imp$report$status == "error"))
-      stop(basename(f), ": import errors (", paste(unique(imp$report$reason[imp$report$status == "error"]), collapse = "; "),
+      stop(basename(f), ": import errors (",
+           paste(unique(imp$report$reason[imp$report$status == "error"]),
+                 collapse = "; "),
            ")", call. = FALSE)
     log <- imp$log
     rep[[f]] <- cbind(imp$report, source_file = basename(f))
     rv <- openxlsx::read.xlsx(f, sheet = "review", detectDates = FALSE)
-    qc <- if ("query_code" %in% names(rv)) as.character(rv$query_code) else sub("[|][^|]*$", "", as.character(rv$review_id))
-    all_q <- rbind(all_q, data.frame(query_code = qc, query_name = as.character(rv$query_name), stringsAsFactors = FALSE))
+    qc <- if ("query_code" %in% names(rv)) as.character(rv$query_code) else
+      sub("[|][^|]*$", "", as.character(rv$review_id))
+    all_q <- rbind(all_q, data.frame(query_code = qc,
+                                     query_name = as.character(rv$query_name),
+                                     stringsAsFactors = FALSE))
   }
   report <- do.call(rbind, rep); rownames(report) <- NULL
   dec <- if (is.null(log)) NULL else fm_current_decisions(log)
-  if (is.null(dec) || !nrow(dec)) stop("No decisions to consolidate.", call. = FALSE)
+  if (is.null(dec) || !nrow(dec))
+    stop("No decisions to consolidate.", call. = FALSE)
 
   qs <- all_q[!duplicated(all_q$query_code), ]
   g <- .fm_assign_groups(qs$query_code, groups)
   qs$group <- g$group; qs$level <- g$level
-  qs$n_selected <- as.integer(table(factor(dec$query_code, levels = qs$query_code))[qs$query_code])
+  qs$n_selected <- as.integer(
+    table(factor(dec$query_code, levels = qs$query_code))[qs$query_code])
   qs$answered <- qs$n_selected > 0
   st <- .fm_group_status(qs, whole_level)
   open <- st$group[!st$answered]
   if (require_complete && length(open))
     stop(length(open), " group(s) still unanswered after the last round, e.g. ",
-         toString(utils::head(open, 5)), ". Run another review round.", call. = FALSE)
+         toString(utils::head(open, 5)), ". Run another review round.",
+         call. = FALSE)
 
   gd <- .fm_assign_groups(dec$query_code, groups)
   dec$group <- gd$group; dec$level <- gd$level
   dec$n_ref_items <- as.integer(table(dec$query_code)[dec$query_code])
   dec$status <- NULL
-  first <- c("query_code", "group", "level", "query_name", "ref_code", "ref_name", "match_code",
+  first <- c("query_code", "group", "level", "query_name", "ref_code",
+             "ref_name", "match_code",
              "match_label", "n_ref_items")
-  dec <- dec[order(dec$query_code, dec$ref_code, method = "radix"), c(first, setdiff(names(dec), first))]
+  dec <- dec[order(dec$query_code, dec$ref_code, method = "radix"),
+             c(first, setdiff(names(dec), first))]
   rownames(dec) <- NULL
   if (!is.null(log_file)) fm_write_csv(log, log_file)
-  message("fm_review_consolidate(): ", length(unique(dec$query_code)), " queries decided (", nrow(dec),
-          " rows; ", sum(dec$n_ref_items > 1), " rows of queries with several reference items); ",
+  message("fm_review_consolidate(): ", length(unique(dec$query_code)),
+          " queries decided (", nrow(dec),
+          " rows; ", sum(dec$n_ref_items > 1),
+          " rows of queries with several reference items); ",
           sum(st$answered), " of ", nrow(st), " groups answered")
   list(decisions = dec, log = log, status = st, report = report)
 }
 
 # ---- internal ----------------------------------------------------------------
 .fm_assign_groups <- function(query_code, groups) {
-  if (is.null(groups)) return(data.frame(group = query_code, level = NA_character_, stringsAsFactors = FALSE))
+  if (is.null(groups)) return(data.frame(group = query_code,
+                                         level = NA_character_,
+                                         stringsAsFactors = FALSE))
   if (!all(c("code", "group", "level") %in% names(groups)))
     stop("`groups` needs columns code, group and level.", call. = FALSE)
   i <- match(query_code, as.character(groups$code))
-  data.frame(group = ifelse(is.na(i), query_code, as.character(groups$group[i])),
+  data.frame(group = ifelse(is.na(i), query_code,
+                            as.character(groups$group[i])),
              level = as.character(groups$level[i]), stringsAsFactors = FALSE)
 }
 
 # qs: one row per query with group, level, answered
 .fm_group_status <- function(qs, whole_level) {
-  st <- do.call(rbind, lapply(split(qs, factor(qs$group, levels = unique(qs$group))), function(g) {
+  st <- do.call(rbind, lapply(split(qs, factor(qs$group,
+                                               levels = unique(qs$group))),
+                              function(g) {
     w <- !is.na(g$level) & g$level == whole_level
     p <- g[!w, ]
     whole_ok <- any(w) && any(g$answered[w])
     parts_ok <- nrow(p) > 0 && all(p$answered)
-    data.frame(group = g$group[1], n_queries = nrow(g), has_whole = any(w), whole_answered = whole_ok,
+    data.frame(group = g$group[1], n_queries = nrow(g), has_whole = any(w),
+               whole_answered = whole_ok,
                n_parts = nrow(p), n_parts_answered = sum(p$answered),
                answered = if (any(w)) whole_ok || parts_ok else all(g$answered),
-               whole_and_parts = whole_ok && any(p$answered), stringsAsFactors = FALSE)
+               whole_and_parts = whole_ok && any(p$answered),
+               stringsAsFactors = FALSE)
   }))
   rownames(st) <- NULL
   # later assignments take precedence over earlier ones
-  st$status <- ifelse(st$whole_answered | st$n_parts_answered > 0, "partly answered", "no decision")
+  st$status <- ifelse(st$whole_answered | st$n_parts_answered > 0,
+                      "partly answered", "no decision")
   st$status[st$answered] <- "answered"
-  st$status[st$answered & st$whole_and_parts] <- "answered (whole item and parts)"
+  st$status[st$answered & st$whole_and_parts] <-
+    "answered (whole item and parts)"
   st
 }
 
@@ -424,10 +557,15 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_li
   if ("settings" %in% sh) {
     st <- openxlsx::read.xlsx(file, sheet = "settings")
     v <- st$value[st$setting == "review_columns"]
-    if (length(v) == 1 && !is.na(v) && v != "") return(strsplit(v, ",", fixed = TRUE)[[1]])
+    if (length(v) == 1 && !is.na(v) && v != "")
+      return(strsplit(v, ",", fixed = TRUE)[[1]])
   }
-  known <- c("review_id", "round", "row_type", "query_code", "query_name", "ref_code", "ref_name",
-             "has_candidate", "no_identity_candidate", "rank", "total", "identity_score", "form_score",
-             "other_score", "form_gap", "form_conflict", "channel", .fm_reviewer_cols)
-  cols[cols %in% known | grepl("^(query|ref)_|^state_|^(q|r)_|_candidate$", cols)]
+  known <- c("review_id", "round", "row_type", "query_code", "query_name",
+             "ref_code", "ref_name",
+             "has_candidate", "no_identity_candidate", "rank", "total",
+             "identity_score", "form_score",
+             "other_score", "form_gap", "form_conflict", "channel",
+             .fm_reviewer_cols)
+  cols[cols %in% known | grepl("^(query|ref)_|^state_|^(q|r)_|_candidate$",
+                               cols)]
 }
