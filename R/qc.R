@@ -141,7 +141,7 @@ fm_registry_ids <- function(items, key, file, prefix, width = 3, keep = NULL,
   reg <- if (file.exists(file)) {
     utils::read.csv(file, colClasses = "character", fileEncoding = "UTF-8", na.strings = character(0))
   } else as.data.frame(stats::setNames(replicate(length(cols), character(0), simplify = FALSE), cols))
-  if (!identical(names(reg), cols)) stop("Registry columns must be: ", paste(cols, collapse = ", "), call. = FALSE)
+  if (!identical(names(reg), cols)) stop("Registry columns must be: ", toString(cols), call. = FALSE)
   pat <- paste0("^", prefix, "[0-9]+$")
   if (anyDuplicated(reg$key) || anyDuplicated(reg$id) || !all(grepl(pat, reg$id)))
     stop("Registry has duplicate keys or ids, or ids without the prefix: ", file, call. = FALSE)

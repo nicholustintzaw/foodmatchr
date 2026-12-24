@@ -116,7 +116,7 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   extra <- setdiff(names(rev), .fm_exported_cols(file, names(rev)))
   need <- c("review_id", "row_type", "query_name", "ref_code", "ref_name", "select_final", "match_code")
   miss <- setdiff(need, names(rev))
-  if (length(miss)) stop("Not a foodmatchr review sheet; missing: ", paste(miss, collapse = ", "), call. = FALSE)
+  if (length(miss)) stop("Not a foodmatchr review sheet; missing: ", toString(miss), call. = FALSE)
   if (!"query_code" %in% names(rev)) rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
   for (cc in setdiff(c(.fm_reviewer_cols, "round"), names(rev))) rev[[cc]] <- NA
   for (cc in names(rev)) if (!is.numeric(rev[[cc]]) || cc %in% c("select_final", "match_code"))
@@ -165,7 +165,7 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
 
   # checks
   k_badsel <- !is.na(sf) & !sf %in% c("0", "1")
-  k_code <- is_sel & (is.na(mc) | !mc %in% codes$code | mc %in% 0)
+  k_code <- is_sel & (is.na(mc) | !mc %in% codes$code | mc == 0)
   open_g <- st$group[!st$answered]
   nd <- qs[qs$group %in% open_g & !qs$answered, ]
   nd$group_status <- st$status[match(nd$group, st$group)]
@@ -179,8 +179,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL, ref_list_sheet =
   k_umcand <- is_sel & !is_man & um
   k_note <- is_sel & mc %in% note_codes & (!has_note | !has_final)
   rn <- pick(k_note)
-  rn$missing <- ifelse(!has_note[k_note] & !has_final[k_note], "reason and final note",
-                       ifelse(!has_note[k_note], "reason", "final note"))
+  rn$missing <- ifelse(has_note[k_note], "final note", "reason")
+  rn$missing[!has_note[k_note] & !has_final[k_note]] <- "reason and final note"
   rn <- rn[, c("row_no", "review_id", "missing", setdiff(names(rn), c("row_no", "review_id", "missing")))]
   k_expert <- asked & !has_final
   xc <- data.frame(column = extra, n_filled = vapply(extra, function(cc) sum(!blank(as.character(rev[[cc]]))), 1),
@@ -321,7 +321,7 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_li
                                   log_file = NULL) {
   if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
   miss <- files[!file.exists(files)]
-  if (length(miss)) stop("Workbook not found: ", paste(miss, collapse = ", "), call. = FALSE)
+  if (length(miss)) stop("Workbook not found: ", toString(miss), call. = FALSE)
   if (check) for (f in files) {
     q <- fm_review_qc(f, groups = groups, ref_codes = ref_codes, ref_list_sheet = ref_list_sheet,
                       whole_level = whole_level)
@@ -329,7 +329,7 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_li
       nrow(k$data) else 0, numeric(1))
     if (sum(stop_rows) > 0) {
       nm <- vapply(q$checks, `[[`, character(1), "name")[stop_rows > 0]
-      stop(basename(f), ": ", sum(stop_rows), " stop-level rows (", paste(nm, collapse = ", "),
+      stop(basename(f), ": ", sum(stop_rows), " stop-level rows (", toString(nm),
            "). Run fm_review_qc(), fix the workbook and rerun.", call. = FALSE)
     }
   }
@@ -359,7 +359,7 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_li
   open <- st$group[!st$answered]
   if (require_complete && length(open))
     stop(length(open), " group(s) still unanswered after the last round, e.g. ",
-         paste(utils::head(open, 5), collapse = ", "), ". Run another review round.", call. = FALSE)
+         toString(utils::head(open, 5)), ". Run another review round.", call. = FALSE)
 
   gd <- .fm_assign_groups(dec$query_code, groups)
   dec$group <- gd$group; dec$level <- gd$level
@@ -399,8 +399,10 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_li
                whole_and_parts = whole_ok && any(p$answered), stringsAsFactors = FALSE)
   }))
   rownames(st) <- NULL
-  st$status <- ifelse(st$answered, ifelse(st$whole_and_parts, "answered (whole item and parts)", "answered"),
-                      ifelse(st$whole_answered | st$n_parts_answered > 0, "partly answered", "no decision"))
+  # later assignments take precedence over earlier ones
+  st$status <- ifelse(st$whole_answered | st$n_parts_answered > 0, "partly answered", "no decision")
+  st$status[st$answered] <- "answered"
+  st$status[st$answered & st$whole_and_parts] <- "answered (whole item and parts)"
   st
 }
 
@@ -429,4 +431,3 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL, ref_li
              "other_score", "form_gap", "form_conflict", "channel", .fm_reviewer_cols)
   cols[cols %in% known | grepl("^(query|ref)_|^state_|^(q|r)_|_candidate$", cols)]
 }
-
