@@ -38,9 +38,11 @@
 #' lex <- fm_lexicon()
 #' head(lex$facet_terms)
 fm_lexicon <- function(dir = NULL) {
-  if (is.null(dir)) dir <- system.file("extdata", "lexicon", package = "foodmatchr")
+  if (is.null(dir)) dir <- system.file("extdata", "lexicon",
+                                       package = "foodmatchr")
   files <- c(facet_terms = "facet_terms.csv", synonyms = "synonyms.csv",
-             stopwords = "stopwords.csv", qualifier_words = "qualifier_words.csv")
+             stopwords = "stopwords.csv",
+             qualifier_words = "qualifier_words.csv")
   paths <- file.path(dir, files)
   missing <- !file.exists(paths)
   if (any(missing)) {
@@ -52,22 +54,27 @@ fm_lexicon <- function(dir = NULL) {
   names(out) <- names(files)
   # optional tables (older lexicon folders may not have them)
   opt <- list(
-    descriptor_map = list(file = "descriptor_map.csv",
-                          empty = data.frame(descriptor = character(0), facet = character(0),
-                                             value = character(0), stringsAsFactors = FALSE)),
-    implied_facets = list(file = "implied_facets.csv",
-                          empty = data.frame(word = character(0), facet = character(0),
-                                             value = character(0), role = character(0),
-                                             stringsAsFactors = FALSE)))
+    descriptor_map = list(
+      file = "descriptor_map.csv",
+      empty = data.frame(descriptor = character(0), facet = character(0),
+                         value = character(0), stringsAsFactors = FALSE)),
+    implied_facets = list(
+      file = "implied_facets.csv",
+      empty = data.frame(word = character(0), facet = character(0),
+                         value = character(0), role = character(0),
+                         stringsAsFactors = FALSE)))
   for (nm in names(opt)) {
     pth <- file.path(dir, opt[[nm]]$file)
     out[[nm]] <- if (file.exists(pth)) {
-      utils::read.csv(pth, stringsAsFactors = FALSE, encoding = "UTF-8", na.strings = "")
+      utils::read.csv(pth, stringsAsFactors = FALSE, encoding = "UTF-8",
+                      na.strings = "")
     } else opt[[nm]]$empty
   }
-  out$descriptor_map$key <- tolower(gsub("\\s+", " ", trimws(out$descriptor_map$descriptor)))
+  out$descriptor_map$key <- tolower(gsub("\\s+", " ",
+                                         trimws(out$descriptor_map$descriptor)))
   out$facet_terms$term <- tolower(trimws(out$facet_terms$term))
-  out$facet_terms$keep_in_identity <- as.logical(out$facet_terms$keep_in_identity)
+  out$facet_terms$keep_in_identity <-
+    as.logical(out$facet_terms$keep_in_identity)
   # longest terms first so "boiled drained" wins over "boiled"
   out$facet_terms <- out$facet_terms[order(-nchar(out$facet_terms$term)), ]
   out$synonyms$context[is.na(out$synonyms$context)] <- ""

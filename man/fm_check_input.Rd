@@ -40,6 +40,8 @@ left untranslated.
 }
 \examples{
 diet <- read.csv(system.file("extdata", "examples", "example_diet.csv",
-                             package = "foodmatchr"), colClasses = "character")
-fm_check_input(diet, code = "code", name_en = "name_en", name_local = "name_local")
+                             package = "foodmatchr"),
+                 colClasses = "character")
+fm_check_input(diet, code = "code", name_en = "name_en",
+               name_local = "name_local")
 }

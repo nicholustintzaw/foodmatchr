@@ -39,21 +39,24 @@ query (diet) list and the reference (Intake / EI) list are treated
 identically, so their facets can be compared one by one.
 }
 \details{
-Facet columns (\code{NA} = not stated in the name):\tabular{lll}{
-   column \tab content \tab example \cr
-   \code{identity} \tab main-food tokens (commodity, species, variety) \tab \code{"beef meat"} \cr
-   \code{identity_qualifier} \tab identity tokens that appeared only in brackets \tab \code{"fish"} from "Salmon (fish)" \cr
-   \code{part} \tab part of plant or animal \tab \code{"leaf"}, \code{"yolk"} \cr
-   \code{cooking} \tab cooking method \tab \code{"boiled"} \cr
-   \code{preservation} \tab preservation state \tab \code{"dried"}, \code{"smoked"} \cr
-   \code{physical} \tab physical form \tab \code{"flour"} \cr
-   \code{processing} \tab industrial processing: processed / unprocessed meat, refined / dehulled grain \tab \code{"processed"} \cr
-   \code{maturity} \tab ripeness \tab \code{"ripe"} \cr
-   \code{fat} \tab fat level \tab \code{"low"} \cr
-   \code{additive} \tab salt, sugar, fortification \tab \code{"salt"} \cr
-   \code{implied} \tab facets filled by a rule, not stated in the name (see below) \tab \code{"processing=unprocessed"} \cr
+Facet columns (\code{NA} = not stated in the name):
+\itemize{
+\item \code{identity}: main-food tokens (commodity, species, variety);
+example \code{"beef meat"}.
+\item \code{identity_qualifier}: identity tokens that appeared only in brackets;
+example \code{"fish"} from "Salmon (fish)".
+\item \code{part}: part of plant or animal; example \code{"leaf"}, \code{"yolk"}.
+\item \code{cooking}: cooking method; example \code{"boiled"}.
+\item \code{preservation}: preservation state; example \code{"dried"}, \code{"smoked"}.
+\item \code{physical}: physical form; example \code{"flour"}.
+\item \code{processing}: industrial processing: processed / unprocessed meat,
+refined / dehulled grain; example \code{"processed"}.
+\item \code{maturity}: ripeness; example \code{"ripe"}.
+\item \code{fat}: fat level; example \code{"low"}.
+\item \code{additive}: salt, sugar, fortification; example \code{"salt"}.
+\item \code{implied}: facets filled by a rule, not stated in the name (see below);
+example \code{"processing=unprocessed"}.
 }
-
 
 Several values in one facet are joined with \code{"|"} (for example
 \code{"roasted|boiled"}).

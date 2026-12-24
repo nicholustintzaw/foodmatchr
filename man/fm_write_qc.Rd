@@ -22,18 +22,22 @@ The first sheet, \code{summary}, has one row per check: \code{check}, \code{leve
 \code{action}, \code{description}, \code{type} and \code{sheet}.
 Each check then has its own sheet with all its observed rows (header only
 when there are none). With \code{csv_dir}, each check is also written as
-\verb{<check>.csv} (with \code{\link[=fm_write_csv]{fm_write_csv()}}) and the summary as \verb{<workbook name>_summary.csv};
+\verb{<check>.csv} (with \code{\link[=fm_write_csv]{fm_write_csv()}}) and the summary as
+\verb{<workbook name>_summary.csv};
 these are the files compared with the Stata output.
 }
 \details{
-Stata twin: \code{fm_qc_init}, then \verb{fm_qc_add name, description() type() level() action() csvdir()} after each check (with the observed rows in memory), then
+Stata twin: \code{fm_qc_init}, then \verb{fm_qc_add name, description() type() level() action() csvdir()} after each check (with the observed rows in
+memory), then
 \verb{fm_export_qc using file.xlsx [, csvdir()]}.
 }
 \examples{
 f <- tempfile(fileext = ".xlsx")
 chk <- list(
-  fm_qc_check("code_name_conflicts", "Codes with more than one name; one row per record.",
-              data.frame(code = c("01", "01"), name = c("rice", "rice white"))),
+  fm_qc_check("code_name_conflicts",
+              "Codes with more than one name; one row per record.",
+              data.frame(code = c("01", "01"),
+                         name = c("rice", "rice white"))),
   fm_qc_check("missing_names", "Records with an empty name.",
               data.frame(code = character(0), name = character(0))))
 if (requireNamespace("openxlsx", quietly = TRUE)) fm_write_qc(chk, f)

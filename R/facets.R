@@ -28,19 +28,21 @@ fm_clean <- function(x) {
 #'
 #' Facet columns (`NA` = not stated in the name):
 #'
-#' | column | content | example |
-#' |---|---|---|
-#' | `identity` | main-food tokens (commodity, species, variety) | `"beef meat"` |
-#' | `identity_qualifier` | identity tokens that appeared only in brackets | `"fish"` from "Salmon (fish)" |
-#' | `part` | part of plant or animal | `"leaf"`, `"yolk"` |
-#' | `cooking` | cooking method | `"boiled"` |
-#' | `preservation` | preservation state | `"dried"`, `"smoked"` |
-#' | `physical` | physical form | `"flour"` |
-#' | `processing` | industrial processing: processed / unprocessed meat, refined / dehulled grain | `"processed"` |
-#' | `maturity` | ripeness | `"ripe"` |
-#' | `fat` | fat level | `"low"` |
-#' | `additive` | salt, sugar, fortification | `"salt"` |
-#' | `implied` | facets filled by a rule, not stated in the name (see below) | `"processing=unprocessed"` |
+#' - `identity`: main-food tokens (commodity, species, variety);
+#'   example `"beef meat"`.
+#' - `identity_qualifier`: identity tokens that appeared only in brackets;
+#'   example `"fish"` from "Salmon (fish)".
+#' - `part`: part of plant or animal; example `"leaf"`, `"yolk"`.
+#' - `cooking`: cooking method; example `"boiled"`.
+#' - `preservation`: preservation state; example `"dried"`, `"smoked"`.
+#' - `physical`: physical form; example `"flour"`.
+#' - `processing`: industrial processing: processed / unprocessed meat,
+#'   refined / dehulled grain; example `"processed"`.
+#' - `maturity`: ripeness; example `"ripe"`.
+#' - `fat`: fat level; example `"low"`.
+#' - `additive`: salt, sugar, fortification; example `"salt"`.
+#' - `implied`: facets filled by a rule, not stated in the name (see below);
+#'   example `"processing=unprocessed"`.
 #'
 #' Several values in one facet are joined with `"|"` (for example
 #' `"roasted|boiled"`).
@@ -91,21 +93,26 @@ fm_facets <- function(data, code = "code", name = "name_en", descriptors = NULL,
   desc <- .fm_descriptors(data, descriptors, lexicon)
   # unmapped descriptors are parsed as a bracketed qualifier: "Biscuit (Sweet)"
   to_parse <- ifelse(desc$qual == "", raw, paste0(raw, " (", desc$qual, ")"))
-  parsed <- Map(.fm_parse_one, to_parse, desc$facets, MoreArgs = list(lexicon = lexicon))
-  pick <- function(p, f) if (length(p$facets[[f]])) paste(p$facets[[f]], collapse = "|") else NA_character_
+  parsed <- Map(.fm_parse_one, to_parse, desc$facets,
+                MoreArgs = list(lexicon = lexicon))
+  pick <- function(p, f) if (length(p$facets[[f]]))
+    paste(p$facets[[f]], collapse = "|") else NA_character_
   out <- data.frame(
     source = source,
     code = as.character(data[[code]]),
     name = raw,
     descriptor = ifelse(desc$text == "", NA_character_, desc$text),
     name_clean = fm_clean(raw),
-    identity = vapply(parsed, function(p) paste(p$identity, collapse = " "), ""),
+    identity = vapply(parsed, function(p) paste(p$identity, collapse = " "),
+                      ""),
     identity_qualifier = vapply(parsed, function(p)
-      if (length(p$qualifier)) paste(p$qualifier, collapse = " ") else NA_character_, ""),
+      if (length(p$qualifier)) paste(p$qualifier, collapse = " ") else
+        NA_character_, ""),
     stringsAsFactors = FALSE)
   for (f in .fm_facet_cols) out[[f]] <- vapply(parsed, pick, "", f = f)
   out$implied <- vapply(parsed, function(p)
-    if (length(p$implied)) paste(p$implied, collapse = "; ") else NA_character_, "")
+    if (length(p$implied)) paste(p$implied, collapse = "; ") else
+      NA_character_, "")
   out$identity[out$identity == ""] <- NA_character_
   rownames(out) <- NULL
   class(out) <- c("fm_facets", "data.frame")
@@ -118,7 +125,8 @@ fm_facets <- function(data, code = "code", name = "name_en", descriptors = NULL,
                     "maturity", "fat", "additive")
 
 # preservation states that make a meat item "processed" (GDQS definition:
-# preserved by smoking, curing, salting, drying, canning or adding preservatives)
+# preserved by smoking, curing, salting, drying, canning or adding
+# preservatives)
 .fm_processed_preservation <- c("cured", "smoked", "salted", "canned", "dried",
                                 "fermented", "pickled")
 
@@ -127,7 +135,8 @@ fm_facets <- function(data, code = "code", name = "name_en", descriptors = NULL,
 # processing = processed; "Ground or powdered" -> physical = powder), become
 # qualifier text, or are ignored. Values not in the map are kept as qualifier
 # text, except empty / "NULL" / "0" and negations ("Not ...", "Another ...").
-# Returns list(text = display text, qual = text to parse, facets = list per row).
+# Returns list(text = display text, qual = text to parse, facets = list per
+# row).
 .fm_descriptors <- function(data, descriptors, lexicon) {
   n <- nrow(data)
   if (!length(descriptors)) return(list(text = rep("", n), qual = rep("", n),
@@ -181,8 +190,9 @@ fm_facets <- function(data, code = "code", name = "name_en", descriptors = NULL,
     rows <- imp[imp$facet == f, ]
     trig <- rows[rows$role == "trigger" & rows$word %in% tok, ]
     if (!nrow(trig) || any(rows$word[rows$role == "except"] %in% all_w)) next
-    if (length(facets[[f]])) next                     # a stated value always wins
-    if (f == "processing" && any(facets$preservation %in% .fm_processed_preservation)) {
+    if (length(facets[[f]])) next                   # a stated value always wins
+    if (f == "processing" &&
+        any(facets$preservation %in% .fm_processed_preservation)) {
       facets[[f]] <- "processed"
       lab <- c(lab, "processing<-preservation")
       next
@@ -219,7 +229,8 @@ print.fm_facets <- function(x, ...) {
   cat("<fm_facets>", nrow(x), "items")
   if (!all(is.na(x$source))) cat(" | source:", toString(unique(x$source)))
   cat("\n")
-  print.data.frame(utils::head(x[, setdiff(names(x), c("source", "name_clean"))], 10),
+  print.data.frame(utils::head(x[, setdiff(names(x),
+                                           c("source", "name_clean"))], 10),
                    right = FALSE, row.names = FALSE)
   if (nrow(x) > 10) cat("...", nrow(x) - 10, "more rows\n")
   invisible(x)
@@ -241,12 +252,15 @@ print.fm_facets <- function(x, ...) {
   }
   # facets set directly by descriptor columns (Intake tag1 / tag2)
   for (f in names(extra)) facets[[f]] <- unique(c(facets[[f]], extra[[f]]))
-  # implied facet: a raw food is a fresh food unless a preservation state is given
-  if ("raw" %in% facets$cooking && is.null(facets$preservation)) facets$preservation <- "fresh"
+  # implied facet: a raw food is a fresh food unless a preservation state is
+  # given
+  if ("raw" %in% facets$cooking && is.null(facets$preservation))
+    facets$preservation <- "fresh"
   tok <- .fm_tokens(s, lexicon)
   dairy <- c("milk", "cheese", "butter", "yogurt", "cream", "ghee", "curd")
   # dairy: "whole" means full fat, not a physical form
-  if (any(tok %in% dairy) && "whole" %in% facets$physical && is.null(facets$fat)) {
+  if (any(tok %in% dairy) && "whole" %in% facets$physical &&
+      is.null(facets$fat)) {
     facets$fat <- "high"
     facets$physical <- setdiff(facets$physical, "whole")
     if (!length(facets$physical)) facets$physical <- NULL
@@ -264,7 +278,8 @@ print.fm_facets <- function(x, ...) {
   facets <- imp$facets
   # tokens that occur only inside brackets are qualifiers ("Salmon (fish)")
   outside <- .fm_tokens(fm_clean(gsub("\\([^)]*\\)", " ", raw)), lexicon)
-  qual <- if (length(paren)) .fm_tokens(fm_clean(paste(paren, collapse = " ")), lexicon) else character(0)
+  qual <- if (length(paren)) .fm_tokens(fm_clean(paste(paren, collapse = " ")),
+                                        lexicon) else character(0)
   qual <- setdiff(intersect(qual, tok), outside)
   list(identity = tok, qualifier = qual, facets = facets, implied = imp$implied)
 }

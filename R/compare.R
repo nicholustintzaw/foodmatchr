@@ -5,13 +5,14 @@
 #' most reference (Intake / EI) names are commodity-level and state no
 #' cooking method at all.
 #'
-#' | state | meaning | example (query -> reference) |
-#' |---|---|---|
-#' | `match` | same value | boiled -> boiled |
-#' | `conflict` | different values | raw -> fried |
-#' | `ref_not_stated` | query states it, reference is generic | boiled -> (none): a form gap |
-#' | `query_not_stated` | reference is more specific than query | (none) -> fried |
-#' | `both_not_stated` | neither states it | |
+#' States, with an example (query -> reference):
+#' - `match`: same value (boiled -> boiled).
+#' - `conflict`: different values (raw -> fried).
+#' - `ref_not_stated`: query states it, reference is generic
+#'   (boiled -> (none)): a form gap.
+#' - `query_not_stated`: reference is more specific than query
+#'   ((none) -> fried).
+#' - `both_not_stated`: neither states it.
 #'
 #' @param query,reference Character vectors of facet values (as produced by
 #'   [fm_facets()]; `"|"` separates multiple values, `NA` = not stated).
@@ -25,7 +26,8 @@ fm_compare_facets <- function(query, reference) {
   q_na <- is.na(query) | query == ""
   r_na <- is.na(reference) | reference == ""
   q_val <- strsplit(as.character(ifelse(q_na, "", query)), "|", fixed = TRUE)
-  r_val <- strsplit(as.character(ifelse(r_na, "", reference)), "|", fixed = TRUE)
+  r_val <- strsplit(as.character(ifelse(r_na, "", reference)), "|",
+                    fixed = TRUE)
   overlap <- vapply(seq_along(q_val), function(i) {
     length(intersect(q_val[[i]], r_val[[i]])) > 0
   }, logical(1))

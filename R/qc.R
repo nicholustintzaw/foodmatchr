@@ -2,7 +2,8 @@
 # with the observed rows. Stata twin: fm_qc_init / fm_qc_add / fm_export_qc
 # in Dofiles/Function_dofiles/foodmatchr_stata/fm_export_qc.do.
 
-#' One quality check: name, review level, action, description and the observed rows
+#' One quality check: name, review level, action, description and the observed
+#' rows
 #'
 #' @param name Check name: letters, digits and `_`, at most 31 characters
 #'   (it is also the sheet name and the CSV file name).
@@ -18,20 +19,26 @@
 #' @return A list of class `fm_qc_check`.
 #' @export
 #' @examples
-#' fm_qc_check("code_name_conflicts", "Codes with more than one name; one row per record.",
+#' fm_qc_check("code_name_conflicts",
+#'             "Codes with more than one name; one row per record.",
 #'             data.frame(code = c("01", "01"), name = c("rice", "rice white")),
-#'             level = "review", action = "Decide which name is right for each code.")
+#'             level = "review",
+#'             action = "Decide which name is right for each code.")
 fm_qc_check <- function(name, description, data, type = c("detail", "summary"),
                         level = c("review", "stop", "info"), action = "") {
   type <- match.arg(type)
   level <- match.arg(level)
-  if (!is.character(action) || length(action) != 1 || is.na(action)) stop("`action` must be one text value.", call. = FALSE)
-  if (!is.character(name) || length(name) != 1 || !grepl("^[A-Za-z0-9_]{1,31}$", name))
-    stop("`name` must be letters, digits or _, at most 31 characters: ", name, call. = FALSE)
+  if (!is.character(action) || length(action) != 1 || is.na(action))
+    stop("`action` must be one text value.", call. = FALSE)
+  if (!is.character(name) || length(name) != 1 ||
+      !grepl("^[A-Za-z0-9_]{1,31}$", name))
+    stop("`name` must be letters, digits or _, at most 31 characters: ", name,
+         call. = FALSE)
   if (!is.data.frame(data)) stop("`data` must be a data frame.", call. = FALSE)
   rownames(data) <- NULL
   structure(list(name = name, description = as.character(description),
-                 type = type, level = level, action = action, data = data), class = "fm_qc_check")
+                 type = type, level = level, action = action, data = data),
+            class = "fm_qc_check")
 }
 
 #' Write a QC workbook (summary sheet + one sheet per check) and CSV files
@@ -41,11 +48,13 @@ fm_qc_check <- function(name, description, data, type = c("detail", "summary"),
 #' `action`, `description`, `type` and `sheet`.
 #' Each check then has its own sheet with all its observed rows (header only
 #' when there are none). With `csv_dir`, each check is also written as
-#' `<check>.csv` (with [fm_write_csv()]) and the summary as `<workbook name>_summary.csv`;
+#' `<check>.csv` (with [fm_write_csv()]) and the summary as
+#' `<workbook name>_summary.csv`;
 #' these are the files compared with the Stata output.
 #'
 #' Stata twin: `fm_qc_init`, then `fm_qc_add name, description() type()
-#' level() action() csvdir()` after each check (with the observed rows in memory), then
+#' level() action() csvdir()` after each check (with the observed rows in
+#' memory), then
 #' `fm_export_qc using file.xlsx [, csvdir()]`.
 #'
 #' @param checks List of [fm_qc_check()] objects, in sheet order.
@@ -56,39 +65,48 @@ fm_qc_check <- function(name, description, data, type = c("detail", "summary"),
 #' @examples
 #' f <- tempfile(fileext = ".xlsx")
 #' chk <- list(
-#'   fm_qc_check("code_name_conflicts", "Codes with more than one name; one row per record.",
-#'               data.frame(code = c("01", "01"), name = c("rice", "rice white"))),
+#'   fm_qc_check("code_name_conflicts",
+#'               "Codes with more than one name; one row per record.",
+#'               data.frame(code = c("01", "01"),
+#'                          name = c("rice", "rice white"))),
 #'   fm_qc_check("missing_names", "Records with an empty name.",
 #'               data.frame(code = character(0), name = character(0))))
 #' if (requireNamespace("openxlsx", quietly = TRUE)) fm_write_qc(chk, f)
 fm_write_qc <- function(checks, file, csv_dir = NULL) {
   if (inherits(checks, "fm_qc_check")) checks <- list(checks)
   ok <- vapply(checks, inherits, logical(1), what = "fm_qc_check")
-  if (!all(ok)) stop("All `checks` must be made with fm_qc_check().", call. = FALSE)
+  if (!all(ok)) stop("All `checks` must be made with fm_qc_check().",
+                     call. = FALSE)
   nm <- vapply(checks, `[[`, character(1), "name")
   if (anyDuplicated(tolower(nm)) || any(tolower(nm) == "summary"))
     stop("Check names must be unique and not 'summary'.", call. = FALSE)
   smry <- data.frame(
     check       = nm,
-    level       = vapply(checks, function(k) if (is.null(k$level)) "review" else k$level, character(1)),
+    level       = vapply(checks, function(k) if (is.null(k$level)) "review"
+                         else k$level, character(1)),
     n_rows      = vapply(checks, function(k) nrow(k$data), numeric(1)),
-    action      = vapply(checks, function(k) if (is.null(k$action)) "" else k$action, character(1)),
+    action      = vapply(checks, function(k) if (is.null(k$action)) ""
+                         else k$action, character(1)),
     description = vapply(checks, `[[`, character(1), "description"),
     type        = vapply(checks, `[[`, character(1), "type"),
     sheet       = nm,
     stringsAsFactors = FALSE)
   if (!is.null(csv_dir)) {
     dir.create(csv_dir, showWarnings = FALSE, recursive = TRUE)
-    for (k in checks) fm_write_csv(k$data, file.path(csv_dir, paste0(k$name, ".csv")))
-    fm_write_csv(smry, file.path(csv_dir, sub("[.]xlsx$", "_summary.csv", basename(file))))
+    for (k in checks) fm_write_csv(k$data, file.path(csv_dir,
+                                                     paste0(k$name, ".csv")))
+    fm_write_csv(smry, file.path(csv_dir, sub("[.]xlsx$", "_summary.csv",
+                                              basename(file))))
   }
-  if (!requireNamespace("openxlsx", quietly = TRUE)) stop("Package 'openxlsx' is needed.", call. = FALSE)
+  if (!requireNamespace("openxlsx", quietly = TRUE))
+    stop("Package 'openxlsx' is needed.", call. = FALSE)
   wb  <- openxlsx::createWorkbook()
   hdr <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#D9D9D9")
   put <- function(sheet, d) {
     openxlsx::addWorksheet(wb, sheet)
     # empty text = blank cell (as Stata writes it)
-    d[] <- lapply(d, function(v) if (is.character(v)) replace(v, !is.na(v) & v == "", NA) else v)
+    d[] <- lapply(d, function(v) if (is.character(v))
+      replace(v, !is.na(v) & v == "", NA) else v)
     openxlsx::writeData(wb, sheet, d, withFilter = ncol(d) > 0)
     if (ncol(d) > 0) {
       openxlsx::addStyle(wb, sheet, hdr, rows = 1, cols = seq_len(ncol(d)))
@@ -96,13 +114,15 @@ fm_write_qc <- function(checks, file, csv_dir = NULL) {
     }
   }
   put("summary", smry)
-  openxlsx::setColWidths(wb, "summary", cols = c(1, 4, 5), widths = c(32, 70, 70))
+  openxlsx::setColWidths(wb, "summary", cols = c(1, 4, 5),
+                         widths = c(32, 70, 70))
   for (k in checks) put(k$name, k$data)
   openxlsx::saveWorkbook(wb, file, overwrite = TRUE)
   invisible(smry)
 }
 
-#' Stable ids from a registry file (e.g. pseudo codes for "other, specify" foods)
+#' Stable ids from a registry file (e.g. pseudo codes for "other, specify"
+#' foods)
 #'
 #' Gives each key (for example the name key of a typed food name) an id that
 #' stays the same every time the script runs. Keys already in the registry
@@ -136,19 +156,27 @@ fm_write_qc <- function(checks, file, csv_dir = NULL) {
 fm_registry_ids <- function(items, key, file, prefix, width = 3, keep = NULL,
                             id_name = "id", date = format(Sys.Date())) {
   k <- as.character(items[[key]])
-  if (anyNA(k) || any(k == "") || anyDuplicated(k)) stop("`key` must be unique and not empty.", call. = FALSE)
+  if (anyNA(k) || any(k == "") || anyDuplicated(k))
+    stop("`key` must be unique and not empty.", call. = FALSE)
   cols <- c("id", "key", keep, "date_first_seen")
   reg <- if (file.exists(file)) {
-    utils::read.csv(file, colClasses = "character", fileEncoding = "UTF-8", na.strings = character(0))
-  } else as.data.frame(stats::setNames(replicate(length(cols), character(0), simplify = FALSE), cols))
-  if (!identical(names(reg), cols)) stop("Registry columns must be: ", toString(cols), call. = FALSE)
+    utils::read.csv(file, colClasses = "character", fileEncoding = "UTF-8",
+                    na.strings = character(0))
+  } else as.data.frame(stats::setNames(replicate(length(cols), character(0),
+                                                 simplify = FALSE), cols))
+  if (!identical(names(reg), cols)) stop("Registry columns must be: ",
+                                         toString(cols), call. = FALSE)
   pat <- paste0("^", prefix, "[0-9]+$")
-  if (anyDuplicated(reg$key) || anyDuplicated(reg$id) || !all(grepl(pat, reg$id)))
-    stop("Registry has duplicate keys or ids, or ids without the prefix: ", file, call. = FALSE)
+  if (anyDuplicated(reg$key) || anyDuplicated(reg$id) ||
+      !all(grepl(pat, reg$id)))
+    stop("Registry has duplicate keys or ids, or ids without the prefix: ",
+         file, call. = FALSE)
   new <- !(k %in% reg$key)
   if (any(new)) {
-    n0 <- if (nrow(reg)) max(as.integer(substring(reg$id, nchar(prefix) + 1))) else 0L
-    add <- data.frame(id = paste0(prefix, formatC(n0 + seq_len(sum(new)), width = width, flag = "0")),
+    n0 <- if (nrow(reg)) max(as.integer(substring(reg$id,
+                                                  nchar(prefix) + 1))) else 0L
+    add <- data.frame(id = paste0(prefix, formatC(n0 + seq_len(sum(new)),
+                                                  width = width, flag = "0")),
                       key = k[new], stringsAsFactors = FALSE)
     for (v in keep) add[[v]] <- as.character(items[[v]][new])
     add$date_first_seen <- date

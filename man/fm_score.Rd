@@ -51,16 +51,20 @@ similar identity but never lifts a weak identity above a strong one.
 }
 }
 \examples{
-ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+ex <- function(f) read.csv(system.file("extdata", "examples", f,
+                                       package = "foodmatchr"),
                            colClasses = "character")
 q <- fm_facets(ex("example_diet.csv"), source = "diet")
 r <- fm_facets(ex("example_reference.csv"), source = "reference")
 m <- fm_match(q, r, identity_min = 0.3, k = 3)   # default: banded sort
-cols <- c("query_name", "rank", "ref_name", "identity_score", "form_score", "total")
+cols <- c("query_name", "rank", "ref_name", "identity_score", "form_score",
+          "total")
 egg <- function(x) x[x$query_name == "Egg, hen, poached", cols]
 egg(m$candidates)
-# re-rank the same candidates with more weight on form, without matching again
-w <- fm_score(m$candidates, weights = c(identity = 0.4, form = 0.5, other = 0.1),
+# re-rank the same candidates with more weight on form, without matching
+# again
+w <- fm_score(m$candidates,
+              weights = c(identity = 0.4, form = 0.5, other = 0.1),
               sort = "weighted")
 egg(w)
 }

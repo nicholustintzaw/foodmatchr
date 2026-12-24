@@ -20,13 +20,15 @@ most reference (Intake / EI) names are commodity-level and state no
 cooking method at all.
 }
 \details{
-\tabular{lll}{
-   state \tab meaning \tab example (query -> reference) \cr
-   \code{match} \tab same value \tab boiled -> boiled \cr
-   \code{conflict} \tab different values \tab raw -> fried \cr
-   \code{ref_not_stated} \tab query states it, reference is generic \tab boiled -> (none): a form gap \cr
-   \code{query_not_stated} \tab reference is more specific than query \tab (none) -> fried \cr
-   \code{both_not_stated} \tab neither states it \tab  \cr
+States, with an example (query -> reference):
+\itemize{
+\item \code{match}: same value (boiled -> boiled).
+\item \code{conflict}: different values (raw -> fried).
+\item \code{ref_not_stated}: query states it, reference is generic
+(boiled -> (none)): a form gap.
+\item \code{query_not_stated}: reference is more specific than query
+((none) -> fried).
+\item \code{both_not_stated}: neither states it.
 }
 }
 \examples{

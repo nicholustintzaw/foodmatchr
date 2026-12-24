@@ -28,7 +28,8 @@ fm_flag_share(
 }
 \value{
 A data frame: \verb{<group_name>}, \code{n_records}, \verb{n_records_<flag>},
-\verb{pct_records_<flag>}, \verb{n_<unit>s}, \verb{n_<unit>s_<flag>}, \verb{pct_<unit>s_<flag>}
+\verb{pct_records_<flag>}, \verb{n_<unit>s}, \verb{n_<unit>s_<flag>},
+\verb{pct_<unit>s_<flag>}
 (percentages as text, 1 decimal).
 }
 \description{
@@ -41,6 +42,8 @@ then a last row for all groups.
 Stata twin: \verb{fm_flag_share, group() unit() flag() saving() [groupname() flaglabel() unitlabel() alllabel()]}.
 }
 \examples{
-d <- data.frame(module = c("A", "A", "B"), outlet = c(1, 2, 1), other = c(1, 0, 0))
-fm_flag_share(d, "module", "outlet", "other", flag_label = "other", unit_label = "outlet")
+d <- data.frame(module = c("A", "A", "B"), outlet = c(1, 2, 1),
+                other = c(1, 0, 0))
+fm_flag_share(d, "module", "outlet", "other", flag_label = "other",
+              unit_label = "outlet")
 }

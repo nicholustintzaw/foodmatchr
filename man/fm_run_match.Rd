@@ -65,22 +65,27 @@ its source rows without a merge.
 \details{
 Files written in \code{out_dir}:
 \itemize{
-\item \verb{results/step1_facets_<labels[1]>.csv}, \verb{results/step1_facets_<labels[2]>.csv}
+\item \verb{results/step1_facets_<labels[1]>.csv},
+\verb{results/step1_facets_<labels[2]>.csv}
 \item \code{results/step2_candidates.rds} (the \code{\link[=fm_match]{fm_match()}} object)
 \item \code{results/step2_candidates.csv} (candidates + trace columns)
 \item \code{results/step2_no_identity_match.csv} (query rows with no candidate +
 query trace columns)
-\item \verb{review/<workbook>} (by \code{\link[=fm_review_export]{fm_review_export()}}, round 1), if \code{workbook} is given.
+\item \verb{review/<workbook>} (by \code{\link[=fm_review_export]{fm_review_export()}}, round 1), if \code{workbook} is
+given.
 }
 }
 \examples{
-ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+ex <- function(f) read.csv(system.file("extdata", "examples", f,
+                                       package = "foodmatchr"),
                            colClasses = "character")
 out <- file.path(tempdir(), "fm_run_example")
 m <- fm_run_match(ex("example_diet.csv"), ex("example_reference.csv"),
                   query_code = "code", query_name = "name_en",
                   ref_code = "code", ref_name = "name_en", out_dir = out,
-                  workbook = if (requireNamespace("openxlsx", quietly = TRUE)) "review_round1.xlsx",
+                  workbook = if (requireNamespace("openxlsx",
+                                                  quietly = TRUE))
+                    "review_round1.xlsx",
                   identity_min = 0.3, k = 3)
 list.files(out, recursive = TRUE)
 }

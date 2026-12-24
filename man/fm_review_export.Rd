@@ -120,16 +120,19 @@ the reference-list sheet and candidate flag (read back by
 }
 \examples{
 if (requireNamespace("openxlsx", quietly = TRUE)) {
-  ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+  ex <- function(f) read.csv(system.file("extdata", "examples", f,
+                                         package = "foodmatchr"),
                              colClasses = "character")
   q <- fm_facets(ex("example_diet.csv"), source = "diet")
   r <- fm_facets(ex("example_reference.csv"), source = "reference")
   m <- fm_match(q, r, identity_min = 0.3, k = 3)
   f <- file.path(tempdir(), "review_round1.xlsx")
   fm_review_export(m, f, overwrite = TRUE,
-                   list_labels = c(query = "diet food list", reference = "reference food list"))
+                   list_labels = c(query = "diet food list",
+                                   reference = "reference food list"))
   print(openxlsx::getSheetNames(f))
-  head(openxlsx::read.xlsx(f, sheet = "review")[, c("review_id", "row_type", "query_name",
+  head(openxlsx::read.xlsx(f, sheet = "review")[, c("review_id",
+                                                    "row_type", "query_name",
                                                     "ref_code", "ref_name")])
 }
 }

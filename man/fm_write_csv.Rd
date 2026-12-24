@@ -24,7 +24,8 @@ is written \code{100000}, not \code{1e+05}, as Stata writes it. Other numbers ar
 written as \code{utils::write.csv()} writes them (up to 15 significant digits).
 }
 \examples{
-x <- data.frame(code = c(100000, 2048, 31), name = c("Sugar", "Wheat flour", NA),
+x <- data.frame(code = c(100000, 2048, 31),
+                name = c("Sugar", "Wheat flour", NA),
                 share = c(1, 0.5, 0.25))
 f <- fm_write_csv(x, tempfile(fileext = ".csv"))
 readLines(f)   # 100000 (not 1e+05); a missing value is an empty cell

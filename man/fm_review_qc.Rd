@@ -107,7 +107,8 @@ for older workbooks, from the known column names.
 }
 \examples{
 if (requireNamespace("openxlsx", quietly = TRUE)) {
-  ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+  ex <- function(f) read.csv(system.file("extdata", "examples", f,
+                                         package = "foodmatchr"),
                              colClasses = "character")
   q <- fm_facets(ex("example_diet.csv"), source = "diet")
   r <- fm_facets(ex("example_reference.csv"), source = "reference")
@@ -140,6 +141,6 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
 }
 }
 \seealso{
-\code{\link[=fm_review_consolidate]{fm_review_consolidate()}} to build the final decisions once the stop-level
-checks are empty.
+\code{\link[=fm_review_consolidate]{fm_review_consolidate()}} to build the final decisions once the
+stop-level checks are empty.
 }

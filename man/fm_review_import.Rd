@@ -41,7 +41,8 @@ log.
 Checks:
 \itemize{
 \item each item has at most one row with \code{select_final = 1}, unless all its
-selected rows have \code{match_code} 5 (multi-ingredient) or \code{allow_multi = TRUE};
+selected rows have \code{match_code} 5 (multi-ingredient) or
+\code{allow_multi = TRUE};
 \item selected rows have a valid \code{match_code};
 \item a selected manual row has \code{manual_ref_code}, unless \code{match_code} is 9
 (unmatched);
@@ -61,7 +62,8 @@ The log is append-only, so earlier rounds are kept as an audit trail;
 }
 \examples{
 if (requireNamespace("openxlsx", quietly = TRUE)) {
-  ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+  ex <- function(f) read.csv(system.file("extdata", "examples", f,
+                                         package = "foodmatchr"),
                              colClasses = "character")
   q <- fm_facets(ex("example_diet.csv"), source = "diet")
   r <- fm_facets(ex("example_reference.csv"), source = "reference")
@@ -69,8 +71,10 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
   f <- file.path(tempdir(), "review_round1.xlsx")
   fm_review_export(m, f, overwrite = TRUE)
 
-  # a reviewer fills in the workbook in Excel; here two decisions are set in code:
-  # the rank-1 candidate of the first two query items, code 1 (exact or close match)
+  # a reviewer fills in the workbook in Excel; here two decisions are set in
+  # code:
+  # the rank-1 candidate of the first two query items, code 1 (exact or
+  # close match)
   x <- openxlsx::read.xlsx(f, sheet = "review")
   pick <- which(x$review_id \%in\% c("D001|r1", "D002|r1"))
   x$select_final[pick] <- 1

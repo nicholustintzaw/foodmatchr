@@ -19,7 +19,8 @@ decisions.
 }
 \examples{
 if (requireNamespace("openxlsx", quietly = TRUE)) {
-  ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+  ex <- function(f) read.csv(system.file("extdata", "examples", f,
+                                         package = "foodmatchr"),
                              colClasses = "character")
   q <- fm_facets(ex("example_diet.csv"), source = "diet")
   r <- fm_facets(ex("example_reference.csv"), source = "reference")
@@ -38,6 +39,7 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
 
   res <- fm_review_import(f)
   # the latest decision per query item: what a next round leaves out
-  fm_current_decisions(res$log)[, c("query_code", "query_name", "ref_code", "match_code", "status")]
+  fm_current_decisions(res$log)[, c("query_code", "query_name", "ref_code",
+                                    "match_code", "status")]
 }
 }
