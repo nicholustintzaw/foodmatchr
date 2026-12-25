@@ -122,8 +122,7 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
   extra <- setdiff(names(rev), .fm_exported_cols(file, names(rev)))
-  need <- c("review_id", "row_type", "query_name", "ref_code", "ref_name",
-            "select_final", "match_code")
+  need <- .fm_required_cols
   miss <- setdiff(need, names(rev))
   if (length(miss)) stop("Not a foodmatchr review sheet; missing: ",
                          toString(miss), call. = FALSE)
@@ -171,11 +170,10 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
             "ref_name",
             "select_final", "match_code", "match_label", "manual_ref_code",
             "manual_ref_name",
-            intersect(c("form_gap_note", "assumption_note", "comment",
-                        "reviewer", "review_date",
-                        "expert_question", "expert_response", "final_note",
-                        "final_reviewer",
-                        "final_date", "round"), names(rev)))
+            intersect(c(setdiff(.fm_reviewer_cols,
+                                c("select_final", "match_code",
+                                  "manual_ref_code", "manual_ref_name")),
+                        "round"), names(rev)))
   pick <- function(k, cols = show) {
     d <- rev[k, cols, drop = FALSE]; rownames(d) <- NULL; d
   }
@@ -575,12 +573,7 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL,
     if (length(v) == 1 && !is.na(v) && v != "")
       return(strsplit(v, ",", fixed = TRUE)[[1]])
   }
-  known <- c("review_id", "round", "row_type", "query_code", "query_name",
-             "ref_code", "ref_name",
-             "has_candidate", "no_identity_candidate", "rank", "total",
-             "identity_score", "form_score",
-             "other_score", "form_gap", "form_conflict", "channel",
-             .fm_reviewer_cols)
+  known <- .fm_review_schema$column
   cols[cols %in% known | grepl("^(query|ref)_|^state_|^(q|r)_|_candidate$",
                                cols)]
 }

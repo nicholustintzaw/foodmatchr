@@ -12,120 +12,26 @@
                    maturity = "maturity", fat = "fat level",
                    additive = "additive (sugar, salt, ...)",
                    implied = "implied facets", descriptor = "descriptor tags")
-  fixed <- list(
-    review_id = c(
-      "key", "package",
-      paste0("Row key: <query code>|r<rank> for a candidate row, ",
-             "<query code>|manual for the manual_entry row. Used to import ",
-             "the decisions: do not edit.")),
-    round = c(
-      "key", "package",
-      paste0("Review round of this workbook (1 = first round; later rounds ",
-             "hold only the query items still open).")),
-    row_type = c(
-      "key", "package",
-      paste0("candidate = a reference item proposed by the matching; ",
-             "manual_entry = the row to enter a reference item found by ",
-             "hand, or the decision 'no match'.")),
-    query_code = c("key", "package",
-                   paste0("Code of the query item (", ql, ").")),
-    query_name = c("key", "package",
-                   paste0("Name of the query item (", ql, ").")),
-    ref_code = c("key", "package",
-                 paste0("Code of the proposed reference item (", rl,
-                        "). Empty on the manual_entry row.")),
-    ref_name = c("key", "package",
-                 paste0("Name of the proposed reference item (", rl,
-                        "). Empty on the manual_entry row.")),
-    rank = c(
-      "evidence", "package",
-      paste0("Rank of the candidate for this query item (1 = best); ",
-             "99 = the manual_entry row.")),
-    total = c(
-      "evidence", "package",
-      paste0("Combined score used for ranking (weighted identity, form and ",
-             "other scores, 0-1). It ranks candidates; it is not the ",
-             "probability of a correct match.")),
-    identity_score = c(
-      "evidence", "package",
-      paste0("How well the main food (identity) words of the two names ",
-             "agree, 0-1.")),
-    form_score = c(
-      "evidence", "package",
-      paste0("Agreement of the form facets (cooking, preservation, ",
-             "physical form, processing), 0-1.")),
-    other_score = c(
-      "evidence", "package",
-      paste0("Agreement of the other facets (part, maturity, fat, ",
-             "additive), 0-1.")),
-    form_gap = c(
-      "evidence", "package",
-      paste0("Form facets stated for the query item but not for the ",
-             "reference item (e.g. 'cooking: boiled -> generic'): a match ",
-             "with a form gap may get code 2.")),
-    channel = c(
-      "evidence", "package",
-      paste0("How the candidate was found: identity_tokens = shares a ",
-             "main-food word; string_fallback = by spelling only (check ",
-             "carefully).")),
-    select_final = c(
-      "reviewer", "reviewer",
-      paste0("1 = this row is the final match for the query item; ",
-             "0 or empty = not chosen.")),
-    match_code = c(
-      "reviewer", "reviewer",
-      paste0("Type of match of the selected row: see the match_codes sheet ",
-             "(1 exact, 2 form gap, 3 assumption, 4 proxy, ",
-             "5 multi-ingredient, 9 unmatched).")),
-    manual_ref_code = c(
-      "reviewer", "reviewer",
-      paste0("manual_entry row only: code of the reference item found by hand",
-             if (has_rl) paste0(" (first column of the ", ref_list_sheet,
-                                " sheet; drop-down)") else "", ".")),
-    manual_ref_name = c(
-      "reviewer", "reviewer",
-      "manual_entry row only: name of that reference item."),
-    form_gap_note = c(
-      "reviewer", "reviewer",
-      paste0("Optional: note on a form difference (e.g. raw reference item ",
-             "used for a cooked query item).")),
-    assumption_note = c(
-      "reviewer", "reviewer",
-      "The assumption made (codes 3 and 4 need this or comment)."),
-    comment = c(
-      "reviewer", "reviewer",
-      paste0("Reason for the decision (codes 3 and 4 need this or ",
-             "assumption_note; optional but useful for code 9).")),
-    expert_question = c(
-      "reviewer", "reviewer",
-      paste0("Question for an expert (e.g. a country expert), if the ",
-             "reviewer is not sure.")),
-    expert_response = c("reviewer", "expert / reviewer",
-                        "The expert's answer."),
-    final_note = c(
-      "reviewer", "final reviewer",
-      paste0("Final consolidated note on the decision: the reviewer's ",
-             "reason and the expert's answer brought together. Carried into ",
-             "the final match list; required for codes 3 and 4.")),
-    final_reviewer = c(
-      "reviewer", "final reviewer",
-      "Name or initials of the person who wrote the final note."),
-    final_date = c("reviewer", "final reviewer",
-                   "Date of the final note (YYYY-MM-DD)."),
-    reviewer = c("reviewer", "reviewer", "Name or initials of the reviewer."),
-    review_date = c("reviewer", "reviewer",
-                    "Date of the decision (YYYY-MM-DD)."))
-  fixed[[candidate_flag]] <- c(
-    "key", "package",
-    paste0("yes = the query item has at least one proposed candidate; ",
-           "no = it has none: only its manual_entry row is shown ",
-           "(search by hand)."))
+  # fixed columns: group, filled by and meaning from the review schema
+  sch <- .fm_review_schema[!is.na(.fm_review_schema$meaning), ]
+  key <- if (nm == candidate_flag) "has_candidate" else
+    if (nm == "has_candidate") "" else nm
+  i <- match(key, sch$column)
+  fixed_row <- if (is.na(i)) NULL else {
+    txt <- sch$meaning[i]
+    txt <- gsub("{query_list}", ql, txt, fixed = TRUE)
+    txt <- gsub("{ref_list}", rl, txt, fixed = TRUE)
+    hint <- if (has_rl) paste0(" (first column of the ", ref_list_sheet,
+                               " sheet; drop-down)") else ""
+    txt <- gsub("{ref_list_hint}", hint, txt, fixed = TRUE)
+    c(sch$group[i], sch$filled_by[i], txt)
+  }
   if (!is.null(column_notes) && nm %in% names(column_notes)) {
-    g <- if (!is.null(fixed[[nm]])) fixed[[nm]][1:2] else
+    g <- if (!is.null(fixed_row)) fixed_row[1:2] else
       c("information", "package")
     return(c(g, unname(column_notes[[nm]])))
   }
-  if (!is.null(fixed[[nm]])) return(fixed[[nm]][1:3])
+  if (!is.null(fixed_row)) return(fixed_row)
   if (grepl("^state_", nm)) {
     f <- sub("^state_", "", nm)
     return(c("evidence", "package",

@@ -20,14 +20,6 @@ fm_match_codes <- function(file = NULL) {
   utils::read.csv(file, stringsAsFactors = FALSE, encoding = "UTF-8")
 }
 
-# columns the reviewer fills in
-# (first review, then expert, then the final consolidated note)
-.fm_reviewer_cols <- c("select_final", "match_code", "manual_ref_code",
-                       "manual_ref_name", "form_gap_note", "assumption_note",
-                       "comment", "reviewer", "review_date", "expert_question",
-                       "expert_response", "final_note", "final_reviewer",
-                       "final_date")
-
 #' Export candidates for manual review
 #'
 #' Writes an Excel workbook for reviewers. The **query list** holds the
@@ -204,18 +196,17 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
                                 paste0("r", rev$rank)),
                          sep = "|")
   for (cc in .fm_reviewer_cols) rev[[cc]] <- NA_character_
-  key_cols <- c("review_id", "round", "row_type", "query_code", "query_name",
-                "ref_code", "ref_name", candidate_flag)
+  sch <- .fm_review_schema
+  key_cols <- .fm_schema_cols(sch$group == "key" & sch$front, candidate_flag)
   front <- c(key_cols,
              setdiff(grep("^(query|ref)_", names(rev), value = TRUE), key_cols),
-             "rank", "total", "identity_score", "form_score", "other_score",
-             "form_gap", .fm_reviewer_cols)
+             .fm_schema_cols(sch$group == "evidence" & sch$front),
+             .fm_reviewer_cols)
   rev <- rev[, c(front, setdiff(names(rev), front))]
-  for (cc in c("review_id", "query_code", "ref_code", "manual_ref_code"))
+  for (cc in intersect(.fm_text_cols, names(rev)))
     rev[[cc]] <- as.character(rev[[cc]])
   if (length(drop)) {
-    keep_always <- c(setdiff(key_cols, "query_code"), "select_final",
-                     "match_code", "manual_ref_code")
+    keep_always <- .fm_schema_cols(sch$keep, candidate_flag)
     hit <- Reduce(
       `|`,
       lapply(drop, function(p) grepl(paste0("^(", p, ")$"), names(rev))),
@@ -451,8 +442,7 @@ fm_review_import <- function(file, decision_log = NULL,
   if (!requireNamespace("openxlsx", quietly = TRUE))
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
-  need <- c("review_id", "round", "row_type", "query_name", "ref_code",
-            "ref_name", "select_final", "match_code", "manual_ref_code")
+  need <- .fm_required_cols
   if (!"query_code" %in% names(rev))
     rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
   miss <- setdiff(need, names(rev))
@@ -460,11 +450,7 @@ fm_review_import <- function(file, decision_log = NULL,
     stop("Not a foodmatchr review sheet; missing: ", toString(miss),
          call. = FALSE)
   for (cc in setdiff(c(need, .fm_reviewer_cols), names(rev))) rev[[cc]] <- NA
-  chr <- c("review_id", "query_code", "ref_code", "manual_ref_code",
-           "manual_ref_name", "comment", "assumption_note", "form_gap_note",
-           "expert_question", "expert_response", "reviewer", "review_date",
-           "final_note", "final_reviewer", "final_date")
-  for (cc in chr) rev[[cc]] <- as.character(rev[[cc]])
+  for (cc in .fm_text_cols) rev[[cc]] <- as.character(rev[[cc]])
   rev$select_final <- suppressWarnings(as.integer(rev$select_final))
   rev$match_code <- suppressWarnings(as.integer(rev$match_code))
   codes <- fm_match_codes()
