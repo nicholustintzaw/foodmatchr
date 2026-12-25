@@ -72,8 +72,8 @@ cooking method, against about half of diet names. Comparing facets therefore
 uses five states:
 
 ```{r}
-fm_compare_facets(query     = c("boiled", "raw",   "boiled", NA,      NA),
-                  reference = c("boiled", "fried", NA,       "fried", NA))
+fm_compare_facets(query = c("boiled", "raw",   "boiled", NA,      NA),
+                  ref   = c("boiled", "fried", NA,       "fried", NA))
 ```
 
 `ref_not_stated` is the automatic version of the manual flag *form not matched

@@ -387,7 +387,7 @@ composition table, ...).
 wb_file <- file.path(tempdir(), "example_review_round1.xlsx")
 rv <- fm_review_export(m2, wb_file, round = 1, overwrite = TRUE, ref_list = ref,
                        list_labels = c(query = "diet food items (example)",
-                                       reference = "reference foods (example)"))
+                                       ref = "reference foods (example)"))
 openxlsx::getSheetNames(wb_file)
 md <- openxlsx::read.xlsx(wb_file, "metadata", colNames = FALSE,
                           skipEmptyRows = FALSE)

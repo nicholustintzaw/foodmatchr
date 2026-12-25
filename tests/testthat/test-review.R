@@ -116,7 +116,7 @@ test_that(
     suppressMessages(fm_review_export(
       m, f, ref_list = rl,
       query_info = data.frame(code = q$code, local = "x"),
-      list_labels = c(query = "diet food items", reference = "outlet foods"),
+      list_labels = c(query = "diet food items", ref = "outlet foods"),
       column_notes = c(query_local = "Local name of the diet item.",
                        group = "Food group of the outlet food.")
     ))
@@ -150,6 +150,10 @@ test_that(
     expect_error(suppressMessages(fm_review_export(
       m, tempfile(fileext = ".xlsx"), list_labels = c(query = "a")
     )), "list_labels")
+    expect_error(suppressMessages(fm_review_export(
+      m, tempfile(fileext = ".xlsx"),
+      list_labels = c(query = "a", reference = "b")
+    )), "`ref`")
     expect_error(suppressMessages(fm_review_export(
       m, tempfile(fileext = ".xlsx"), ref_list = rl, ref_list_sheet = "review"
     )), "ref_list_sheet")

@@ -14,20 +14,19 @@
 #'   ((none) -> fried).
 #' - `both_not_stated`: neither states it.
 #'
-#' @param query,reference Character vectors of facet values (as produced by
+#' @param query,ref Character vectors of facet values (as produced by
 #'   [fm_facets()]; `"|"` separates multiple values, `NA` = not stated).
 #' @return Character vector of states, the same length as `query`.
 #' @export
 #' @examples
 #' fm_compare_facets(c("boiled", "raw", "boiled", NA, NA),
 #'                   c("boiled", "fried", NA, "fried", NA))
-fm_compare_facets <- function(query, reference) {
-  stopifnot(length(query) == length(reference))
+fm_compare_facets <- function(query, ref) {
+  stopifnot(length(query) == length(ref))
   q_na <- is.na(query) | query == ""
-  r_na <- is.na(reference) | reference == ""
+  r_na <- is.na(ref) | ref == ""
   q_val <- strsplit(as.character(ifelse(q_na, "", query)), "|", fixed = TRUE)
-  r_val <- strsplit(as.character(ifelse(r_na, "", reference)), "|",
-                    fixed = TRUE)
+  r_val <- strsplit(as.character(ifelse(r_na, "", ref)), "|", fixed = TRUE)
   overlap <- vapply(seq_along(q_val), function(i) {
     length(intersect(q_val[[i]], r_val[[i]])) > 0
   }, logical(1))

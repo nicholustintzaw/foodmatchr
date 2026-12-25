@@ -4,10 +4,10 @@
 \alias{fm_compare_facets}
 \title{Compare facet values between a query item and a reference item}
 \usage{
-fm_compare_facets(query, reference)
+fm_compare_facets(query, ref)
 }
 \arguments{
-\item{query, reference}{Character vectors of facet values (as produced by
+\item{query, ref}{Character vectors of facet values (as produced by
 \code{\link[=fm_facets]{fm_facets()}}; \code{"|"} separates multiple values, \code{NA} = not stated).}
 }
 \value{

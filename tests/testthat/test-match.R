@@ -74,6 +74,12 @@ test_that("fm_rerank re-ranks without re-matching", {
   expect_true(all(tapply(rs$rank, rs$query_code, min) == 1))
 })
 
+test_that("fm_match and fm_compare_facets take the reference list as `ref`", {
+  expect_identical(fm_match(query = q, ref = r, identity_min = 0.3, k = 5), m)
+  expect_identical(fm_compare_facets(query = "boiled", ref = NA),
+                   "ref_not_stated")
+})
+
 test_that("processing tag decides between same-name reference items", {
   ref <- fm_facets(data.frame(code = c("P", "U"),
                               name = c("Pork meat", "Pork meat"),

@@ -18,7 +18,7 @@ fm_review_export(
   drop = NULL,
   candidate_flag = "has_candidate",
   col_order = NULL,
-  list_labels = c(query = "query list", reference = "reference list"),
+  list_labels = c(query = "query list", ref = "reference list"),
   column_notes = NULL
 )
 }
@@ -64,9 +64,9 @@ item has any candidate.}
 this order; the other columns follow in the default order. Names not
 in the sheet are ignored.}
 
-\item{list_labels}{Named character vector, \code{query} and \code{reference}: what
+\item{list_labels}{Named character vector, \code{query} and \code{ref}: what
 the two lists are, in plain words, shown in the metadata and
-instructions sheets (e.g. \code{c(query = "diet food items, Vietnam", reference = "food environment (outlet audit) foods, Vietnam")}).}
+instructions sheets (e.g. \code{c(query = "diet food items, Vietnam", ref = "food environment (outlet audit) foods, Vietnam")}).}
 
 \item{column_notes}{Optional named character vector: the meaning of
 columns added through \code{query_info}, \code{ref_info} or \code{ref_list} (names =
@@ -129,7 +129,7 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
   f <- file.path(tempdir(), "review_round1.xlsx")
   fm_review_export(m, f, overwrite = TRUE,
                    list_labels = c(query = "diet food list",
-                                   reference = "reference food list"))
+                                   ref = "reference food list"))
   print(openxlsx::getSheetNames(f))
   head(openxlsx::read.xlsx(f, sheet = "review")[, c("review_id",
                                                     "row_type", "query_name",

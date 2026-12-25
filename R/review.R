@@ -82,10 +82,10 @@ fm_match_codes <- function(file = NULL) {
 #'   reference items a reviewer can enter in `manual_ref_code`. Its first
 #'   column must be the reference code.
 #' @param ref_list_sheet Name of that sheet (default `"reference_list"`).
-#' @param list_labels Named character vector, `query` and `reference`: what
+#' @param list_labels Named character vector, `query` and `ref`: what
 #'   the two lists are, in plain words, shown in the metadata and
 #'   instructions sheets (e.g. `c(query = "diet food items, Vietnam",
-#'   reference = "food environment (outlet audit) foods, Vietnam")`).
+#'   ref = "food environment (outlet audit) foods, Vietnam")`).
 #' @param column_notes Optional named character vector: the meaning of
 #'   columns added through `query_info`, `ref_info` or `ref_list` (names =
 #'   column names as they appear in the workbook), shown in the metadata
@@ -114,7 +114,7 @@ fm_match_codes <- function(file = NULL) {
 #'   f <- file.path(tempdir(), "review_round1.xlsx")
 #'   fm_review_export(m, f, overwrite = TRUE,
 #'                    list_labels = c(query = "diet food list",
-#'                                    reference = "reference food list"))
+#'                                    ref = "reference food list"))
 #'   print(openxlsx::getSheetNames(f))
 #'   head(openxlsx::read.xlsx(f, sheet = "review")[, c("review_id",
 #'                                                     "row_type", "query_name",
@@ -128,12 +128,12 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
                              drop = NULL,
                              candidate_flag = "has_candidate", col_order = NULL,
                              list_labels = c(query = "query list",
-                                             reference = "reference list"),
+                                             ref = "reference list"),
                              column_notes = NULL) {
   if (!is.character(list_labels) ||
-      !all(c("query", "reference") %in% names(list_labels)))
+      !all(c("query", "ref") %in% names(list_labels)))
     stop("`list_labels` must be a named character vector with `query` and ",
-         "`reference`.", call. = FALSE)
+         "`ref`.", call. = FALSE)
   if (!grepl("^[^][*?:/\\\\]{1,31}$", ref_list_sheet) ||
       tolower(ref_list_sheet) %in% c("metadata", "instructions", "review",
                                      "match_codes", "settings"))
@@ -232,7 +232,7 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
   rownames(rev) <- NULL
 
   # ---- workbook: sheets in reading order ----
-  ql <- unname(list_labels[["query"]]); rl <- unname(list_labels[["reference"]])
+  ql <- unname(list_labels[["query"]]); rl <- unname(list_labels[["ref"]])
   has_rl <- !is.null(ref_list)
   if (has_rl) stopifnot(is.data.frame(ref_list), nrow(ref_list) > 0)
   wb <- openxlsx::createWorkbook()

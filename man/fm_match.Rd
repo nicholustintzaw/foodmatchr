@@ -6,7 +6,7 @@
 \usage{
 fm_match(
   query,
-  reference,
+  ref,
   identity_min,
   form_min = NULL,
   other_min = NULL,
@@ -21,8 +21,8 @@ fm_match(
 )
 }
 \arguments{
-\item{query, reference}{\code{\link[=fm_facets]{fm_facets()}} outputs for the diet list and the
-reference list. The \code{code} column of \code{reference} is used as \code{ref_code}.}
+\item{query, ref}{\code{\link[=fm_facets]{fm_facets()}} outputs for the diet list and the
+reference list. The \code{code} column of \code{ref} is used as \code{ref_code}.}
 
 \item{identity_min}{Required. Minimum identity score (0-1) to pass stage
 (a). There is no default; choose it for your data (for example with a
