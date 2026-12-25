@@ -61,7 +61,7 @@ reference:
     contents:
       - fm_match
       - fm_compare_facets
-      - fm_score
+      - fm_rerank
       - fm_run_match
 
   - title: Steps 4-6 · Review, QC and consolidation

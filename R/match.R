@@ -31,7 +31,7 @@
 #'   `NULL` = rank only.
 #' @param drop_conflict Drop candidates with a conflicting form facet.
 #' @param k Maximum candidates kept per query item after sorting.
-#' @param weights,sort,identity_band Passed to [fm_score()].
+#' @param weights,sort,identity_band Passed to [fm_rerank()].
 #' @param string_weight Share (0-1) of the identity score taken from string
 #'   similarity of the identity tokens. The rest comes from IDF-weighted
 #'   token overlap.
@@ -61,8 +61,8 @@
 #'                       "form_gap")])
 fm_match <- function(query, reference, identity_min, form_min = NULL,
                      other_min = NULL, drop_conflict = FALSE, k = 10,
-                     weights = c(identity = 0.70, form = 0.20, other = 0.10),
-                     sort = c("banded", "weighted", "lexicographic"),
+                      weights = c(identity = 0.70, form = 0.20, other = 0.10),
+                      sort = c("banded", "weighted", "lexicographic"),
                      identity_band = 0.10, string_weight = 0.25,
                      string_fallback = TRUE, lexicon = fm_lexicon()) {
   if (missing(identity_min)) stop("`identity_min` must be set by the user.",
@@ -197,8 +197,8 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
   out$r_implied <- reference$implied[cand$r_index]
   out$r_descriptor <- if (is.null(reference$descriptor)) NA_character_ else
     reference$descriptor[cand$r_index]
-  out <- fm_score(out, weights = weights, sort = sort,
-                  identity_band = identity_band)
+  out <- fm_rerank(out, weights = weights, sort = sort,
+                   identity_band = identity_band)
   out <- out[out$rank <= k, ]
   rownames(out) <- NULL
 
@@ -264,15 +264,15 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
 #' egg(m$candidates)
 #' # re-rank the same candidates with more weight on form, without matching
 #' # again
-#' w <- fm_score(m$candidates,
-#'               weights = c(identity = 0.4, form = 0.5, other = 0.1),
-#'               sort = "weighted")
+#' w <- fm_rerank(m$candidates,
+#'                weights = c(identity = 0.4, form = 0.5, other = 0.1),
+#'                sort = "weighted")
 #' egg(w)
 #' @export
-fm_score <- function(candidates,
-                     weights = c(identity = 0.70, form = 0.20, other = 0.10),
-                     sort = c("banded", "weighted", "lexicographic"),
-                     identity_band = 0.10) {
+fm_rerank <- function(candidates,
+                      weights = c(identity = 0.70, form = 0.20, other = 0.10),
+                      sort = c("banded", "weighted", "lexicographic"),
+                      identity_band = 0.10) {
   sort <- match.arg(sort)
   stopifnot(all(c("identity", "form", "other") %in% names(weights)))
   w <- weights[c("identity", "form", "other")] /

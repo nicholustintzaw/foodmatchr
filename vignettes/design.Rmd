@@ -30,7 +30,7 @@ and every decision is recorded so it can be reproduced.
 | 2a | **Identity** match; user-set cut-off; items that fail stop here | `fm_match()` | done (v0) |
 | 2b | **Cooking / preservation / physical form** compared, ranked, optional cut-off | `fm_match()` | done (v0) |
 | 2c | **Other facets** (part, maturity, fat, additive) | `fm_match()` | done (v0) |
-| 3 | Component scores and hierarchical sort (banded by default) | `fm_score()` | done (v0) |
+| 3 | Component scores and hierarchical sort (banded by default) | `fm_rerank()` | done (v0) |
 | 4 | Export review workbook; reviewers select, code and comment | `fm_review_export()` | done (v0) |
 | 5 | Import, validate, append to decision log; repeat for more rounds | `fm_review_import()` | done (v0) |
 

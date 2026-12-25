@@ -23,7 +23,7 @@
 #' 2. Match           (a) identity gate                      fm_match()
 #'                    (b) cooking / preservation / physical
 #'                    (c) other facets
-#' 3. Score and rank  component scores, sorted               fm_score()
+#' 3. Score and rank  component scores, sorted               fm_rerank()
 #' 4. Review          export -> comment, select, code ->     fm_review_export()
 #'                    import -> decision log (repeatable)    fm_review_import()
 #' }

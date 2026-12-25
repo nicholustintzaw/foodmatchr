@@ -56,7 +56,7 @@ fig("pkg_fig1_workflow.png")
 | 0 | Prepare each list: code as text, English name, local name in its own column, flags; quality checks with their rows | analyst | `fm_check_input()`, `fm_qc_check()`, `fm_write_qc()`, `fm_registry_ids()`; helpers `fm_name_key()`, `fm_namesim()`, `fm_nearest()`, `fm_flag_share()`, `fm_write_csv()` |
 | 1 | Fix the matching unit and the scope | team, coded in the script | (user script) |
 | 2 | Break names into facets on both lists, with one lexicon | package | `fm_lexicon()`, `fm_facets()` |
-| 3 | Match in a hierarchy and keep the top *k* per query row | package; cut-offs set by the user | `fm_match()`, `fm_score()` |
+| 3 | Match in a hierarchy and keep the top *k* per query row | package; cut-offs set by the user | `fm_match()`, `fm_rerank()` |
 | 2-4 | The same in one call, with result files | package | `fm_run_match()` |
 | 4 | Export a review workbook | package | `fm_review_export()` |
 | — | Select, code and comment | reviewers | Excel |
@@ -326,13 +326,13 @@ How to read this:
 $$\text{total} = w_{\text{identity}} \cdot \text{identity} + w_{\text{form}} \cdot \text{form} + w_{\text{other}} \cdot \text{other}$$
 
 With the banded sort, form can re-order candidates of similar identity but
-never lifts a weak identity above a strong one. `fm_score()` re-scores and
+never lifts a weak identity above a strong one. `fm_rerank()` re-scores and
 re-sorts an existing candidate table, for example to test other weights:
 
 ```{r rescore}
-alt <- fm_score(m$candidates,
-                weights = c(identity = 0.5, form = 0.4, other = 0.1),
-                sort = "weighted")
+alt <- fm_rerank(m$candidates,
+                 weights = c(identity = 0.5, form = 0.4, other = 0.1),
+                 sort = "weighted")
 kable(alt[alt$query_code == "D002",
           c("query_name", "rank", "ref_name", "total")], row.names = FALSE,
       caption = paste0("Egg, hen, poached with weights 0.5 / 0.4 / 0.1 ",
@@ -761,7 +761,7 @@ What it does not establish:
 | `fm_facets()` | 2 | facets for a list (`descriptors =` for tag columns) |
 | `fm_compare_facets()` | 3 | five-state facet comparison |
 | `fm_match()` | 3 | hierarchical matching: candidates + no-identity list |
-| `fm_score()` | 3 | re-score or re-sort with other weights |
+| `fm_rerank()` | 3 | re-score or re-sort with other weights |
 | `fm_run_match()` | 2-4 | facets, match, result files with trace columns, review workbook |
 | `fm_review_export()` | 4 | write the review workbook: metadata, instructions, review, match codes, reference list, settings (`list_labels`, `column_notes`, `ref_list`, `drop`, `col_order`, `candidate_flag`; `decision_log =` for later rounds) |
 | `fm_match_codes()` | 4-6 | the match code list |

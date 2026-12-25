@@ -35,7 +35,7 @@ benchmark on past decisions).}
 
 \item{k}{Maximum candidates kept per query item after sorting.}
 
-\item{weights, sort, identity_band}{Passed to \code{\link[=fm_score]{fm_score()}}.}
+\item{weights, sort, identity_band}{Passed to \code{\link[=fm_rerank]{fm_rerank()}}.}
 
 \item{string_weight}{Share (0-1) of the identity score taken from string
 similarity of the identity tokens. The rest comes from IDF-weighted

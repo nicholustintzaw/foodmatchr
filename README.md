@@ -44,7 +44,7 @@ Reference **tag columns** (Intake `tag1` / `tag2`) are read into the same facets
                       (b) cooking / preservation / physical / processing
                       (c) other facets
                       cut-offs at each level set by the user
-3. Score and rank     identity, form, other scores, sorted     fm_score()
+3. Score and rank     identity, form, other scores, sorted     fm_rerank()
 4. Review             export -> select, code, comment          fm_review_export()
 5. Review QC          check each reviewed workbook, fix,       fm_review_qc()
                       open queries -> next round               fm_review_import()

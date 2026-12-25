@@ -1,5 +1,9 @@
 # foodmatchr (development version)
 
+## 2026-12-25: public interface (#9)
+
+* `fm_score()` is renamed `fm_rerank()`, because genieclust exports a function called `fm_score()` (#7). Arguments and results are unchanged. `fm_score()` still works for now but gives a deprecation warning; it will be removed in a later version.
+
 ## 2026-12-22: rOpenSci pre-submission check
 
 * New GitHub Actions workflow `pkgcheck.yaml` that runs rOpenSci's pre-submission check (`pkgcheck()`) on pull requests, by hand, and after R-CMD-check on `main`, posting the results to one issue ("pkgcheck results"); a pkgcheck badge in the README, and a note in the contributing guide on why the full check runs on GitHub rather than on Windows (#24).
