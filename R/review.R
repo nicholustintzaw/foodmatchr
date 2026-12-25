@@ -256,75 +256,11 @@ fm_review_import <- function(file, decision_log = NULL,
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
   .fm_check_review_sheet(rev, file, "fm_review_import()")
-  if (!"query_code" %in% names(rev))
-    rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
-  for (cc in setdiff(.fm_reviewer_cols, names(rev))) rev[[cc]] <- NA
-  for (cc in .fm_text_cols) rev[[cc]] <- as.character(rev[[cc]])
-  rev$select_final <- suppressWarnings(as.integer(rev$select_final))
-  rev$match_code <- suppressWarnings(as.integer(rev$match_code))
-  codes <- fm_match_codes()
-
-  sel <- rev[!is.na(rev$select_final) & rev$select_final == 1, ]
-  items <- unique(rev$query_code)
-  report <- data.frame(query_code = items, status = "open",
-                       reason = "no selection", stringsAsFactors = FALSE)
-  blank <- function(v) is.na(v) | trimws(v) == ""
-  ok_rows <- list()
-  for (q in unique(sel$query_code)) {
-    s <- sel[sel$query_code == q, ]
-    err <- character(0)
-    if (anyNA(s$match_code) || !all(s$match_code %in% codes$code))
-      err <- c(err, "missing or invalid match_code")
-    # match codes can be empty (NA): %in% treats NA as "no", where == would
-    # give NA
-    if (!allow_multi && nrow(s) > 1 &&
-        !all(s$match_code %in% 5)) # nolint: scalar_in_linter.
-      err <- c(err, "several rows selected without match_code 5")
-    man_bad <- s$row_type == "manual_entry" & blank(s$manual_ref_code) &
-      !(s$match_code %in% 9) # nolint: scalar_in_linter.
-    if (any(man_bad))
-      err <- c(err, "manual row selected without manual_ref_code")
-    needs_note <- s$match_code %in% c(3, 4) & blank(s$comment) &
-      blank(s$assumption_note)
-    if (any(needs_note))
-      err <- c(err, "code 3/4 without comment or assumption_note")
-    needs_final <- s$match_code %in% c(3, 4) & blank(s$final_note)
-    if (any(needs_final)) err <- c(err, "code 3/4 without final_note")
-    if (length(err)) {
-      report$status[report$query_code == q] <- "error"
-      report$reason[report$query_code == q] <- paste(err, collapse = "; ")
-    } else {
-      report$status[report$query_code == q] <- "imported"
-      report$reason[report$query_code == q] <- ""
-      ok_rows[[q]] <- s
-    }
-  }
-
-  new <- if (length(ok_rows)) do.call(rbind, ok_rows) else sel[0, ]
-  if (nrow(new)) {
-    is_man <- new$row_type == "manual_entry"
-    new$ref_code[is_man] <- new$manual_ref_code[is_man]
-    new$ref_name[is_man] <-
-      if ("manual_ref_name" %in% names(new)) new$manual_ref_name[is_man] else NA
-    um <- new$match_code %in% 9 # nolint: scalar_in_linter. NA-safe
-    new$ref_code[um] <- NA; new$ref_name[um] <- NA
-  }
-  log_new <- data.frame(
-    query_code = new$query_code, query_name = new$query_name,
-    ref_code = new$ref_code, ref_name = new$ref_name,
-    match_code = new$match_code,
-    match_label = codes$label[match(new$match_code, codes$code)],
-    source_row = new$row_type,
-    form_gap = if ("form_gap" %in% names(new)) new$form_gap else NA,
-    form_gap_note = new$form_gap_note, assumption_note = new$assumption_note,
-    comment = new$comment, expert_question = new$expert_question,
-    expert_response = new$expert_response, reviewer = new$reviewer,
-    review_date = new$review_date, final_note = new$final_note,
-    final_reviewer = new$final_reviewer, final_date = new$final_date,
-    round = as.character(new$round),
-    reference_version = reference_version,
-    imported_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
-    source_file = basename(file), stringsAsFactors = FALSE)
+  rev <- .fm_import_prepare(rev)
+  sel <- .fm_import_selected(rev, allow_multi)
+  report <- sel$report
+  log_new <- .fm_import_log_rows(.fm_import_final_ref(sel$new),
+                                 reference_version, file)
 
   old <- .fm_read_log(decision_log)
   log <- if (is.null(old)) log_new else .fm_bind_fill(old, log_new)

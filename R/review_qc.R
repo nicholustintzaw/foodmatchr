@@ -236,75 +236,30 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL,
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   miss <- files[!file.exists(files)]
   if (length(miss)) stop("Workbook not found: ", toString(miss), call. = FALSE)
-  if (check) for (f in files) {
-    q <- fm_review_qc(f, groups = groups, ref_codes = ref_codes,
-                      ref_list_sheet = ref_list_sheet,
-                      whole_level = whole_level)
-    stop_rows <- vapply(q$checks, function(k)
-      if (k$level == "stop" && k$name != "review_no_decision")
-        nrow(k$data) else 0, numeric(1))
-    if (sum(stop_rows) > 0) {
-      nm <- vapply(q$checks, `[[`, character(1), "name")[stop_rows > 0]
-      stop(basename(f), ": ", sum(stop_rows), " stop-level rows (",
-           toString(nm),
-           "). Run fm_review_qc(), fix the workbook and rerun.", call. = FALSE)
-    }
-  }
-  log <- NULL; rep <- list(); all_q <- NULL
-  for (f in files) {
-    imp <- suppressMessages(fm_review_import(f, decision_log = log,
-                                             reference_version =
-                                               reference_version,
-                                             allow_multi = allow_multi))
-    if (any(imp$report$status == "error"))
-      stop(basename(f), ": import errors (",
-           paste(unique(imp$report$reason[imp$report$status == "error"]),
-                 collapse = "; "),
-           ")", call. = FALSE)
-    log <- imp$log
-    rep[[f]] <- cbind(imp$report, source_file = basename(f))
-    rv <- openxlsx::read.xlsx(f, sheet = "review", detectDates = FALSE)
-    qc <- if ("query_code" %in% names(rv)) as.character(rv$query_code) else
-      sub("[|][^|]*$", "", as.character(rv$review_id))
-    all_q <- rbind(all_q, data.frame(query_code = qc,
-                                     query_name = as.character(rv$query_name),
-                                     stringsAsFactors = FALSE))
-  }
-  report <- do.call(rbind, rep); rownames(report) <- NULL
+  if (check) for (f in files)
+    .fm_consolidate_qc(f, groups, ref_codes, ref_list_sheet, whole_level)
+  imp <- .fm_consolidate_import(files, reference_version, allow_multi)
+  log <- imp$log
   dec <- if (is.null(log)) NULL else fm_current_decisions(log)
   if (is.null(dec) || !nrow(dec))
     stop("No decisions to consolidate.", call. = FALSE)
 
-  qs <- all_q[!duplicated(all_q$query_code), ]
-  g <- .fm_assign_groups(qs$query_code, groups)
-  qs$group <- g$group; qs$level <- g$level
-  qs$n_selected <- as.integer(
-    table(factor(dec$query_code, levels = qs$query_code))[qs$query_code])
-  qs$answered <- qs$n_selected > 0
-  st <- .fm_group_status(qs, whole_level)
+  st <- .fm_consolidate_status(imp$all_q, dec, groups, whole_level)
   open <- st$group[!st$answered]
   if (require_complete && length(open))
     stop(length(open), " group(s) still unanswered after the last round, e.g. ",
          toString(utils::head(open, 5)), ". Run another review round.",
          call. = FALSE)
 
-  gd <- .fm_assign_groups(dec$query_code, groups)
-  dec$group <- gd$group; dec$level <- gd$level
-  dec$n_ref_items <- as.integer(table(dec$query_code)[dec$query_code])
-  dec$status <- NULL
-  first <- c("query_code", "group", "level", "query_name", "ref_code",
-             "ref_name", "match_code",
-             "match_label", "n_ref_items")
-  dec <- dec[order(dec$query_code, dec$ref_code, method = "radix"),
-             c(first, setdiff(names(dec), first))]
-  rownames(dec) <- NULL
+  dec <- .fm_consolidate_decisions(dec, groups)
   if (!is.null(log_file)) fm_write_csv(log, log_file)
   message("fm_review_consolidate(): ", length(unique(dec$query_code)),
           " queries decided (", nrow(dec),
           " rows; ", sum(dec$n_ref_items > 1),
           " rows of queries with several reference items); ",
           sum(st$answered), " of ", nrow(st), " groups answered")
-  structure(list(decisions = dec, log = log, status = st, report = report),
+  structure(list(decisions = dec, log = log, status = st,
+                 report = imp$report),
             class = "fm_review_consolidate")
 }
 

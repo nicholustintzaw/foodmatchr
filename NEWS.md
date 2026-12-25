@@ -6,6 +6,8 @@
 
 * `fm_review_qc()` is split the same way (new file `R/review_qc_checks.R`): prepare the sheet, flag the rows, build the tables, then the 16 checks in four groups. The QC results are unchanged.
 
+* `fm_review_import()` and `fm_review_consolidate()` are split the same way (new file `R/review_import.R`): check the selected rows of each item, build the decision-log rows, then, for consolidation, run the QC, import the rounds in order, compute the group status and sort the decisions. Results, error messages and the decision log are unchanged.
+
 ## 2026-12-25: one definition of the review workbook (#10)
 
 * The columns of the review sheet are defined in one internal table (`R/review_schema.R`), read by `fm_review_export()`, the metadata sheet, `fm_review_import()` and `fm_review_qc()`. Adding a reviewer column is now one change in one place. The exported workbook is unchanged.
