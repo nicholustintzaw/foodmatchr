@@ -409,8 +409,10 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #'   several selected rows with any match code; all are imported. If `FALSE`,
 #'   several selected rows are an error unless all have `match_code` 5. This
 #'   is the rule [fm_review_consolidate()] applies by default.
-#' @return A list with `log` (the updated decision log), `report` (one row
-#'   per item: imported / open / error and the reason) and `summary`.
+#' @return A list of class `fm_review_import` with `log` (the updated
+#'   decision log), `report` (one row per item: imported / open / error and
+#'   the reason) and `summary`. Printing it shows the counts and the items
+#'   with errors.
 #' @examples
 #' if (requireNamespace("openxlsx", quietly = TRUE)) {
 #'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
@@ -538,7 +540,8 @@ fm_review_import <- function(file, decision_log = NULL,
   summ <- table(factor(report$status, levels = c("imported", "open", "error")))
   message("fm_review_import(): ", summ[["imported"]], " imported, ",
           summ[["open"]], " open, ", summ[["error"]], " with errors")
-  list(log = log, report = report, summary = summ)
+  structure(list(log = log, report = report, summary = summ),
+            class = "fm_review_import")
 }
 
 #' Current decision per item from a decision log

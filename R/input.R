@@ -21,7 +21,9 @@
 #' @param name_local Optional name of the local-language name column.
 #'
 #' @return Invisibly, a data frame of issues with columns `row`, `code`,
-#'   `check` and `detail`. A summary is printed.
+#'   `check` and `detail`, of class `fm_input_check`. A summary is printed
+#'   when the function runs, and again (with the first rows) when the result
+#'   is printed.
 #' @export
 #' @examples
 #' diet <- read.csv(system.file("extdata", "examples", "example_diet.csv",
@@ -94,5 +96,6 @@ fm_check_input <- function(data, code, name, name_local = NULL) {
   } else {
     cat("  no issues found\n")
   }
+  class(out) <- c("fm_input_check", "data.frame")
   invisible(out)
 }

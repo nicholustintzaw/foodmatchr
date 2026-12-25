@@ -17,7 +17,9 @@ fm_check_input(data, code, name, name_local = NULL)
 }
 \value{
 Invisibly, a data frame of issues with columns \code{row}, \code{code},
-\code{check} and \code{detail}. A summary is printed.
+\code{check} and \code{detail}, of class \code{fm_input_check}. A summary is printed
+when the function runs, and again (with the first rows) when the result
+is printed.
 }
 \description{
 The matching step expects each food list to arrive with \strong{an English food

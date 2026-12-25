@@ -229,3 +229,19 @@ test_that(paste0("final note: codes 3/4 need reason and final note; ",
                     names(imp$log)))
   expect_false("my_note" %in% names(imp$log))
 })
+
+test_that("QC, import and consolidation results have a class and print", {
+  w <- reviewed(); save_rev(w$f, w$x)
+  qc <- fm_review_qc(w$f)
+  expect_s3_class(qc, "fm_review_qc")
+  expect_output(print(qc), "stop-level rows   : 0")
+  imp <- suppressMessages(fm_review_import(w$f))
+  expect_s3_class(imp, "fm_review_import")
+  expect_output(print(imp), "with errors       : 0")
+  fin <- suppressMessages(fm_review_consolidate(w$f))
+  expect_s3_class(fin, "fm_review_consolidate")
+  expect_output(print(fin), "groups answered")
+  # the contents are unchanged: plain list access still works
+  expect_named(fin, c("decisions", "log", "status", "report"))
+  expect_s3_class(fin$decisions, "data.frame")
+})

@@ -30,8 +30,10 @@ several selected rows are an error unless all have \code{match_code} 5. This
 is the rule \code{\link[=fm_review_consolidate]{fm_review_consolidate()}} applies by default.}
 }
 \value{
-A list with \code{log} (the updated decision log), \code{report} (one row
-per item: imported / open / error and the reason) and \code{summary}.
+A list of class \code{fm_review_import} with \code{log} (the updated
+decision log), \code{report} (one row per item: imported / open / error and
+the reason) and \code{summary}. Printing it shows the counts and the items
+with errors.
 }
 \description{
 Reads the \code{review} sheet of a workbook written by \code{\link[=fm_review_export]{fm_review_export()}},

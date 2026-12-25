@@ -46,9 +46,11 @@ listed.}
 needed for \code{note_codes} (any one of them); \code{NULL} to not require it.}
 }
 \value{
-A list: \code{checks} (list of \code{\link[=fm_qc_check]{fm_qc_check()}} objects), \code{selected}
-(the \code{review_selected_all} rows), \code{status} (one row per group) and
-\code{n_stop} (number of stop-level rows).
+A list of class \code{fm_review_qc}: \code{checks} (list of \code{\link[=fm_qc_check]{fm_qc_check()}}
+objects), \code{selected} (the \code{review_selected_all} rows), \code{status} (one row
+per group) and \code{n_stop} (number of stop-level rows). Printing it shows
+the counts, the stop- and review-level checks with rows, and what to do
+next.
 }
 \description{
 Checks the reviewer input of a workbook written by \code{\link[=fm_review_export]{fm_review_export()}}

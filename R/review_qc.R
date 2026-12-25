@@ -68,9 +68,11 @@
 #' @param note_cols Columns that count as a reason (any one of them).
 #' @param final_note_cols Columns that count as the final note, also
 #'   needed for `note_codes` (any one of them); `NULL` to not require it.
-#' @return A list: `checks` (list of [fm_qc_check()] objects), `selected`
-#'   (the `review_selected_all` rows), `status` (one row per group) and
-#'   `n_stop` (number of stop-level rows).
+#' @return A list of class `fm_review_qc`: `checks` (list of [fm_qc_check()]
+#'   objects), `selected` (the `review_selected_all` rows), `status` (one row
+#'   per group) and `n_stop` (number of stop-level rows). Printing it shows
+#'   the counts, the stop- and review-level checks with rows, and what to do
+#'   next.
 #' @seealso [fm_review_consolidate()] to build the final decisions once the
 #'   stop-level checks are empty.
 #' @export
@@ -354,7 +356,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
   lv <- vapply(checks, `[[`, character(1), "level")
   n_stop <- sum(vapply(checks[lv == "stop"], function(k) nrow(k$data),
                        numeric(1)))
-  list(checks = checks, selected = selected, status = st, n_stop = n_stop)
+  structure(list(checks = checks, selected = selected, status = st,
+                 n_stop = n_stop), class = "fm_review_qc")
 }
 
 #' Consolidate the reviewed workbooks of all rounds into the final decisions
@@ -387,10 +390,11 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
 #' @param check Run [fm_review_qc()] on each workbook first.
 #' @param require_complete Stop when a group is unanswered after the last round.
 #' @param log_file Optional CSV path for the decision log.
-#' @return A list: `decisions` (one row per query x chosen reference item, with
-#'   `group`, `level` and `n_ref_items`), `log` (all imported rows, all
-#'   rounds), `status` (one row per group, across rounds) and `report` (the
-#'   import report of each round, with a `source_file` column).
+#' @return A list of class `fm_review_consolidate`: `decisions` (one row per
+#'   query x chosen reference item, with `group`, `level` and `n_ref_items`),
+#'   `log` (all imported rows, all rounds), `status` (one row per group,
+#'   across rounds) and `report` (the import report of each round, with a
+#'   `source_file` column). Printing it shows the counts and the match codes.
 #' @export
 #' @examples
 #' if (requireNamespace("openxlsx", quietly = TRUE)) {
@@ -507,7 +511,8 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL,
           " rows; ", sum(dec$n_ref_items > 1),
           " rows of queries with several reference items); ",
           sum(st$answered), " of ", nrow(st), " groups answered")
-  list(decisions = dec, log = log, status = st, report = report)
+  structure(list(decisions = dec, log = log, status = st, report = report),
+            class = "fm_review_consolidate")
 }
 
 # ---- internal ----------------------------------------------------------------

@@ -35,10 +35,11 @@ code (see above). Default \code{FALSE}: only with \code{match_code} 5.}
 \item{log_file}{Optional CSV path for the decision log.}
 }
 \value{
-A list: \code{decisions} (one row per query x chosen reference item, with
-\code{group}, \code{level} and \code{n_ref_items}), \code{log} (all imported rows, all
-rounds), \code{status} (one row per group, across rounds) and \code{report} (the
-import report of each round, with a \code{source_file} column).
+A list of class \code{fm_review_consolidate}: \code{decisions} (one row per
+query x chosen reference item, with \code{group}, \code{level} and \code{n_ref_items}),
+\code{log} (all imported rows, all rounds), \code{status} (one row per group,
+across rounds) and \code{report} (the import report of each round, with a
+\code{source_file} column). Printing it shows the counts and the match codes.
 }
 \description{
 Run when the review is finished (after \code{\link[=fm_review_qc]{fm_review_qc()}} shows no stop-level

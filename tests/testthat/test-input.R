@@ -35,3 +35,14 @@ test_that("lexicon and match codes load", {
 test_that("fm_match requires a user-set identity cut-off", {
   expect_error(fm_match(NULL, NULL), "identity_min")
 })
+
+test_that("fm_check_input result is a data frame that prints a summary", {
+  df <- data.frame(code = c(1, 2), name_en = c("Rice", "Rice"),
+                   stringsAsFactors = FALSE)
+  capture.output({
+    res <- fm_check_input(df, code = "code", name = "name_en")
+  })
+  expect_s3_class(res, c("fm_input_check", "data.frame"))
+  expect_output(print(res), "<fm_input_check>")
+  expect_output(print(res), "code_not_text")
+})

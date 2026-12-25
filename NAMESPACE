@@ -2,7 +2,11 @@
 
 S3method(print,fm_candidates)
 S3method(print,fm_facets)
+S3method(print,fm_input_check)
 S3method(print,fm_lexicon)
+S3method(print,fm_review_consolidate)
+S3method(print,fm_review_import)
+S3method(print,fm_review_qc)
 export(fm_check_input)
 export(fm_clean)
 export(fm_compare_facets)
