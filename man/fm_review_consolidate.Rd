@@ -11,7 +11,7 @@ fm_review_consolidate(
   ref_list_sheet = NULL,
   whole_level = "whole_item",
   reference_version = NA_character_,
-  allow_multi = TRUE,
+  allow_multi = FALSE,
   check = TRUE,
   require_complete = TRUE,
   log_file = NULL
@@ -25,7 +25,8 @@ fm_review_consolidate(
 \item{reference_version}{Label of the reference list version, kept in the
 log.}
 
-\item{allow_multi}{Keep several selected rows per query (see above).}
+\item{allow_multi}{Keep several selected rows per query with any match
+code (see above). Default \code{FALSE}: only with \code{match_code} 5.}
 
 \item{check}{Run \code{\link[=fm_review_qc]{fm_review_qc()}} on each workbook first.}
 
@@ -52,10 +53,13 @@ With \code{check = TRUE} (default) each workbook is first checked with
 other than open queries, or if a group is still unanswered after the last
 round (\code{require_complete = TRUE}). Nothing is written in that case.
 
-Several selected rows per query are kept (\code{allow_multi = TRUE}), e.g.
-several reference items whose values are averaged after a team decision;
-\code{n_ref_items} gives their number. Unmatched decisions (code 9) have an empty
-\code{ref_code}.
+At this final stage a query may have several selected rows only when the
+reviewer gave all of them \code{match_code} 5 (multiple match); otherwise the
+function stops with the import errors (\code{allow_multi = FALSE}, default).
+Set \code{allow_multi = TRUE} to keep several selected rows with any code, e.g.
+several reference items whose values are averaged after a team decision.
+\code{n_ref_items} gives the number of reference items per query. Unmatched
+decisions (code 9) have an empty \code{ref_code}.
 }
 \examples{
 if (requireNamespace("openxlsx", quietly = TRUE)) {

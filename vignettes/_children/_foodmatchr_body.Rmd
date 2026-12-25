@@ -564,10 +564,11 @@ rv2 <- fm_review_export(m2, wb2, decision_log = imp$log, round = 2,
 setdiff(unique(rv$query_code), unique(rv2$query_code))
 ```
 
-`fm_review_import()` reads the selected rows, checks them (one selection per
-query unless `allow_multi = TRUE` or code 5, a valid code, a manual code, a
-rationale for codes 3 and 4) and appends them to the decision log. It is the
-building block of step 6.
+`fm_review_import()` reads the selected rows, checks them (a valid code, a
+manual code, a rationale for codes 3 and 4) and appends them to the decision
+log. During the review it accepts several selected rows per query
+(`allow_multi = TRUE`, default), because the team may still be deciding. It is
+the building block of step 6.
 
 In round 2 every open query is answered: here, with the manual row and code 9.
 The QC of round 2 has no stop-level rows.
@@ -588,9 +589,11 @@ final decisions from the workbooks of **all rounds**, in order. It checks each
 workbook again with `fm_review_qc()` and stops if any has stop-level rows (open
 queries of an earlier round are fine when a later round answers them), imports
 every round into one decision log, keeps the latest decision per query and
-stops if a query (or group) is still unanswered. Queries with several selected
-reference items are kept (`n_ref_items` > 1) for a value rule such as an
-average.
+stops if a query (or group) is still unanswered. At this stage a query may
+keep several selected reference items only when the reviewer coded them 5
+(multiple match); otherwise consolidation stops (`allow_multi = FALSE`,
+default). With `allow_multi = TRUE` several items with any code are kept
+(`n_ref_items` > 1), for a value rule such as an average.
 
 ```{r consolidate}
 fin <- fm_review_consolidate(

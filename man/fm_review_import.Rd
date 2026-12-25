@@ -9,7 +9,7 @@ fm_review_import(
   decision_log = NULL,
   reference_version = NA_character_,
   log_file = NULL,
-  allow_multi = FALSE
+  allow_multi = TRUE
 )
 }
 \arguments{
@@ -24,9 +24,10 @@ example the Intake / EI file name or date).}
 \item{log_file}{Optional CSV path; if given, the updated log is written
 there.}
 
-\item{allow_multi}{If \code{TRUE}, an item may have several selected rows with
-any match code (for example several reference items whose prices are
-averaged, after a team decision); all are imported.}
+\item{allow_multi}{If \code{TRUE} (default, review stage), an item may have
+several selected rows with any match code; all are imported. If \code{FALSE},
+several selected rows are an error unless all have \code{match_code} 5. This
+is the rule \code{\link[=fm_review_consolidate]{fm_review_consolidate()}} applies by default.}
 }
 \value{
 A list with \code{log} (the updated decision log), \code{report} (one row
@@ -40,9 +41,10 @@ log.
 \details{
 Checks:
 \itemize{
-\item each item has at most one row with \code{select_final = 1}, unless all its
-selected rows have \code{match_code} 5 (multi-ingredient) or
-\code{allow_multi = TRUE};
+\item with \code{allow_multi = FALSE}, each item has at most one row with
+\code{select_final = 1}, unless all its selected rows have \code{match_code} 5
+(multiple match). The default, \code{allow_multi = TRUE}, accepts several
+selected rows, because the review may still be in progress;
 \item selected rows have a valid \code{match_code};
 \item a selected manual row has \code{manual_ref_code}, unless \code{match_code} is 9
 (unmatched);

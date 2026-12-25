@@ -334,7 +334,9 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
               "selected rows. One row per selected row."),
        mu, level = "review",
        action = paste0("Team decision: keep one item, or keep several (e.g. ",
-                       "average price); then update the workbook.")),
+                       "average price); then update the workbook. To keep ",
+                       "several at consolidation, give them match_code 5 ",
+                       "(or use allow_multi = TRUE).")),
     ck("review_selected_all",
        paste0("Every selected row with its final reference code (manual ",
               "code on manual rows; empty for unmatched) and rationale. One ",
@@ -368,16 +370,20 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
 #' other than open queries, or if a group is still unanswered after the last
 #' round (`require_complete = TRUE`). Nothing is written in that case.
 #'
-#' Several selected rows per query are kept (`allow_multi = TRUE`), e.g.
-#' several reference items whose values are averaged after a team decision;
-#' `n_ref_items` gives their number. Unmatched decisions (code 9) have an empty
-#' `ref_code`.
+#' At this final stage a query may have several selected rows only when the
+#' reviewer gave all of them `match_code` 5 (multiple match); otherwise the
+#' function stops with the import errors (`allow_multi = FALSE`, default).
+#' Set `allow_multi = TRUE` to keep several selected rows with any code, e.g.
+#' several reference items whose values are averaged after a team decision.
+#' `n_ref_items` gives the number of reference items per query. Unmatched
+#' decisions (code 9) have an empty `ref_code`.
 #'
 #' @param files Reviewed workbooks, one per round, in round order.
 #' @param groups,ref_codes,ref_list_sheet,whole_level As in [fm_review_qc()].
 #' @param reference_version Label of the reference list version, kept in the
 #'   log.
-#' @param allow_multi Keep several selected rows per query (see above).
+#' @param allow_multi Keep several selected rows per query with any match
+#'   code (see above). Default `FALSE`: only with `match_code` 5.
 #' @param check Run [fm_review_qc()] on each workbook first.
 #' @param require_complete Stop when a group is unanswered after the last round.
 #' @param log_file Optional CSV path for the decision log.
@@ -426,7 +432,7 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL,
                                   ref_list_sheet = NULL,
                                   whole_level = "whole_item",
                                   reference_version = NA_character_,
-                                  allow_multi = TRUE, check = TRUE,
+                                  allow_multi = FALSE, check = TRUE,
                                   require_complete = TRUE,
                                   log_file = NULL) {
   if (!requireNamespace("openxlsx", quietly = TRUE))

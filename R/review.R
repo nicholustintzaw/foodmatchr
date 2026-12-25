@@ -378,9 +378,10 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #' log.
 #'
 #' Checks:
-#' * each item has at most one row with `select_final = 1`, unless all its
-#'   selected rows have `match_code` 5 (multi-ingredient) or
-#'   `allow_multi = TRUE`;
+#' * with `allow_multi = FALSE`, each item has at most one row with
+#'   `select_final = 1`, unless all its selected rows have `match_code` 5
+#'   (multiple match). The default, `allow_multi = TRUE`, accepts several
+#'   selected rows, because the review may still be in progress;
 #' * selected rows have a valid `match_code`;
 #' * a selected manual row has `manual_ref_code`, unless `match_code` is 9
 #'   (unmatched);
@@ -404,9 +405,10 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #'   example the Intake / EI file name or date).
 #' @param log_file Optional CSV path; if given, the updated log is written
 #'   there.
-#' @param allow_multi If `TRUE`, an item may have several selected rows with
-#'   any match code (for example several reference items whose prices are
-#'   averaged, after a team decision); all are imported.
+#' @param allow_multi If `TRUE` (default, review stage), an item may have
+#'   several selected rows with any match code; all are imported. If `FALSE`,
+#'   several selected rows are an error unless all have `match_code` 5. This
+#'   is the rule [fm_review_consolidate()] applies by default.
 #' @return A list with `log` (the updated decision log), `report` (one row
 #'   per item: imported / open / error and the reason) and `summary`.
 #' @examples
@@ -443,7 +445,7 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #' @export
 fm_review_import <- function(file, decision_log = NULL,
                              reference_version = NA_character_,
-                             log_file = NULL, allow_multi = FALSE) {
+                             log_file = NULL, allow_multi = TRUE) {
   if (!requireNamespace("openxlsx", quietly = TRUE))
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
