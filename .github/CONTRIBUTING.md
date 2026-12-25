@@ -107,6 +107,12 @@ findings in the files you changed. The main rules:
 Use `# nolint` only where a rule cannot reasonably apply, name the rule, and
 say why, e.g. `library(foodmatchr) # nolint: library_require_linter. vignette setup`.
 
+The full `pkgcheck()` needs Universal Ctags and GNU Global, which have no
+official Windows builds, so it runs on GitHub instead: the **pkgcheck**
+workflow runs on every pull request (results in the Actions log), can be
+started by hand (Actions -> pkgcheck -> Run workflow), and runs after
+R-CMD-check on `main`, posting its results to the issue "pkgcheck results".
+
 ## Licence
 
 By contributing, you agree that your contribution is released under the

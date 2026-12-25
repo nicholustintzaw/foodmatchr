@@ -5,6 +5,7 @@
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![R-CMD-check](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/pkgdown.yaml)
+[![pkgcheck](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/pkgcheck.yaml/badge.svg)](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/pkgcheck.yaml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 

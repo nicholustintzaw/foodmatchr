@@ -1,0 +1,41 @@
+# Runs rOpenSci's pre-submission check, pkgcheck(), on GitHub (Linux).
+#
+# pkgcheck() needs Universal Ctags and GNU Global, which have no official
+# Windows builds, so the full check runs here rather than on a Windows PC.
+# Locally, lintr::lint_package() applies the same lint rules (see .lintr).
+#
+# When it runs:
+# - by hand: Actions -> pkgcheck -> Run workflow (any branch);
+# - on pull requests to main: results in the Actions log only, no issue;
+# - after R-CMD-check has finished on main: pkgcheck also looks at the
+#   status of the other workflows, so it waits for R-CMD-check rather than
+#   running alongside it. Results are posted to one issue, "pkgcheck
+#   results", which is updated on each run.
+#
+# Template: https://github.com/ropensci-review-tools/pkgcheck-action
+
+name: pkgcheck
+
+# cancel a running check when a newer one starts for the same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  workflow_run:
+    workflows: ["R-CMD-check"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  pkgcheck:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: ropensci-review-tools/pkgcheck-action@main
+        with:
+          issue-title: "pkgcheck results"
