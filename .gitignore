@@ -17,3 +17,8 @@ data-raw/private/
 # pkgdown site (built and published by .github/workflows/pkgdown.yaml)
 
 docs/
+
+# Vignette build leftovers
+vignettes/*.R
+vignettes/*.html
+vignettes/.build.timestamp

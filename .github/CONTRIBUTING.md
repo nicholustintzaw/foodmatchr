@@ -72,14 +72,12 @@ Every change is traceable from an issue to a commit:
 * **Website:** built by `pkgdown` from `_pkgdown.yml`; GitHub Actions publishes
   it on every push to `main`.
 
-## Stata twins
+## Scope
 
-Several workflow helpers have a Stata twin with the same rules and output (for
-example `fm_write_csv()` and `fm_export_csv`, `fm_registry_ids()` and
-`fm_registry_ids`). The Stata files are kept with the projects that use them,
-not in this repository. A change to such a helper must keep the R and Stata
-output identical (same files, same cells, same number formatting); say in the
-pull request whether the Stata twin needs the same change.
+The package matches two food lists that the user has prepared. Preparing the
+lists (codes, names, "other, specify" foods, ids) is done in the user's own
+scripts, outside the package. A pull request that adds a list-preparation
+helper is out of scope.
 
 ## Code style
 

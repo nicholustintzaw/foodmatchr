@@ -33,22 +33,13 @@ reference:
     contents:
       - foodmatchr-package
 
-  - title: Step 0 · Prepare and check each list
+  - title: Step 0 · Check each list
     desc: >
-      Input checks, QC workbooks with all observed rows, stable ids for foods
-      without a code, and helpers for preparation scripts. Each has a Stata twin
-      with the same output.
+      Input checks and QC workbooks with all observed rows.
     contents:
       - fm_check_input
       - fm_qc_check
       - fm_write_qc
-      - fm_registry_ids
-      - fm_name_key
-      - fm_namesim
-      - fm_nearest
-      - fm_flag_share
-      - fm_format_num
-      - fm_write_csv
 
   - title: Step 2 · Facets and lexicon
     desc: The same parser and lexicon on both lists.

@@ -22,14 +22,8 @@ The first sheet, \code{summary}, has one row per check: \code{check}, \code{leve
 \code{action}, \code{description}, \code{type} and \code{sheet}.
 Each check then has its own sheet with all its observed rows (header only
 when there are none). With \code{csv_dir}, each check is also written as
-\verb{<check>.csv} (with \code{\link[=fm_write_csv]{fm_write_csv()}}) and the summary as
-\verb{<workbook name>_summary.csv};
-these are the files compared with the Stata output.
-}
-\details{
-Stata twin: \code{fm_qc_init}, then \verb{fm_qc_add name, description() type() level() action() csvdir()} after each check (with the observed rows in
-memory), then
-\verb{fm_export_qc using file.xlsx [, csvdir()]}.
+\verb{<check>.csv} and the summary as \verb{<workbook name>_summary.csv} (UTF-8,
+missing values as empty cells).
 }
 \examples{
 f <- tempfile(fileext = ".xlsx")
