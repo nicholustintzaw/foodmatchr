@@ -60,7 +60,7 @@ before the decisions are consolidated, and returns the checks as
 \details{
 A row is \strong{selected} when \code{select_final = 1}. A query (\code{query_code}) is
 answered when it has at least one selected row. With \code{groups}, queries
-belong to a group (e.g. a diet item and its ingredients): a group with a
+belong to a group (rows that together describe one item): a group with a
 row of level \code{whole_level} is answered when that row is answered \strong{or}
 when all its other queries are; any other group is answered when all its
 queries are.
@@ -107,7 +107,7 @@ closes the exchange.
 \code{optional_note_codes} (9) and no rationale; optional.
 \item \code{review_multi_selected} (review): queries with more than one selected
 row, with all their selected rows, for a team decision (one item, or
-several, e.g. an average price).
+several).
 \item \code{review_selected_all} (info): every selected row with its final
 reference code (\code{final_ref_code}: the manual code on manual rows, empty
 for unmatched codes) and rationale.

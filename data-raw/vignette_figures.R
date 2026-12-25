@@ -71,9 +71,9 @@ save_fig <- function(name, width, height, draw) {
 
 # ---- Figure 1: steps and functions -------------------------------------------
 save_fig("pkg_fig1_workflow", 11, 10.5, function() {
-  box(24, 94.5, 36, 7, c("Query list", "items that need a code / value"),
+  box(24, 94.5, 36, 7, c("Query list", "items that need a match"),
       pal$data)
-  box(76, 94.5, 36, 7, c("Reference list", "items that carry the value"),
+  box(76, 94.5, 36, 7, c("Reference list", "items they are matched to"),
       pal$data)
   box(50, 82.3, 86, 9.6,
       c("Step 0 · Prepare and check each list (your script)",
@@ -86,7 +86,7 @@ save_fig("pkg_fig1_workflow", 11, 10.5, function() {
   arr(c(24, 24), c(91, 87.5)); arr(c(76, 76), c(91, 87.5))
   box(50, 70.5, 86, 7.5,
       c("Step 1 · Matching unit and scope (your script)",
-        paste0("one row per item, or per item × ingredient with a trace id",
+        paste0("what one query row is, with a trace id",
                " · blocks · rows left out or flagged")),
       pal$scope)
   arr(c(50, 50), c(77.5, 74.4))
@@ -123,9 +123,6 @@ save_fig("pkg_fig1_workflow", 11, 10.5, function() {
   box(30, 6, 46, 6, "Step 6 · Consolidate: fm_review_consolidate()", pal$rev,
       size = 10.5)
   arr(c(30, 30), c(14.9, 9.1))
-  box(77, 6, 38, 6, "Step 7 · Link the values (your script)", pal$final,
-      txt = "white", size = 10.5)
-  arr(c(53.2, 57.8), c(6, 6))
   grid.lines(unit(c(54.5, 56, 56, 54.5), "native"),
              unit(c(61.5, 61.5, 28, 28), "native"),
              gp = gpar(col = "#31a354", lwd = 2))
@@ -246,8 +243,6 @@ save_fig("pkg_fig4_review_loop", 11, 5.4, function() {
        col = "#756bb1", size = 10, just = "left")
   note(91.2, 42, "nothing open:", size = 9.5, col = "#555555", just = "left")
   note(91.2, 38.5, "step 6", size = 9.5, col = "#555555", just = "left")
-  note(30, 6, "→ step 7: link values", size = 10, col = "#1f5f8b",
-       face = "bold")
 })
 
 # ---- Figure 5: architecture --------------------------------------------------
@@ -256,7 +251,7 @@ save_fig("pkg_fig5_architecture", 11, 6, function() {
       c("Your workflow scripts (one per application)",
         paste0("read and prepare the two lists · choose matching unit, ",
                "scope and settings"),
-        "call the package · link values afterwards"), pal$scope)
+        "call the package · keep the final decisions"), pal$scope)
   box(25, 51, 40, 25,
       c("foodmatchr (R package)",
         "engine: fm_clean · fm_facets · fm_compare_facets",

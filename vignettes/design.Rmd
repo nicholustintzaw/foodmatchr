@@ -237,6 +237,5 @@ Exported functions by step:
 | 6 | `fm_review_consolidate()` | `files, groups, allow_multi = FALSE, ...` | final decisions, log and status of all rounds |
 | 6 | `fm_current_decisions()` | `decision_log` | latest decision per query |
 
-Step 1 (matching unit and scope) and step 7 (linking the values) are done in
-the user's own scripts. The step 0 helpers have Stata twins with the same
+Step 1 (matching unit and scope) is done in the user's own scripts. The step 0 helpers have Stata twins with the same
 output; whether all of them stay exported is still open.

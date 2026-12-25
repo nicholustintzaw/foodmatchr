@@ -11,8 +11,9 @@ development:
 home:
   title: Facet-based food-item matching with managed review
   description: >
-    Matches food items in dietary data to a reference list (food environment
-    prices, environmental impact or food composition databases) by breaking
+    Matches food items in dietary data to a reference list (for example another
+    survey's food list, or an environmental impact or food composition
+    database) by breaking
     every name into the same facets on both sides, proposing ranked and
     explained candidates, and running the manual review in recorded rounds.
 
