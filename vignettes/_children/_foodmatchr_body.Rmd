@@ -52,7 +52,7 @@ fig("pkg_fig1_workflow.png")
 
 | Step | What happens | Who decides | Function |
 |---|---|---|---|
-| 0 | Prepare each list: code as text, English name, local name in its own column, flags; quality checks with their rows | analyst | `fm_check_input()`, `fm_qc_check()`, `fm_write_qc()`, `fm_registry_ids()`; helpers `fm_name_key()`, `fm_namesim()`, `fm_nearest()`, `fm_flag_share()`, `fm_write_csv()` |
+| 0 | Prepare each list: code as text, English name, local name in its own column, flags; quality checks with their rows | analyst | `fm_check_input()`, `fm_qc_check()`, `fm_write_qc()` |
 | 1 | Fix the matching unit and the scope | team, coded in the script | (user script) |
 | 2 | Break names into facets on both lists, with one lexicon | package | `fm_lexicon()`, `fm_facets()` |
 | 3 | Match in a hierarchy and keep the top *k* per query row | package; cut-offs set by the user | `fm_match()`, `fm_rerank()` |
@@ -144,60 +144,12 @@ kable(smry, row.names = FALSE,
       caption = "The summary sheet written by fm_write_qc()")
 ```
 
-## Stable ids for foods without a code
+## Foods without a code
 
-Foods typed in an "other, specify" field have no code. `fm_registry_ids()`
-gives each one an id that stays the same in every run: the ids are kept in a
-registry CSV; a key seen before keeps its id, a new key gets the next number,
-and no id is renumbered or reused.
-
-```{r registry}
-reg <- file.path(tempdir(), "other_specify_registry.csv")
-run1 <- fm_registry_ids(data.frame(key = c("banh mi", "che")), "key", reg,
-                        prefix = "XX_OTH")
-run2 <- fm_registry_ids(data.frame(key = c("xoi", "banh mi")), "key", reg,
-                        prefix = "XX_OTH")
-run2      # "banh mi" keeps XX_OTH001; "xoi" is new
-```
-
-Use a name key (`fm_name_key()`) as the key, so spelling variants that differ
-only in case or punctuation share one id.
-
-## Helpers for preparation scripts
-
-These helpers were written for preparation steps that recur across lists.
-Each has a Stata twin with the same rules and output (see *R and Stata* below).
-
-```{r helpers}
-# a name key for comparing names: lower case, punctuation and tags out,
-# any script kept
-fm_name_key(c("Rice, white (boiled)*", "ወተት"))
-
-# edit-distance similarity and share of shared words between two names
-fm_namesim(c("Condensed milk", "Banana"),
-           c("Milk condensed sweetened", "Bananas"))
-
-# for each name in one list, the most similar name in another list
-# (e.g. a typed "other, specify" food -> the closest questionnaire item)
-typed  <- data.frame(code = c("O1", "O2"),
-                     name = c("Condensed milk", "Sticky rice cake"))
-listed <- data.frame(code = c("A", "B", "C"),
-                     name = c("Sweetened condensed milk", "Sticky rice",
-                              "Cake"))
-fm_nearest(typed, listed, code = "code", name = "name")
-
-# records and units with a flag, by group (e.g. share of outlets with an
-# "other" food, by module)
-rec <- data.frame(group = c("Dairy", "Dairy", "Dairy", "Fruit", "Fruit"),
-                  unit  = c("o1", "o2", "o2", "o1", "o3"),
-                  flag  = c(1, 0, 1, 0, 0))
-fm_flag_share(rec, "group", "unit", "flag",
-              flag_label = "other", unit_label = "outlet")
-```
-
-`fm_format_num()` writes numbers as fixed-decimal text and `fm_write_csv()`
-writes UTF-8 CSV with empty cells for missing values, so R and Stata outputs
-can be compared cell by cell.
+Foods typed in an "other, specify" field have no code. Give each one a code
+in the preparation script, before matching: every query row needs a code
+that stays the same from run to run, so review decisions can be traced back
+to it.
 
 # Step 1: matching unit and scope
 
@@ -641,36 +593,21 @@ list.files(out, recursive = TRUE)
 | `results/step2_no_identity_match.csv` | query rows with no candidate |
 | `review/<workbook>` | round-1 review workbook |
 
-# R and Stata
+# Where the code lives
 
-```{r fig5, echo=FALSE, out.width="85%", fig.alt="Where the code lives: user workflow scripts call the foodmatchr R package and optional Stata twins; the lexicon feeds the package; outputs are written by code"}
+```{r fig5, echo=FALSE, out.width="85%", fig.alt="Where the code lives: user workflow scripts prepare the lists and call the foodmatchr R package; the lexicon feeds the package; outputs are written by code"}
 fig("pkg_fig5_architecture.png")
 ```
-<div class="cap">Figure 5. Where the code lives. General code is in the package (and its Stata twins); data-specific rules stay in the user's workflow scripts.</div>
+<div class="cap">Figure 5. Where the code lives. General matching code is in the package; data-specific rules stay in the user's workflow scripts.</div>
 
-Preparation (steps 0-1) is often done in Stata. The helpers used there have
-Stata twins with the same rules and the same output files, so a team can
-prepare its lists in either tool. Matching and review (steps 2-6) are R only.
-The Stata twins are kept with the projects that use them; they are not part
-of this R package.
-
-| R function | Stata twin | Purpose |
-|---|---|---|
-| `fm_check_input()` | `fm_check_input_dta` | input problems report |
-| `fm_name_key()` | `fm_name_key` | name key for comparing |
-| `fm_namesim()` | `namesim` | edit-distance similarity and word share |
-| `fm_nearest()` | `fm_nearest` | most similar name in another list |
-| `fm_flag_share()` | `fm_flag_share` | records and units with a flag, by group |
-| `fm_qc_check()`, `fm_write_qc()` | `fm_qc_init`, `fm_qc_add`, `fm_export_qc` | QC workbook: summary + one sheet per check |
-| `fm_registry_ids()` | `fm_registry_ids` | stable ids from a registry file |
-| `fm_write_csv()`, `fm_format_num()` | `fm_export_csv`, `string()` | CSV output, fixed-decimal text |
+The user's scripts prepare the two lists (step 0) and set the matching unit
+and scope (step 1). The package does the matching, the review workbooks and
+their checks (steps 2-6).
 
 <div class="ok">
-**Rule for any workflow:** general helper code lives in the package or the
-Stata function folder, never in a workflow folder. Workflow scripts hold only
-data-specific rules: variable names, flags, the matching unit, the scope and the
-settings. If both R and Stata are used for a step, compare their outputs cell by
-cell.
+**Rule for any workflow:** workflow scripts hold only data-specific rules:
+variable names, flags, the matching unit, the scope and the settings. The
+matching itself is done by the package.
 </div>
 
 # Applying the package to a new pair of lists
@@ -700,8 +637,7 @@ What the package supports:
 
 * ranked, explained candidates for any two lists of food names;
 * a recorded, repeatable review with an audit trail;
-* QC workbooks that show the rows behind every count;
-* identical preparation outputs from R and Stata.
+* QC workbooks that show the rows behind every count.
 
 What it does not establish:
 
@@ -723,12 +659,6 @@ What it does not establish:
 |---|---|---|
 | `fm_check_input()` | 0 | report input problems (no changes) |
 | `fm_qc_check()`, `fm_write_qc()` | 0-5 | QC checks with all observed rows; QC workbook |
-| `fm_registry_ids()` | 0 | stable ids (e.g. for "other, specify" foods) |
-| `fm_name_key()` | 0-1 | name key for comparing (any script, digits kept) |
-| `fm_namesim()` | 0-1 | edit-distance similarity and word share |
-| `fm_nearest()` | 0 | most similar name in another list |
-| `fm_flag_share()` | 0 | records and units with a flag, by group |
-| `fm_format_num()`, `fm_write_csv()` | all | fixed-decimal text; UTF-8 CSV |
 | `fm_lexicon()` | 2 | load the lexicon tables (package copy or own folder) |
 | `fm_clean()` | 2 | the cleaning used inside `fm_facets()` |
 | `fm_facets()` | 2 | facets for a list (`descriptors =` for tag columns) |

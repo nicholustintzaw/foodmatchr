@@ -252,7 +252,7 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL,
          call. = FALSE)
 
   dec <- .fm_consolidate_decisions(dec, groups)
-  if (!is.null(log_file)) fm_write_csv(log, log_file)
+  if (!is.null(log_file)) .fm_csv(log, log_file)
   message("fm_review_consolidate(): ", length(unique(dec$query_code)),
           " queries decided (", nrow(dec),
           " rows; ", sum(dec$n_ref_items > 1),

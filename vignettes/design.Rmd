@@ -220,9 +220,6 @@ Exported functions by step:
 |---|---|---|---|
 | 0 | `fm_check_input()` | `data, code, name, name_local` | issues (data frame) |
 | 0 | `fm_qc_check()`, `fm_write_qc()` | `name, description, data, level`; `checks, file` | one QC check; QC workbook |
-| 0 | `fm_registry_ids()` | `items, key, file, prefix` | stable ids for items without a code |
-| 0 | `fm_name_key()`, `fm_namesim()`, `fm_nearest()` | names | name keys, similarity, nearest name |
-| 0 | `fm_flag_share()`, `fm_format_num()`, `fm_write_csv()` | data | flag shares; fixed-decimal text; UTF-8 CSV |
 | 2 | `fm_lexicon()` | `dir` | lexicon tables |
 | 2 | `fm_clean()` | `x` | cleaned names |
 | 2 | `fm_facets()` | `data, code, name, descriptors, lexicon, source` | facets, one row per item |
@@ -237,5 +234,5 @@ Exported functions by step:
 | 6 | `fm_review_consolidate()` | `files, groups, allow_multi = FALSE, ...` | final decisions, log and status of all rounds |
 | 6 | `fm_current_decisions()` | `decision_log` | latest decision per query |
 
-Step 1 (matching unit and scope) is done in the user's own scripts. The step 0 helpers have Stata twins with the same
-output; whether all of them stay exported is still open.
+Preparing the two lists and step 1 (matching unit and scope) are done in the
+user's own scripts. The package starts from the prepared lists.

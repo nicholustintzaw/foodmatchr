@@ -1,5 +1,15 @@
 # foodmatchr 0.0.0.9008
 
+## 2026-12-25: matching only, no list-preparation helpers (#32)
+
+* **Breaking:** the list-preparation helpers are removed: `fm_name_key()`, `fm_namesim()`, `fm_nearest()`, `fm_flag_share()`, `fm_format_num()`, `fm_registry_ids()` and `fm_write_csv()`. Preparing the two lists (codes, names, ids for foods without a code) is done in each project's own scripts, before the package is called. Scripts that used these functions need their own copy of them. The package keeps the input checks (`fm_check_input()`, `fm_qc_check()`, `fm_write_qc()`) and everything from facets to consolidation.
+
+* The CSV files written by `fm_write_qc(csv_dir =)` and the decision log of `fm_review_consolidate(log_file =)` are now written with `utils::write.csv()` directly (UTF-8, no row names, missing values as empty cells). The only difference: a large whole number may now be written in scientific notation (`1e+05` instead of `100000`); text columns are unchanged.
+
+* All mentions of Stata twins are removed from the help pages, the guide, the README, the website and the contributing guide. The section "R and Stata" of the guide is now "Where the code lives", and Figures 1 and 5 are redrawn. This replaces #13 (R and Stata parity), which is closed, and settles which helpers stay exported.
+
+* Build leftovers committed by mistake (`vignettes/foodmatchr.R`, `vignettes/design.R`, `vignettes/design.html`, `vignettes/.build.timestamp`) are removed and ignored.
+
 ## 2026-12-25: the package covers matching only (#12 closed)
 
 * The guide, the design notes, the figures and the website description now describe matching only: preparing the two lists, facets, candidates, review, QC and consolidation. The former step 7 (using the matched codes after consolidation) and the wording about ingredient shares are removed; what is done with the final decisions belongs to each project's own scripts.

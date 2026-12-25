@@ -12,8 +12,8 @@
 #         pkg_fig3_hierarchy.png     the matching hierarchy
 #         pkg_fig4_review_loop.png   export -> review -> QC -> next round /
 #                                    consolidate
-#         pkg_fig5_architecture.png  package, lexicon, Stata twins,
-#                                    user scripts
+#         pkg_fig5_architecture.png  user scripts, prepared lists,
+#                                    package, lexicon, outputs
 # =============================================================================
 library(grid) # nolint: library_require_linter. standalone script
 suppressPackageStartupMessages(
@@ -77,12 +77,9 @@ save_fig("pkg_fig1_workflow", 11, 10.5, function() {
       pal$data)
   box(50, 82.3, 86, 9.6,
       c("Step 0 · Prepare and check each list (your script)",
-        paste0("code as text · English name · local name · flags   →   ",
-               "fm_check_input()"),
-        paste0("helpers: fm_name_key() · fm_namesim() · fm_nearest() · ",
-               "fm_flag_share() · fm_write_csv()"),
-        paste0("QC workbooks: fm_qc_check() · fm_write_qc()   ·   ",
-               "stable ids: fm_registry_ids()")), pal$prep)
+        "code as text · English name · local name · flags",
+        paste0("checks: fm_check_input()   ·   ",
+               "QC workbooks: fm_qc_check() · fm_write_qc()")), pal$prep)
   arr(c(24, 24), c(91, 87.5)); arr(c(76, 76), c(91, 87.5))
   box(50, 70.5, 86, 7.5,
       c("Step 1 · Matching unit and scope (your script)",
@@ -258,19 +255,17 @@ save_fig("pkg_fig5_architecture", 11, 6, function() {
         "fm_match · fm_rerank · fm_run_match",
         "review: fm_review_export · fm_review_qc · fm_review_import",
         "fm_review_consolidate · fm_current_decisions · fm_match_codes",
-        "QC: fm_qc_check · fm_write_qc · fm_registry_ids",
-        "helpers: fm_check_input · fm_name_key · fm_namesim",
-        "fm_nearest · fm_flag_share · fm_format_num · fm_write_csv"),
+        "checks: fm_check_input · fm_qc_check · fm_write_qc"),
       pal$match, size = 10)
-  box(75, 51, 40, 25, c("Stata twins (optional)",
-                        "fm_check_input_dta · fm_name_key · fm_nearest",
-                        "fm_flag_share · fm_export_csv · namesim",
-                        "fm_qc_add · fm_export_qc · fm_registry_ids",
-                        "for the preparation steps (0-1)",
-                        "same rules, same output files"), pal$prep, size = 10)
+  box(75, 51, 40, 25, c("Prepared lists (from your scripts)",
+                        "query list: items that need a match",
+                        "reference list: items they are matched to",
+                        "one row per item · code as text · names",
+                        "matching unit and scope chosen (step 1)"),
+      pal$prep, size = 10)
   arr(c(25, 25), c(79.3, 62.7)); arr(c(75, 75), c(79.3, 62.7))
   grid.lines(unit(c(45.6, 54.4), "native"), unit(c(51, 51), "native"),
-             arrow = arrow(ends = "both", length = unit(2.4, "mm"),
+             arrow = arrow(ends = "first", length = unit(2.4, "mm"),
                            type = "closed"),
              gp = gpar(col = "#555555", fill = "#555555", lwd = 1.5))
   box(25, 15, 40, 12, c("Lexicon (inst/extdata/lexicon)",

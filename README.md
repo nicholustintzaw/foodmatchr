@@ -95,20 +95,15 @@ m <- fm_run_match(diet, ref, "code", "name_en", "code", "name_en", out_dir = "ou
                   workbook = "review_round1.xlsx", identity_min = 0.35, k = 10)
 ```
 
-## Workflow helpers
+## Input checks
 
-| R function | What it does | Stata twin (`Function_dofiles/foodmatchr_stata/`) |
-|---|---|---|
-| `fm_check_input()` | check a food list before matching | `fm_check_input_dta` |
-| `fm_name_key()` | name key for comparing (any script, digits kept) | `fm_name_key` |
-| `fm_namesim()` | edit-distance similarity and word share, row by row | `namesim` (`Function_dofiles/02_namesim.do`) |
-| `fm_nearest()` | most similar name in another list | `fm_nearest` |
-| `fm_flag_share()` | records and units with a flag, by group | `fm_flag_share` |
-| `fm_format_num()`, `fm_write_csv()` | fixed-decimal text; CSV output | `string()`, `fm_export_csv` |
-| `fm_qc_check()`, `fm_write_qc()` | QC workbook: summary sheet (with review level and action per check) + one sheet per check with all observed rows (and CSVs) | `fm_qc_init`, `fm_qc_add`, `fm_export_qc` |
-| `fm_registry_ids()` | stable ids from a registry file (known keys keep their id, new keys get the next number) | `fm_registry_ids` |
+| R function | What it does |
+|---|---|
+| `fm_check_input()` | check a food list before matching |
+| `fm_qc_check()`, `fm_write_qc()` | QC workbook: summary sheet (with review level and action per check) + one sheet per check with all observed rows (and CSVs) |
 
-The Stata twins give the same output as R, so a workflow step can be run in either.
+Preparing the two lists (codes, names, foods without a code) is done in your
+own scripts; the package starts from the prepared lists.
 
 ## Knowledge tables
 

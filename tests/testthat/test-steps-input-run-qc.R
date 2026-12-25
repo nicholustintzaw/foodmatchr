@@ -1,5 +1,5 @@
 # Unit tests for the internal steps of fm_check_input() (input.R),
-# fm_run_match() (run.R), fm_write_qc() and fm_registry_ids() (qc.R).
+# fm_run_match() (run.R) and fm_write_qc() (qc.R).
 
 test_that("input: one check's rows, or NULL", {
   expect_null(.fm_input_issue(c("A", "B"), integer(0), "x", "d"))
@@ -59,22 +59,10 @@ test_that("qc: summary table with default level and action", {
   expect_identical(s$sheet, c("one", "two"))
 })
 
-test_that("registry: read, check and number new keys", {
+test_that(".fm_csv writes UTF-8 with empty cells for missing values", {
   f <- tempfile(fileext = ".csv")
-  cols <- c("id", "key", "date_first_seen")
-  reg <- .fm_registry_read(f, cols, "VN")
-  expect_identical(nrow(reg), 0L)
-  expect_named(reg, cols)
-  add <- .fm_registry_new(reg, data.frame(k = c("a", "b")), c("a", "b"),
-                          c(TRUE, TRUE), NULL, "VN", 3, "2026-12-25")
-  expect_identical(add$id, c("VN001", "VN002"))
-  more <- .fm_registry_new(add, data.frame(k = "c", g = "x"), "c", TRUE,
-                           "g", "VN", 2, "2026-12-25")
-  expect_identical(more$id, "VN03")
-  expect_identical(more$g, "x")
-  fm_write_csv(add, f)
-  expect_identical(.fm_registry_read(f, cols, "VN")$id, c("VN001", "VN002"))
-  expect_error(.fm_registry_read(f, cols, "XX"), "without the prefix")
-  expect_error(.fm_registry_read(f, c(cols, "g"), "VN"),
-               "Registry columns must be")
+  .fm_csv(data.frame(code = c("01", NA), name = c("B\u00e1nh m\u00ec", "x")),
+          f)
+  expect_identical(readLines(f, encoding = "UTF-8"),
+                   c('"code","name"', '"01","B\u00e1nh m\u00ec"', ',"x"'))
 })
