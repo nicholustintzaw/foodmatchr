@@ -190,3 +190,53 @@ fm_match_codes()
 The decision log is an append-only CSV. It records the round, reviewer, date
 and reference-database version. Re-running after a reference update re-exports
 only new items and items whose candidates changed.
+
+## 8. Public interface (agreed December 2026)
+
+The sections above record the design discussion. This section records the
+public interface agreed before the package was called stable (issue #9). The
+old names were removed rather than kept as deprecated aliases, because the
+package had not been released.
+
+Naming rules:
+
+* The two lists are always `query` and `ref` (`fm_match(query, ref)`,
+  `fm_compare_facets(query, ref)`, `list_labels = c(query = , ref = )`),
+  as in the output columns `ref_code` and `ref_name`.
+* A function that takes **one list** names its columns `code` and `name`,
+  with no defaults (`fm_check_input()`, `fm_facets()`; a character vector
+  of names needs neither).
+* A function that takes **two lists** names their columns `query_code`,
+  `query_name`, `ref_code` and `ref_name` (`fm_run_match()`).
+* `fm_score()` became `fm_rerank()`, to avoid a clash with another package.
+* Several selected reference items per query: accepted while reviewing
+  (`fm_review_import(allow_multi = TRUE)`), and at consolidation only when
+  the reviewer coded them 5, multiple match
+  (`fm_review_consolidate(allow_multi = FALSE)`).
+
+Exported functions by step:
+
+| Step | Function | Main arguments | Returns |
+|---|---|---|---|
+| 0 | `fm_check_input()` | `data, code, name, name_local` | issues (data frame) |
+| 0 | `fm_qc_check()`, `fm_write_qc()` | `name, description, data, level`; `checks, file` | one QC check; QC workbook |
+| 0 | `fm_registry_ids()` | `items, key, file, prefix` | stable ids for items without a code |
+| 0 | `fm_name_key()`, `fm_namesim()`, `fm_nearest()` | names | name keys, similarity, nearest name |
+| 0 | `fm_flag_share()`, `fm_format_num()`, `fm_write_csv()` | data | flag shares; fixed-decimal text; UTF-8 CSV |
+| 2 | `fm_lexicon()` | `dir` | lexicon tables |
+| 2 | `fm_clean()` | `x` | cleaned names |
+| 2 | `fm_facets()` | `data, code, name, descriptors, lexicon, source` | facets, one row per item |
+| 3 | `fm_match()` | `query, ref, identity_min, ...` | candidates and items without an identity match |
+| 3 | `fm_compare_facets()` | `query, ref` | five-state facet comparison |
+| 3 | `fm_rerank()` | `candidates, weights, sort, identity_band` | candidates re-scored and re-ranked |
+| 2-4 | `fm_run_match()` | `query, ref, query_code, query_name, ref_code, ref_name, out_dir, workbook` | match, result files and review workbook in one call |
+| 4 | `fm_review_export()` | `x, file, list_labels, ...` | review workbook |
+| 4-6 | `fm_match_codes()` | `file` | match code list |
+| 5 | `fm_review_qc()` | `file, groups, ...` | QC checks of one reviewed workbook |
+| 5 | `fm_review_import()` | `file, decision_log, allow_multi = TRUE` | updated decision log and import report |
+| 6 | `fm_review_consolidate()` | `files, groups, allow_multi = FALSE, ...` | final decisions, log and status of all rounds |
+| 6 | `fm_current_decisions()` | `decision_log` | latest decision per query |
+
+Step 1 (matching unit and scope) and step 7 (linking the values) are done in
+the user's own scripts. The step 0 helpers have Stata twins with the same
+output; whether all of them stay exported is still open.

@@ -10,6 +10,8 @@
 
 * **Breaking:** `allow_multi` now follows the review stage. `fm_review_import()` defaults to `allow_multi = TRUE`: while the review is in progress, several selected rows per query are imported. `fm_review_consolidate()` defaults to `allow_multi = FALSE`: at the final stage, several selected rows are accepted only when the reviewer gave them all match code 5 (multiple match); otherwise consolidation stops with the import errors. The two defaults were the other way round before, so a finished review with several code-1 rows per query that consolidated silently now stops; give those rows code 5, keep one row, or set `allow_multi = TRUE` after a team decision. The `review_multi_selected` QC action now says this.
 
+* The agreed public interface (naming rules and every exported function by step) is a new last section of `vignette("design")`. The reference index on the website has one group per step: step 4 (review workbook), step 5 (review QC) and step 6 (consolidation) are now separate groups.
+
 ## 2026-12-22: rOpenSci pre-submission check
 
 * New GitHub Actions workflow `pkgcheck.yaml` that runs rOpenSci's pre-submission check (`pkgcheck()`) on pull requests, by hand, and after R-CMD-check on `main`, posting the results to one issue ("pkgcheck results"); a pkgcheck badge in the README, and a note in the contributing guide on why the full check runs on GitHub rather than on Windows (#24).
