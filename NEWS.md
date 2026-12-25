@@ -2,6 +2,8 @@
 
 ## 2026-12-22: rOpenSci pre-submission check
 
+* New GitHub Actions workflow `pkgcheck.yaml` that runs rOpenSci's pre-submission check (`pkgcheck()`) on pull requests, by hand, and after R-CMD-check on `main`, posting the results to one issue ("pkgcheck results"); a pkgcheck badge in the README, and a note in the contributing guide on why the full check runs on GitHub rather than on Windows (#24).
+
 * Code style (#8): a `.lintr` file with the lint rules of the rOpenSci pre-submission check (`goodpractice` 1.2.0), and a "Code style" section in the contributing guide. Help pages regenerated with roxygen2 8.1.1 (`DESCRIPTION` now records `Config/roxygen2/version`).
 
 * Maintainer details completed in `DESCRIPTION` (real email in place of the placeholder, ORCID added), and the copyright holder in `LICENSE` and `LICENSE.md` corrected to "foodmatchr authors" (#6).
