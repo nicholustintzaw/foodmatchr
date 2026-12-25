@@ -74,13 +74,6 @@ test_that("fm_rerank re-ranks without re-matching", {
   expect_true(all(tapply(rs$rank, rs$query_code, min) == 1))
 })
 
-test_that("fm_score still works, with a deprecation warning", {
-  expect_warning({
-    old <- fm_score(m$candidates, sort = "weighted")
-  }, "fm_rerank")
-  expect_identical(old, fm_rerank(m$candidates, sort = "weighted"))
-})
-
 test_that("processing tag decides between same-name reference items", {
   ref <- fm_facets(data.frame(code = c("P", "U"),
                               name = c("Pork meat", "Pork meat"),

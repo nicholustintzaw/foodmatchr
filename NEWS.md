@@ -2,7 +2,7 @@
 
 ## 2026-12-25: public interface (#9)
 
-* `fm_score()` is renamed `fm_rerank()`, because genieclust exports a function called `fm_score()` (#7). Arguments and results are unchanged. `fm_score()` still works for now but gives a deprecation warning; it will be removed in a later version.
+* **Breaking:** `fm_score()` is renamed `fm_rerank()`, because genieclust exports a function called `fm_score()` (#7). Arguments and results are unchanged. The old name is removed rather than kept as a deprecated alias, since the package has not been released yet; replace `fm_score(` with `fm_rerank(` in your scripts.
 
 ## 2026-12-22: rOpenSci pre-submission check
 
