@@ -23,4 +23,13 @@ later version.
 function of the same name (#7).
 }
 }
+\examples{
+m <- fm_match(fm_facets("Egg, hen, boiled"),
+              fm_facets(c("Egg, boiled", "Egg, fried")), identity_min = 0.3)
+# the old name gives a deprecation warning (shown here as text)
+tryCatch(fm_score(m$candidates), warning = conditionMessage)
+# and the same result as the new name
+old <- suppressWarnings(fm_score(m$candidates))
+identical(old, fm_rerank(m$candidates))
+}
 \keyword{internal}
