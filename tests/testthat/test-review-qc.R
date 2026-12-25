@@ -245,3 +245,81 @@ test_that("QC, import and consolidation results have a class and print", {
   expect_named(fin, c("decisions", "log", "status", "report"))
   expect_s3_class(fin$decisions, "data.frame")
 })
+
+# rewrite one sheet of a workbook with a data frame
+rewrite_sheet <- function(f, sheet, d) {
+  wb <- openxlsx::loadWorkbook(f)
+  openxlsx::removeWorksheet(wb, sheet); openxlsx::addWorksheet(wb, sheet)
+  openxlsx::writeData(wb, sheet, d)
+  openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+}
+
+test_that("an older workbook without reviewer columns is read, with a note", {
+  w <- reviewed()
+  # as written before the final-note columns existed (0.0.0.9005)
+  old <- w$x[, setdiff(names(w$x),
+                       c("final_note", "final_reviewer", "final_date"))]
+  rewrite_sheet(w$f, "review", old)
+  st <- openxlsx::read.xlsx(w$f, "settings")
+  rewrite_sheet(w$f, "settings", st[st$setting != "review_columns", ])
+  msg <- capture_messages({
+    qc <- fm_review_qc(w$f)
+  })
+  expect_true(any(grepl(
+    "treated as empty: final_note, final_reviewer, final_date", msg,
+    fixed = TRUE)))
+  expect_identical(qc$n_stop, 0)
+  msg <- capture_messages({
+    imp <- fm_review_import(w$f)
+  })
+  expect_true(any(grepl("final_note", msg, fixed = TRUE)))
+  expect_true(all(imp$report$status == "imported"))
+})
+
+test_that("columns dropped at export are not reported as missing", {
+  f <- tempfile(fileext = ".xlsx")
+  suppressMessages(fm_review_export(m, f,
+                                    drop = "expert_question|expert_response"))
+  x <- openxlsx::read.xlsx(f, "review")
+  expect_false("expert_question" %in% names(x))
+  msg <- capture_messages(fm_review_qc(f))
+  expect_false(any(grepl("treated as empty", msg, fixed = TRUE)))
+})
+
+test_that("a workbook from a newer foodmatchr gives a message", {
+  w <- reviewed(); save_rev(w$f, w$x)
+  st <- openxlsx::read.xlsx(w$f, "settings")
+  st$value[st$setting == "foodmatchr_version"] <- "99.0.0"
+  rewrite_sheet(w$f, "settings", st)
+  msg <- capture_messages(fm_review_qc(w$f))
+  expect_true(any(grepl("newer than the installed", msg, fixed = TRUE)))
+})
+
+test_that("a sheet that is not a review sheet stops with a clear message", {
+  f <- tempfile(fileext = ".xlsx")
+  openxlsx::write.xlsx(list(review = data.frame(a = 1, b = "x")), f)
+  expect_error(fm_review_import(f),
+               "Not a foodmatchr review sheet; missing: review_id")
+  expect_error(fm_review_qc(f),
+               "Not a foodmatchr review sheet; missing: review_id")
+})
+
+test_that("review dates are optional and kept in any form", {
+  w <- reviewed(); x <- w$x
+  sel <- which(!is.na(x$select_final) & x$select_final == 1)
+  # empty, free text, day/month, and a number as Excel may store a date
+  x$review_date[sel] <- rep_len(c(NA, "last week", "25/12", "46016"),
+                                length(sel))
+  x$final_date[sel] <- NA
+  save_rev(w$f, x)
+  qc <- fm_review_qc(w$f)
+  expect_identical(qc$n_stop, 0)
+  fin <- suppressMessages(fm_review_consolidate(w$f))
+  expect_setequal(fin$log$review_date,
+                  unique(rep_len(c(NA, "last week", "25/12", "46016"),
+                                 length(sel))))
+  # the metadata sheet says the dates are optional
+  md <- openxlsx::read.xlsx(w$f, "metadata", colNames = FALSE)
+  expect_true(any(grepl("Optional: date of the decision, in any form",
+                        md[[2]], fixed = TRUE)))
+})

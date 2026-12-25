@@ -78,7 +78,10 @@ test_that("fm_rerank re-ranks without re-matching", {
 })
 
 test_that("fm_match and fm_compare_facets take the reference list as `ref`", {
-  expect_identical(fm_match(query = q, ref = r, identity_min = 0.3, k = 5), m)
+  m2 <- fm_match(query = q, ref = r, identity_min = 0.3, k = 5)
+  # not the whole object: settings$run_at holds the time of the run
+  expect_identical(m2$candidates, m$candidates)
+  expect_identical(m2$no_identity_match, m$no_identity_match)
   expect_identical(fm_compare_facets(query = "boiled", ref = NA),
                    "ref_not_stated")
 })

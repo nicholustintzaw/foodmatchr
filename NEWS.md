@@ -1,4 +1,14 @@
-# foodmatchr (development version)
+# foodmatchr 0.0.0.9008
+
+## 2026-12-25: one definition of the review workbook (#10)
+
+* The columns of the review sheet are defined in one internal table (`R/review_schema.R`), read by `fm_review_export()`, the metadata sheet, `fm_review_import()` and `fm_review_qc()`. Adding a reviewer column is now one change in one place. The exported workbook is unchanged.
+
+* `fm_review_import()` and `fm_review_qc()` require the same columns and check them in the same way. A sheet without them stops with "Not a foodmatchr review sheet; missing: ..."; before, `fm_review_import()` gave the unclear "replacement has 0 rows, data has 1".
+
+* Older workbooks are still read: reviewer columns that are not in the review sheet (for example `final_note`, `final_reviewer` and `final_date` in workbooks written before 0.0.0.9006) are treated as empty, with a message that names them. Columns removed on purpose at export (`drop`) are not reported. A workbook written by a newer foodmatchr gives a message to update the package.
+
+* Review dates stay optional: QC and consolidation never require `review_date` or `final_date` or check their form, and keep them as text. The metadata sheet now says so ("Optional: date of the decision, in any form") instead of asking for `YYYY-MM-DD`; this is the only change to the exported workbook.
 
 ## 2026-12-25: public interface (#9)
 
