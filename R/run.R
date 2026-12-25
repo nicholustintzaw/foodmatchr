@@ -111,7 +111,7 @@ fm_run_match <- function(query, ref, query_code, query_name, ref_code,
         !identical(labels, c("query", "ref")))
       review_args$list_labels <- c(
         query = paste0("query list (", labels[1], ")"),
-        reference = paste0("reference list (", labels[2], ")"))
+        ref = paste0("reference list (", labels[2], ")"))
     do.call(fm_review_export,
             c(list(m, file.path(out_dir, "review", workbook),
                    query_info = query_info,

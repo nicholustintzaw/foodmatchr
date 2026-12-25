@@ -1,5 +1,19 @@
 # foodmatchr (development version)
 
+## 2026-12-25: public interface (#9)
+
+* **Breaking:** `fm_score()` is renamed `fm_rerank()`, because genieclust exports a function called `fm_score()` (#7). Arguments and results are unchanged. The old name is removed rather than kept as a deprecated alias, since the package has not been released yet; replace `fm_score(` with `fm_rerank(` in your scripts.
+
+* **Breaking:** the reference list is called `ref` everywhere. `fm_match(query, reference, ...)` becomes `fm_match(query, ref, ...)`, `fm_compare_facets(query, reference)` becomes `fm_compare_facets(query, ref)`, and the `list_labels` of `fm_review_export()` (also used by `fm_run_match()`) are named `query` and `ref` instead of `query` and `reference`. Results are unchanged. Calls that pass the lists by position need no change; calls that use `reference =` must change it to `ref =`.
+
+* **Breaking:** functions that take one list name its columns `code` and `name`. `fm_check_input(data, code, name_en, name_local)` becomes `fm_check_input(data, code, name, name_local)`. `fm_facets()` no longer has the defaults `code = "code"` and `name = "name_en"`: for a data frame, give both column names (it stops with a clear message otherwise); a character vector of names still needs neither. Functions that take two lists keep `query_code`, `query_name`, `ref_code` and `ref_name`. Results are unchanged.
+
+* **Breaking:** `allow_multi` now follows the review stage. `fm_review_import()` defaults to `allow_multi = TRUE`: while the review is in progress, several selected rows per query are imported. `fm_review_consolidate()` defaults to `allow_multi = FALSE`: at the final stage, several selected rows are accepted only when the reviewer gave them all match code 5 (multiple match); otherwise consolidation stops with the import errors. The two defaults were the other way round before, so a finished review with several code-1 rows per query that consolidated silently now stops; give those rows code 5, keep one row, or set `allow_multi = TRUE` after a team decision. The `review_multi_selected` QC action now says this.
+
+* The results of `fm_check_input()`, `fm_review_qc()`, `fm_review_import()` and `fm_review_consolidate()` now have a class (`fm_input_check`, `fm_review_qc`, `fm_review_import`, `fm_review_consolidate`) and a `print()` method with a short summary: counts, the checks or items that need attention, and what to do next. As for `fm_match()` (class `fm_candidates`), the contents are unchanged: the same data frame or list, with the same `$` elements; use `unclass()` or `str()` to see the full object.
+
+* The agreed public interface (naming rules and every exported function by step) is a new last section of `vignette("design")`. The reference index on the website has one group per step: step 4 (review workbook), step 5 (review QC) and step 6 (consolidation) are now separate groups.
+
 ## 2026-12-22: rOpenSci pre-submission check
 
 * New GitHub Actions workflow `pkgcheck.yaml` that runs rOpenSci's pre-submission check (`pkgcheck()`) on pull requests, by hand, and after R-CMD-check on `main`, posting the results to one issue ("pkgcheck results"); a pkgcheck badge in the README, and a note in the contributing guide on why the full check runs on GitHub rather than on Windows (#24).

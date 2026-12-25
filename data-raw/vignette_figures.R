@@ -99,7 +99,7 @@ save_fig("pkg_fig1_workflow", 11, 10.5, function() {
   arr(c(30, 30), c(66.7, 61.7))
   box(30, 44.5, 46, 8, c("Step 3 · Match: fm_match()",
                          "identity gate → form → other",
-                         "top-k candidates · fm_score() re-sorts"), pal$match)
+                         "top-k candidates · fm_rerank() re-sorts"), pal$match)
   arr(c(30, 30), c(53.4, 48.7))
   box(80, 44.5, 26, 7, c("no_identity_match", "manual search or rule"),
       pal$warn, size = 10)
@@ -260,7 +260,7 @@ save_fig("pkg_fig5_architecture", 11, 6, function() {
   box(25, 51, 40, 25,
       c("foodmatchr (R package)",
         "engine: fm_clean · fm_facets · fm_compare_facets",
-        "fm_match · fm_score · fm_run_match",
+        "fm_match · fm_rerank · fm_run_match",
         "review: fm_review_export · fm_review_qc · fm_review_import",
         "fm_review_consolidate · fm_current_decisions · fm_match_codes",
         "QC: fm_qc_check · fm_write_qc · fm_registry_ids",

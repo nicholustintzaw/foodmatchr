@@ -4,20 +4,22 @@
 \alias{fm_check_input}
 \title{Check a food list before matching (step 0)}
 \usage{
-fm_check_input(data, code, name_en, name_local = NULL)
+fm_check_input(data, code, name, name_local = NULL)
 }
 \arguments{
 \item{data}{A data frame (one row per food item).}
 
 \item{code}{Name of the food-code column.}
 
-\item{name_en}{Name of the English food-name column.}
+\item{name}{Name of the English food-name column.}
 
 \item{name_local}{Optional name of the local-language name column.}
 }
 \value{
 Invisibly, a data frame of issues with columns \code{row}, \code{code},
-\code{check} and \code{detail}. A summary is printed.
+\code{check} and \code{detail}, of class \code{fm_input_check}. A summary is printed
+when the function runs, and again (with the first rows) when the result
+is printed.
 }
 \description{
 The matching step expects each food list to arrive with \strong{an English food
@@ -42,6 +44,6 @@ left untranslated.
 diet <- read.csv(system.file("extdata", "examples", "example_diet.csv",
                              package = "foodmatchr"),
                  colClasses = "character")
-fm_check_input(diet, code = "code", name_en = "name_en",
+fm_check_input(diet, code = "code", name = "name_en",
                name_local = "name_local")
 }

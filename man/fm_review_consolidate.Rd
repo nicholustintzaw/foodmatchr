@@ -11,7 +11,7 @@ fm_review_consolidate(
   ref_list_sheet = NULL,
   whole_level = "whole_item",
   reference_version = NA_character_,
-  allow_multi = TRUE,
+  allow_multi = FALSE,
   check = TRUE,
   require_complete = TRUE,
   log_file = NULL
@@ -25,7 +25,8 @@ fm_review_consolidate(
 \item{reference_version}{Label of the reference list version, kept in the
 log.}
 
-\item{allow_multi}{Keep several selected rows per query (see above).}
+\item{allow_multi}{Keep several selected rows per query with any match
+code (see above). Default \code{FALSE}: only with \code{match_code} 5.}
 
 \item{check}{Run \code{\link[=fm_review_qc]{fm_review_qc()}} on each workbook first.}
 
@@ -34,10 +35,11 @@ log.}
 \item{log_file}{Optional CSV path for the decision log.}
 }
 \value{
-A list: \code{decisions} (one row per query x chosen reference item, with
-\code{group}, \code{level} and \code{n_ref_items}), \code{log} (all imported rows, all
-rounds), \code{status} (one row per group, across rounds) and \code{report} (the
-import report of each round, with a \code{source_file} column).
+A list of class \code{fm_review_consolidate}: \code{decisions} (one row per
+query x chosen reference item, with \code{group}, \code{level} and \code{n_ref_items}),
+\code{log} (all imported rows, all rounds), \code{status} (one row per group,
+across rounds) and \code{report} (the import report of each round, with a
+\code{source_file} column). Printing it shows the counts and the match codes.
 }
 \description{
 Run when the review is finished (after \code{\link[=fm_review_qc]{fm_review_qc()}} shows no stop-level
@@ -52,18 +54,23 @@ With \code{check = TRUE} (default) each workbook is first checked with
 other than open queries, or if a group is still unanswered after the last
 round (\code{require_complete = TRUE}). Nothing is written in that case.
 
-Several selected rows per query are kept (\code{allow_multi = TRUE}), e.g.
-several reference items whose values are averaged after a team decision;
-\code{n_ref_items} gives their number. Unmatched decisions (code 9) have an empty
-\code{ref_code}.
+At this final stage a query may have several selected rows only when the
+reviewer gave all of them \code{match_code} 5 (multiple match); otherwise the
+function stops with the import errors (\code{allow_multi = FALSE}, default).
+Set \code{allow_multi = TRUE} to keep several selected rows with any code, e.g.
+several reference items whose values are averaged after a team decision.
+\code{n_ref_items} gives the number of reference items per query. Unmatched
+decisions (code 9) have an empty \code{ref_code}.
 }
 \examples{
 if (requireNamespace("openxlsx", quietly = TRUE)) {
   ex <- function(f) read.csv(system.file("extdata", "examples", f,
                                          package = "foodmatchr"),
                              colClasses = "character")
-  q <- fm_facets(ex("example_diet.csv"), source = "diet")
-  r <- fm_facets(ex("example_reference.csv"), source = "reference")
+  q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+                 source = "diet")
+  r <- fm_facets(ex("example_reference.csv"), code = "code",
+                 name = "name_en", source = "reference")
   m <- fm_match(q, r, identity_min = 0.3, k = 3)
   f <- file.path(tempdir(), "review_round1.xlsx")
   fm_review_export(m, f, overwrite = TRUE)

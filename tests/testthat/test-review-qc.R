@@ -4,8 +4,10 @@ ex <- function(f) {
   read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
            colClasses = "character")
 }
-q <- fm_facets(ex("example_diet.csv"), source = "diet")
-r <- fm_facets(ex("example_reference.csv"), source = "reference")
+q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+               source = "diet")
+r <- fm_facets(ex("example_reference.csv"), code = "code",
+               name = "name_en", source = "reference")
 m <- fm_match(q, r, identity_min = 0.3, k = 3)
 
 # a reviewed workbook: every query answered with the manual row, code 9 and a
@@ -120,10 +122,12 @@ test_that("fm_review_import: allow_multi and unmatched candidate rows", {
   i <- row_of(x, qc9); x$select_final[i] <- NA
   i <- row_of(x, qc9, "candidate"); x$select_final[i] <- 1; x$match_code[i] <- 9
   save_rev(w$f, x)
-  a <- suppressMessages(fm_review_import(w$f))
-  expect_identical(a$report$status[a$report$query_code == qm], "error")
-  b <- suppressMessages(fm_review_import(w$f, allow_multi = TRUE))
+  # review stage (default): several selected rows are imported
+  b <- suppressMessages(fm_review_import(w$f))
   expect_identical(b$report$status[b$report$query_code == qm], "imported")
+  # strict rule: several rows need match_code 5
+  a <- suppressMessages(fm_review_import(w$f, allow_multi = FALSE))
+  expect_identical(a$report$status[a$report$query_code == qm], "error")
   expect_identical(sum(b$log$query_code == qm), 2L)
   expect_true(is.na(b$log$ref_code[b$log$query_code == qc9]))
 })
@@ -142,7 +146,8 @@ test_that(paste0("fm_review_consolidate combines rounds, keeps multiple ",
   i <- row_of(x, "D004"); x$select_final[i] <- NA; x$match_code[i] <- NA
   save_rev(w$f, x)
 
-  expect_error(suppressMessages(fm_review_consolidate(w$f)), "unanswered")
+  expect_error(suppressMessages(fm_review_consolidate(w$f, allow_multi = TRUE)),
+               "unanswered")
   # round 2: only the open query comes back
   log1 <- suppressMessages(fm_review_import(w$f, allow_multi = TRUE))$log
   f2 <- tempfile(fileext = ".xlsx")
@@ -154,7 +159,8 @@ test_that(paste0("fm_review_consolidate combines rounds, keeps multiple ",
   save_rev(f2, y)
 
   logf <- tempfile(fileext = ".csv")
-  fin <- suppressMessages(fm_review_consolidate(c(w$f, f2), log_file = logf))
+  fin <- suppressMessages(fm_review_consolidate(c(w$f, f2), log_file = logf,
+                                                allow_multi = TRUE))
   d <- fin$decisions
   expect_true(file.exists(logf))
   expect_setequal(unique(d$query_code), unique(x$query_code))
@@ -162,10 +168,17 @@ test_that(paste0("fm_review_consolidate combines rounds, keeps multiple ",
   expect_true(is.na(d$ref_code[d$query_code == "D004"]))
   expect_identical(d$round[d$query_code == "D004"], "2")
   expect_true(all(fin$status$answered))
-  expect_error(
-    suppressMessages(fm_review_consolidate(c(w$f, f2), allow_multi = FALSE)),
-    "import errors"
-  )
+  # consolidation (default): several rows with code 1 stop it ...
+  expect_error(suppressMessages(fm_review_consolidate(c(w$f, f2))),
+               "several rows selected without match_code 5")
+  # ... and pass when the reviewer codes them 5 (multiple match)
+  x5 <- x
+  x5$match_code[x5$query_code == qm &
+                  !is.na(x5$select_final) & x5$select_final == 1] <- 5
+  save_rev(w$f, x5)
+  fin5 <- suppressMessages(fm_review_consolidate(c(w$f, f2)))
+  expect_identical(fin5$decisions$n_ref_items[fin5$decisions$query_code == qm],
+                   c(2L, 2L))
 
   # a stop-level row (code 3 without rationale) blocks consolidation
   i <- row_of(y, "D004"); y$match_code[i] <- 3
@@ -215,4 +228,20 @@ test_that(paste0("final note: codes 3/4 need reason and final note; ",
   expect_true(all(c("final_note", "final_reviewer", "final_date") %in%
                     names(imp$log)))
   expect_false("my_note" %in% names(imp$log))
+})
+
+test_that("QC, import and consolidation results have a class and print", {
+  w <- reviewed(); save_rev(w$f, w$x)
+  qc <- fm_review_qc(w$f)
+  expect_s3_class(qc, "fm_review_qc")
+  expect_output(print(qc), "stop-level rows   : 0")
+  imp <- suppressMessages(fm_review_import(w$f))
+  expect_s3_class(imp, "fm_review_import")
+  expect_output(print(imp), "with errors       : 0")
+  fin <- suppressMessages(fm_review_consolidate(w$f))
+  expect_s3_class(fin, "fm_review_consolidate")
+  expect_output(print(fin), "groups answered")
+  # the contents are unchanged: plain list access still works
+  expect_named(fin, c("decisions", "log", "status", "report"))
+  expect_s3_class(fin$decisions, "data.frame")
 })

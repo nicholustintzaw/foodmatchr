@@ -68,9 +68,11 @@
 #' @param note_cols Columns that count as a reason (any one of them).
 #' @param final_note_cols Columns that count as the final note, also
 #'   needed for `note_codes` (any one of them); `NULL` to not require it.
-#' @return A list: `checks` (list of [fm_qc_check()] objects), `selected`
-#'   (the `review_selected_all` rows), `status` (one row per group) and
-#'   `n_stop` (number of stop-level rows).
+#' @return A list of class `fm_review_qc`: `checks` (list of [fm_qc_check()]
+#'   objects), `selected` (the `review_selected_all` rows), `status` (one row
+#'   per group) and `n_stop` (number of stop-level rows). Printing it shows
+#'   the counts, the stop- and review-level checks with rows, and what to do
+#'   next.
 #' @seealso [fm_review_consolidate()] to build the final decisions once the
 #'   stop-level checks are empty.
 #' @export
@@ -79,8 +81,10 @@
 #'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
-#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                  source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                  name = "name_en", source = "reference")
 #'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
 #'   f <- file.path(tempdir(), "review_round1.xlsx")
 #'   fm_review_export(m, f, overwrite = TRUE)
@@ -332,7 +336,9 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
               "selected rows. One row per selected row."),
        mu, level = "review",
        action = paste0("Team decision: keep one item, or keep several (e.g. ",
-                       "average price); then update the workbook.")),
+                       "average price); then update the workbook. To keep ",
+                       "several at consolidation, give them match_code 5 ",
+                       "(or use allow_multi = TRUE).")),
     ck("review_selected_all",
        paste0("Every selected row with its final reference code (manual ",
               "code on manual rows; empty for unmatched) and rationale. One ",
@@ -350,7 +356,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
   lv <- vapply(checks, `[[`, character(1), "level")
   n_stop <- sum(vapply(checks[lv == "stop"], function(k) nrow(k$data),
                        numeric(1)))
-  list(checks = checks, selected = selected, status = st, n_stop = n_stop)
+  structure(list(checks = checks, selected = selected, status = st,
+                 n_stop = n_stop), class = "fm_review_qc")
 }
 
 #' Consolidate the reviewed workbooks of all rounds into the final decisions
@@ -366,31 +373,38 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
 #' other than open queries, or if a group is still unanswered after the last
 #' round (`require_complete = TRUE`). Nothing is written in that case.
 #'
-#' Several selected rows per query are kept (`allow_multi = TRUE`), e.g.
-#' several reference items whose values are averaged after a team decision;
-#' `n_ref_items` gives their number. Unmatched decisions (code 9) have an empty
-#' `ref_code`.
+#' At this final stage a query may have several selected rows only when the
+#' reviewer gave all of them `match_code` 5 (multiple match); otherwise the
+#' function stops with the import errors (`allow_multi = FALSE`, default).
+#' Set `allow_multi = TRUE` to keep several selected rows with any code, e.g.
+#' several reference items whose values are averaged after a team decision.
+#' `n_ref_items` gives the number of reference items per query. Unmatched
+#' decisions (code 9) have an empty `ref_code`.
 #'
 #' @param files Reviewed workbooks, one per round, in round order.
 #' @param groups,ref_codes,ref_list_sheet,whole_level As in [fm_review_qc()].
 #' @param reference_version Label of the reference list version, kept in the
 #'   log.
-#' @param allow_multi Keep several selected rows per query (see above).
+#' @param allow_multi Keep several selected rows per query with any match
+#'   code (see above). Default `FALSE`: only with `match_code` 5.
 #' @param check Run [fm_review_qc()] on each workbook first.
 #' @param require_complete Stop when a group is unanswered after the last round.
 #' @param log_file Optional CSV path for the decision log.
-#' @return A list: `decisions` (one row per query x chosen reference item, with
-#'   `group`, `level` and `n_ref_items`), `log` (all imported rows, all
-#'   rounds), `status` (one row per group, across rounds) and `report` (the
-#'   import report of each round, with a `source_file` column).
+#' @return A list of class `fm_review_consolidate`: `decisions` (one row per
+#'   query x chosen reference item, with `group`, `level` and `n_ref_items`),
+#'   `log` (all imported rows, all rounds), `status` (one row per group,
+#'   across rounds) and `report` (the import report of each round, with a
+#'   `source_file` column). Printing it shows the counts and the match codes.
 #' @export
 #' @examples
 #' if (requireNamespace("openxlsx", quietly = TRUE)) {
 #'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
-#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                  source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                  name = "name_en", source = "reference")
 #'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
 #'   f <- file.path(tempdir(), "review_round1.xlsx")
 #'   fm_review_export(m, f, overwrite = TRUE)
@@ -422,7 +436,7 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL,
                                   ref_list_sheet = NULL,
                                   whole_level = "whole_item",
                                   reference_version = NA_character_,
-                                  allow_multi = TRUE, check = TRUE,
+                                  allow_multi = FALSE, check = TRUE,
                                   require_complete = TRUE,
                                   log_file = NULL) {
   if (!requireNamespace("openxlsx", quietly = TRUE))
@@ -497,7 +511,8 @@ fm_review_consolidate <- function(files, groups = NULL, ref_codes = NULL,
           " rows; ", sum(dec$n_ref_items > 1),
           " rows of queries with several reference items); ",
           sum(st$answered), " of ", nrow(st), " groups answered")
-  list(decisions = dec, log = log, status = st, report = report)
+  structure(list(decisions = dec, log = log, status = st, report = report),
+            class = "fm_review_consolidate")
 }
 
 # ---- internal ----------------------------------------------------------------

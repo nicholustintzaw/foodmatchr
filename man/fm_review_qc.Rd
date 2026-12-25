@@ -46,9 +46,11 @@ listed.}
 needed for \code{note_codes} (any one of them); \code{NULL} to not require it.}
 }
 \value{
-A list: \code{checks} (list of \code{\link[=fm_qc_check]{fm_qc_check()}} objects), \code{selected}
-(the \code{review_selected_all} rows), \code{status} (one row per group) and
-\code{n_stop} (number of stop-level rows).
+A list of class \code{fm_review_qc}: \code{checks} (list of \code{\link[=fm_qc_check]{fm_qc_check()}}
+objects), \code{selected} (the \code{review_selected_all} rows), \code{status} (one row
+per group) and \code{n_stop} (number of stop-level rows). Printing it shows
+the counts, the stop- and review-level checks with rows, and what to do
+next.
 }
 \description{
 Checks the reviewer input of a workbook written by \code{\link[=fm_review_export]{fm_review_export()}}
@@ -110,8 +112,10 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
   ex <- function(f) read.csv(system.file("extdata", "examples", f,
                                          package = "foodmatchr"),
                              colClasses = "character")
-  q <- fm_facets(ex("example_diet.csv"), source = "diet")
-  r <- fm_facets(ex("example_reference.csv"), source = "reference")
+  q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+                 source = "diet")
+  r <- fm_facets(ex("example_reference.csv"), code = "code",
+                 name = "name_en", source = "reference")
   m <- fm_match(q, r, identity_min = 0.3, k = 3)
   f <- file.path(tempdir(), "review_round1.xlsx")
   fm_review_export(m, f, overwrite = TRUE)

@@ -56,20 +56,32 @@ reference:
       - fm_clean
       - fm_facets
 
-  - title: Step 3 · Matching and scoring
-    desc: Identity gate, then form, then other facets; ranked candidates.
+  - title: Step 3 · Matching and ranking
+    desc: >
+      Identity gate, then form, then other facets; ranked candidates.
+      fm_run_match() runs steps 2 to 4 in one call.
     contents:
       - fm_match
       - fm_compare_facets
-      - fm_score
+      - fm_rerank
       - fm_run_match
 
-  - title: Steps 4-6 · Review, QC and consolidation
-    desc: Review workbook, QC of each reviewed workbook, consolidation of all rounds and the decision log.
+  - title: Step 4 · Review workbook
+    desc: The workbook reviewers fill in, and the match codes they use.
     contents:
       - fm_review_export
+      - fm_match_codes
+
+  - title: Step 5 · Review QC, after every round
+    desc: >
+      Check each reviewed workbook, then add its decisions to the decision log;
+      open queries go to the next round.
+    contents:
       - fm_review_qc
       - fm_review_import
+
+  - title: Step 6 · Consolidation
+    desc: All rounds into one decision log and the final decisions.
+    contents:
       - fm_review_consolidate
       - fm_current_decisions
-      - fm_match_codes

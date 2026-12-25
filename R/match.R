@@ -22,8 +22,8 @@
 #' example the Intake `fmdcode`), so it can be taken straight from the review
 #' output.
 #'
-#' @param query,reference [fm_facets()] outputs for the diet list and the
-#'   reference list. The `code` column of `reference` is used as `ref_code`.
+#' @param query,ref [fm_facets()] outputs for the diet list and the
+#'   reference list. The `code` column of `ref` is used as `ref_code`.
 #' @param identity_min Required. Minimum identity score (0-1) to pass stage
 #'   (a). There is no default; choose it for your data (for example with a
 #'   benchmark on past decisions).
@@ -31,7 +31,7 @@
 #'   `NULL` = rank only.
 #' @param drop_conflict Drop candidates with a conflicting form facet.
 #' @param k Maximum candidates kept per query item after sorting.
-#' @param weights,sort,identity_band Passed to [fm_score()].
+#' @param weights,sort,identity_band Passed to [fm_rerank()].
 #' @param string_weight Share (0-1) of the identity score taken from string
 #'   similarity of the identity tokens. The rest comes from IDF-weighted
 #'   token overlap.
@@ -53,13 +53,15 @@
 #' ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                        package = "foodmatchr"),
 #'                            colClasses = "character")
-#' q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#' r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#' q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                source = "diet")
+#' r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                name = "name_en", source = "reference")
 #' m <- fm_match(q, r, identity_min = 0.3, k = 3)
 #' head(m$candidates[, c("query_name", "ref_code", "ref_name", "rank",
 #'                       "identity_score", "form_score", "total",
 #'                       "form_gap")])
-fm_match <- function(query, reference, identity_min, form_min = NULL,
+fm_match <- function(query, ref, identity_min, form_min = NULL,
                      other_min = NULL, drop_conflict = FALSE, k = 10,
                      weights = c(identity = 0.70, form = 0.20, other = 0.10),
                      sort = c("banded", "weighted", "lexicographic"),
@@ -68,13 +70,13 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
   if (missing(identity_min)) stop("`identity_min` must be set by the user.",
                                   call. = FALSE)
   sort <- match.arg(sort)
-  stopifnot(inherits(query, "fm_facets"), inherits(reference, "fm_facets"),
+  stopifnot(inherits(query, "fm_facets"), inherits(ref, "fm_facets"),
             identity_min >= 0, identity_min <= 1, string_weight >= 0,
             string_weight <= 1)
   # facet objects made by an older version may lack newer facet columns
   for (f in c(.fm_facet_cols, "implied")) {
     if (is.null(query[[f]])) query[[f]] <- NA_character_
-    if (is.null(reference[[f]])) reference[[f]] <- NA_character_
+    if (is.null(ref[[f]])) ref[[f]] <- NA_character_
   }
 
   qw <- lexicon$qualifier_words
@@ -83,9 +85,9 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
 
   split_tok <- function(x) lapply(x, function(s) if (is.na(s) || s == "")
     character(0) else strsplit(s, " ", fixed = TRUE)[[1]])
-  q_tok <- split_tok(query$identity);     r_tok <- split_tok(reference$identity)
+  q_tok <- split_tok(query$identity);     r_tok <- split_tok(ref$identity)
   q_qual <- split_tok(query$identity_qualifier)
-  r_qual <- split_tok(reference$identity_qualifier)
+  r_qual <- split_tok(ref$identity_qualifier)
 
   # compound words ("beet root" ~ "beetroot", "bean mung" ~ "mungbean"): the
   # same rule on both sides against one shared vocabulary, either word order
@@ -161,10 +163,10 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
   other_f <- c("part", "maturity", "fat", "additive")
   for (f in c(form_f, other_f)) {
     cand[[paste0("state_", f)]] <- fm_compare_facets(
-      query[[f]][cand$q_index], reference[[f]][cand$r_index])
+      query[[f]][cand$q_index], ref[[f]][cand$r_index])
     # both values come only from implied rules: no evidence either way
     both_imp <- .fm_has_implied(query$implied[cand$q_index], f) &
-                .fm_has_implied(reference$implied[cand$r_index], f)
+                .fm_has_implied(ref$implied[cand$r_index], f)
     cand[[paste0("state_", f)]][both_imp] <- "both_not_stated"
   }
   cand$form_score  <- .fm_facet_score(cand, form_f)
@@ -183,22 +185,22 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
   out <- data.frame(
     query_code = query$code[cand$q_index],
     query_name = query$name[cand$q_index],
-    ref_code = reference$code[cand$r_index],
-    ref_name = reference$name[cand$r_index],
+    ref_code = ref$code[cand$r_index],
+    ref_name = ref$name[cand$r_index],
     cand[, setdiff(names(cand), c("q_index", "r_index")), drop = FALSE],
     q_identity = query$identity[cand$q_index],
-    r_identity = reference$identity[cand$r_index],
+    r_identity = ref$identity[cand$r_index],
     stringsAsFactors = FALSE)
   for (f in c(form_f, other_f)) {
     out[[paste0("q_", f)]] <- query[[f]][cand$q_index]
-    out[[paste0("r_", f)]] <- reference[[f]][cand$r_index]
+    out[[paste0("r_", f)]] <- ref[[f]][cand$r_index]
   }
   out$q_implied <- query$implied[cand$q_index]
-  out$r_implied <- reference$implied[cand$r_index]
-  out$r_descriptor <- if (is.null(reference$descriptor)) NA_character_ else
-    reference$descriptor[cand$r_index]
-  out <- fm_score(out, weights = weights, sort = sort,
-                  identity_band = identity_band)
+  out$r_implied <- ref$implied[cand$r_index]
+  out$r_descriptor <- if (is.null(ref$descriptor)) NA_character_ else
+    ref$descriptor[cand$r_index]
+  out <- fm_rerank(out, weights = weights, sort = sort,
+                   identity_band = identity_band)
   out <- out[out$rank <= k, ]
   rownames(out) <- NULL
 
@@ -217,7 +219,7 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
                     identity_band = identity_band,
                     string_weight = string_weight,
                     string_fallback = string_fallback, n_query = nrow(query),
-                    n_reference = nrow(reference),
+                    n_reference = nrow(ref),
                     run_at = format(Sys.time(), "%Y-%m-%d %H:%M"))),
     class = "fm_candidates")
 }
@@ -255,8 +257,10 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
 #' ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                        package = "foodmatchr"),
 #'                            colClasses = "character")
-#' q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#' r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#' q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                source = "diet")
+#' r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                name = "name_en", source = "reference")
 #' m <- fm_match(q, r, identity_min = 0.3, k = 3)   # default: banded sort
 #' cols <- c("query_name", "rank", "ref_name", "identity_score", "form_score",
 #'           "total")
@@ -264,15 +268,15 @@ fm_match <- function(query, reference, identity_min, form_min = NULL,
 #' egg(m$candidates)
 #' # re-rank the same candidates with more weight on form, without matching
 #' # again
-#' w <- fm_score(m$candidates,
-#'               weights = c(identity = 0.4, form = 0.5, other = 0.1),
-#'               sort = "weighted")
+#' w <- fm_rerank(m$candidates,
+#'                weights = c(identity = 0.4, form = 0.5, other = 0.1),
+#'                sort = "weighted")
 #' egg(w)
 #' @export
-fm_score <- function(candidates,
-                     weights = c(identity = 0.70, form = 0.20, other = 0.10),
-                     sort = c("banded", "weighted", "lexicographic"),
-                     identity_band = 0.10) {
+fm_rerank <- function(candidates,
+                      weights = c(identity = 0.70, form = 0.20, other = 0.10),
+                      sort = c("banded", "weighted", "lexicographic"),
+                      identity_band = 0.10) {
   sort <- match.arg(sort)
   stopifnot(all(c("identity", "form", "other") %in% names(weights)))
   w <- weights[c("identity", "form", "other")] /

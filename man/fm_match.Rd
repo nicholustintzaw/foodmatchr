@@ -6,7 +6,7 @@
 \usage{
 fm_match(
   query,
-  reference,
+  ref,
   identity_min,
   form_min = NULL,
   other_min = NULL,
@@ -21,8 +21,8 @@ fm_match(
 )
 }
 \arguments{
-\item{query, reference}{\code{\link[=fm_facets]{fm_facets()}} outputs for the diet list and the
-reference list. The \code{code} column of \code{reference} is used as \code{ref_code}.}
+\item{query, ref}{\code{\link[=fm_facets]{fm_facets()}} outputs for the diet list and the
+reference list. The \code{code} column of \code{ref} is used as \code{ref_code}.}
 
 \item{identity_min}{Required. Minimum identity score (0-1) to pass stage
 (a). There is no default; choose it for your data (for example with a
@@ -35,7 +35,7 @@ benchmark on past decisions).}
 
 \item{k}{Maximum candidates kept per query item after sorting.}
 
-\item{weights, sort, identity_band}{Passed to \code{\link[=fm_score]{fm_score()}}.}
+\item{weights, sort, identity_band}{Passed to \code{\link[=fm_rerank]{fm_rerank()}}.}
 
 \item{string_weight}{Share (0-1) of the identity score taken from string
 similarity of the identity tokens. The rest comes from IDF-weighted
@@ -89,8 +89,10 @@ output.
 ex <- function(f) read.csv(system.file("extdata", "examples", f,
                                        package = "foodmatchr"),
                            colClasses = "character")
-q <- fm_facets(ex("example_diet.csv"), source = "diet")
-r <- fm_facets(ex("example_reference.csv"), source = "reference")
+q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+               source = "diet")
+r <- fm_facets(ex("example_reference.csv"), code = "code",
+               name = "name_en", source = "reference")
 m <- fm_match(q, r, identity_min = 0.3, k = 3)
 head(m$candidates[, c("query_name", "ref_code", "ref_name", "rank",
                       "identity_score", "form_score", "total",

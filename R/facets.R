@@ -64,8 +64,9 @@ fm_clean <- function(x) {
 #' reviewers can tell them from stated ones.
 #'
 #' @param data A data frame, or a character vector of names.
-#' @param code,name Column names for the food code and the English name
-#'   (ignored when `data` is a character vector).
+#' @param code,name Column names for the food code and the English name.
+#'   Required when `data` is a data frame (there are no defaults); ignored
+#'   when `data` is a character vector.
 #' @param descriptors Optional names of extra descriptor columns that hold
 #'   facet information outside the name, for example the Intake `tag1` /
 #'   `tag2`. See "Descriptor columns" above.
@@ -80,12 +81,16 @@ fm_clean <- function(x) {
 #' @examples
 #' fm_facets(c("Fish, Salmon, grilled", "Salmon (fish)",
 #'             "Broad beans, whole, dried, roasted, boiled"))
-fm_facets <- function(data, code = "code", name = "name_en", descriptors = NULL,
+fm_facets <- function(data, code, name, descriptors = NULL,
                       lexicon = fm_lexicon(), source = NA_character_) {
   if (is.character(data)) {
     data <- data.frame(code = as.character(seq_along(data)), name_en = data,
                        stringsAsFactors = FALSE)
     code <- "code"; name <- "name_en"
+  } else if (missing(code) || missing(name)) {
+    stop("`code` and `name` must be given when `data` is a data frame: ",
+         "the names of its food-code and English-name columns.",
+         call. = FALSE)
   }
   stopifnot(is.data.frame(data), code %in% names(data), name %in% names(data),
             all(descriptors %in% names(data)))

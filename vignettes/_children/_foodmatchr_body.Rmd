@@ -56,7 +56,7 @@ fig("pkg_fig1_workflow.png")
 | 0 | Prepare each list: code as text, English name, local name in its own column, flags; quality checks with their rows | analyst | `fm_check_input()`, `fm_qc_check()`, `fm_write_qc()`, `fm_registry_ids()`; helpers `fm_name_key()`, `fm_namesim()`, `fm_nearest()`, `fm_flag_share()`, `fm_write_csv()` |
 | 1 | Fix the matching unit and the scope | team, coded in the script | (user script) |
 | 2 | Break names into facets on both lists, with one lexicon | package | `fm_lexicon()`, `fm_facets()` |
-| 3 | Match in a hierarchy and keep the top *k* per query row | package; cut-offs set by the user | `fm_match()`, `fm_score()` |
+| 3 | Match in a hierarchy and keep the top *k* per query row | package; cut-offs set by the user | `fm_match()`, `fm_rerank()` |
 | 2-4 | The same in one call, with result files | package | `fm_run_match()` |
 | 4 | Export a review workbook | package | `fm_review_export()` |
 | — | Select, code and comment | reviewers | Excel |
@@ -108,7 +108,7 @@ messy <- data.frame(code = c("01", "02", "02", "03", "04"),
                     name_en = c("Rice", "Banana", "Plantain", "",
                                 "Papaya, fresh/ ፓፓያ"),
                     name_local = "")
-iss <- fm_check_input(messy, code = "code", name_en = "name_en",
+iss <- fm_check_input(messy, code = "code", name = "name_en",
                       name_local = "name_local")
 kable(iss, row.names = FALSE, caption = "Issues returned by fm_check_input()")
 ```
@@ -326,13 +326,13 @@ How to read this:
 $$\text{total} = w_{\text{identity}} \cdot \text{identity} + w_{\text{form}} \cdot \text{form} + w_{\text{other}} \cdot \text{other}$$
 
 With the banded sort, form can re-order candidates of similar identity but
-never lifts a weak identity above a strong one. `fm_score()` re-scores and
+never lifts a weak identity above a strong one. `fm_rerank()` re-scores and
 re-sorts an existing candidate table, for example to test other weights:
 
 ```{r rescore}
-alt <- fm_score(m$candidates,
-                weights = c(identity = 0.5, form = 0.4, other = 0.1),
-                sort = "weighted")
+alt <- fm_rerank(m$candidates,
+                 weights = c(identity = 0.5, form = 0.4, other = 0.1),
+                 sort = "weighted")
 kable(alt[alt$query_code == "D002",
           c("query_name", "rank", "ref_name", "total")], row.names = FALSE,
       caption = paste0("Egg, hen, poached with weights 0.5 / 0.4 / 0.1 ",
@@ -345,7 +345,8 @@ manual search, a proxy rule or an "unmatched" decision:
 ```{r noid}
 q2 <- rbind(query[, c("code", "name_en")],
             data.frame(code = "D011", name_en = "Quinoa, cooked"))
-m2 <- fm_match(fm_facets(q2), fr, identity_min = 0.35, k = 3)
+m2 <- fm_match(fm_facets(q2, code = "code", name = "name_en"), fr,
+               identity_min = 0.35, k = 3)
 m2$no_identity_match
 ```
 
@@ -387,7 +388,7 @@ composition table, ...).
 wb_file <- file.path(tempdir(), "example_review_round1.xlsx")
 rv <- fm_review_export(m2, wb_file, round = 1, overwrite = TRUE, ref_list = ref,
                        list_labels = c(query = "diet food items (example)",
-                                       reference = "reference foods (example)"))
+                                       ref = "reference foods (example)"))
 openxlsx::getSheetNames(wb_file)
 md <- openxlsx::read.xlsx(wb_file, "metadata", colNames = FALSE,
                           skipEmptyRows = FALSE)
@@ -563,10 +564,11 @@ rv2 <- fm_review_export(m2, wb2, decision_log = imp$log, round = 2,
 setdiff(unique(rv$query_code), unique(rv2$query_code))
 ```
 
-`fm_review_import()` reads the selected rows, checks them (one selection per
-query unless `allow_multi = TRUE` or code 5, a valid code, a manual code, a
-rationale for codes 3 and 4) and appends them to the decision log. It is the
-building block of step 6.
+`fm_review_import()` reads the selected rows, checks them (a valid code, a
+manual code, a rationale for codes 3 and 4) and appends them to the decision
+log. During the review it accepts several selected rows per query
+(`allow_multi = TRUE`, default), because the team may still be deciding. It is
+the building block of step 6.
 
 In round 2 every open query is answered: here, with the manual row and code 9.
 The QC of round 2 has no stop-level rows.
@@ -587,9 +589,11 @@ final decisions from the workbooks of **all rounds**, in order. It checks each
 workbook again with `fm_review_qc()` and stops if any has stop-level rows (open
 queries of an earlier round are fine when a later round answers them), imports
 every round into one decision log, keeps the latest decision per query and
-stops if a query (or group) is still unanswered. Queries with several selected
-reference items are kept (`n_ref_items` > 1) for a value rule such as an
-average.
+stops if a query (or group) is still unanswered. At this stage a query may
+keep several selected reference items only when the reviewer coded them 5
+(multiple match); otherwise consolidation stops (`allow_multi = FALSE`,
+default). With `allow_multi = TRUE` several items with any code are kept
+(`n_ref_items` > 1), for a value rule such as an average.
 
 ```{r consolidate}
 fin <- fm_review_consolidate(
@@ -761,7 +765,7 @@ What it does not establish:
 | `fm_facets()` | 2 | facets for a list (`descriptors =` for tag columns) |
 | `fm_compare_facets()` | 3 | five-state facet comparison |
 | `fm_match()` | 3 | hierarchical matching: candidates + no-identity list |
-| `fm_score()` | 3 | re-score or re-sort with other weights |
+| `fm_rerank()` | 3 | re-score or re-sort with other weights |
 | `fm_run_match()` | 2-4 | facets, match, result files with trace columns, review workbook |
 | `fm_review_export()` | 4 | write the review workbook: metadata, instructions, review, match codes, reference list, settings (`list_labels`, `column_notes`, `ref_list`, `drop`, `col_order`, `candidate_flag`; `decision_log =` for later rounds) |
 | `fm_match_codes()` | 4-6 | the match code list |

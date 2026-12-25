@@ -17,21 +17,23 @@
 #'
 #' @param data A data frame (one row per food item).
 #' @param code Name of the food-code column.
-#' @param name_en Name of the English food-name column.
+#' @param name Name of the English food-name column.
 #' @param name_local Optional name of the local-language name column.
 #'
 #' @return Invisibly, a data frame of issues with columns `row`, `code`,
-#'   `check` and `detail`. A summary is printed.
+#'   `check` and `detail`, of class `fm_input_check`. A summary is printed
+#'   when the function runs, and again (with the first rows) when the result
+#'   is printed.
 #' @export
 #' @examples
 #' diet <- read.csv(system.file("extdata", "examples", "example_diet.csv",
 #'                              package = "foodmatchr"),
 #'                  colClasses = "character")
-#' fm_check_input(diet, code = "code", name_en = "name_en",
+#' fm_check_input(diet, code = "code", name = "name_en",
 #'                name_local = "name_local")
-fm_check_input <- function(data, code, name_en, name_local = NULL) {
+fm_check_input <- function(data, code, name, name_local = NULL) {
   stopifnot(is.data.frame(data))
-  cols <- c(code, name_en, name_local)
+  cols <- c(code, name, name_local)
   absent <- setdiff(cols, names(data))
   if (length(absent)) stop("Column(s) not found: ", toString(absent),
                            call. = FALSE)
@@ -43,7 +45,7 @@ fm_check_input <- function(data, code, name_en, name_local = NULL) {
                check = check, detail = detail, stringsAsFactors = FALSE)
   }
 
-  nm <- as.character(data[[name_en]])
+  nm <- as.character(data[[name]])
 
   # code <-> name consistency
   key <- unique(data.frame(c = as.character(data[[code]]), n = nm,
@@ -94,5 +96,6 @@ fm_check_input <- function(data, code, name_en, name_local = NULL) {
   } else {
     cat("  no issues found\n")
   }
+  class(out) <- c("fm_input_check", "data.frame")
   invisible(out)
 }

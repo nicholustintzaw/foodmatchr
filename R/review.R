@@ -82,10 +82,10 @@ fm_match_codes <- function(file = NULL) {
 #'   reference items a reviewer can enter in `manual_ref_code`. Its first
 #'   column must be the reference code.
 #' @param ref_list_sheet Name of that sheet (default `"reference_list"`).
-#' @param list_labels Named character vector, `query` and `reference`: what
+#' @param list_labels Named character vector, `query` and `ref`: what
 #'   the two lists are, in plain words, shown in the metadata and
 #'   instructions sheets (e.g. `c(query = "diet food items, Vietnam",
-#'   reference = "food environment (outlet audit) foods, Vietnam")`).
+#'   ref = "food environment (outlet audit) foods, Vietnam")`).
 #' @param column_notes Optional named character vector: the meaning of
 #'   columns added through `query_info`, `ref_info` or `ref_list` (names =
 #'   column names as they appear in the workbook), shown in the metadata
@@ -108,13 +108,15 @@ fm_match_codes <- function(file = NULL) {
 #'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
-#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                  source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                  name = "name_en", source = "reference")
 #'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
 #'   f <- file.path(tempdir(), "review_round1.xlsx")
 #'   fm_review_export(m, f, overwrite = TRUE,
 #'                    list_labels = c(query = "diet food list",
-#'                                    reference = "reference food list"))
+#'                                    ref = "reference food list"))
 #'   print(openxlsx::getSheetNames(f))
 #'   head(openxlsx::read.xlsx(f, sheet = "review")[, c("review_id",
 #'                                                     "row_type", "query_name",
@@ -128,12 +130,12 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
                              drop = NULL,
                              candidate_flag = "has_candidate", col_order = NULL,
                              list_labels = c(query = "query list",
-                                             reference = "reference list"),
+                                             ref = "reference list"),
                              column_notes = NULL) {
   if (!is.character(list_labels) ||
-      !all(c("query", "reference") %in% names(list_labels)))
+      !all(c("query", "ref") %in% names(list_labels)))
     stop("`list_labels` must be a named character vector with `query` and ",
-         "`reference`.", call. = FALSE)
+         "`ref`.", call. = FALSE)
   if (!grepl("^[^][*?:/\\\\]{1,31}$", ref_list_sheet) ||
       tolower(ref_list_sheet) %in% c("metadata", "instructions", "review",
                                      "match_codes", "settings"))
@@ -232,7 +234,7 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
   rownames(rev) <- NULL
 
   # ---- workbook: sheets in reading order ----
-  ql <- unname(list_labels[["query"]]); rl <- unname(list_labels[["reference"]])
+  ql <- unname(list_labels[["query"]]); rl <- unname(list_labels[["ref"]])
   has_rl <- !is.null(ref_list)
   if (has_rl) stopifnot(is.data.frame(ref_list), nrow(ref_list) > 0)
   wb <- openxlsx::createWorkbook()
@@ -376,9 +378,10 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #' log.
 #'
 #' Checks:
-#' * each item has at most one row with `select_final = 1`, unless all its
-#'   selected rows have `match_code` 5 (multi-ingredient) or
-#'   `allow_multi = TRUE`;
+#' * with `allow_multi = FALSE`, each item has at most one row with
+#'   `select_final = 1`, unless all its selected rows have `match_code` 5
+#'   (multiple match). The default, `allow_multi = TRUE`, accepts several
+#'   selected rows, because the review may still be in progress;
 #' * selected rows have a valid `match_code`;
 #' * a selected manual row has `manual_ref_code`, unless `match_code` is 9
 #'   (unmatched);
@@ -402,18 +405,23 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #'   example the Intake / EI file name or date).
 #' @param log_file Optional CSV path; if given, the updated log is written
 #'   there.
-#' @param allow_multi If `TRUE`, an item may have several selected rows with
-#'   any match code (for example several reference items whose prices are
-#'   averaged, after a team decision); all are imported.
-#' @return A list with `log` (the updated decision log), `report` (one row
-#'   per item: imported / open / error and the reason) and `summary`.
+#' @param allow_multi If `TRUE` (default, review stage), an item may have
+#'   several selected rows with any match code; all are imported. If `FALSE`,
+#'   several selected rows are an error unless all have `match_code` 5. This
+#'   is the rule [fm_review_consolidate()] applies by default.
+#' @return A list of class `fm_review_import` with `log` (the updated
+#'   decision log), `report` (one row per item: imported / open / error and
+#'   the reason) and `summary`. Printing it shows the counts and the items
+#'   with errors.
 #' @examples
 #' if (requireNamespace("openxlsx", quietly = TRUE)) {
 #'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
-#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                  source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                  name = "name_en", source = "reference")
 #'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
 #'   f <- file.path(tempdir(), "review_round1.xlsx")
 #'   fm_review_export(m, f, overwrite = TRUE)
@@ -439,7 +447,7 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #' @export
 fm_review_import <- function(file, decision_log = NULL,
                              reference_version = NA_character_,
-                             log_file = NULL, allow_multi = FALSE) {
+                             log_file = NULL, allow_multi = TRUE) {
   if (!requireNamespace("openxlsx", quietly = TRUE))
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
@@ -532,7 +540,8 @@ fm_review_import <- function(file, decision_log = NULL,
   summ <- table(factor(report$status, levels = c("imported", "open", "error")))
   message("fm_review_import(): ", summ[["imported"]], " imported, ",
           summ[["open"]], " open, ", summ[["error"]], " with errors")
-  list(log = log, report = report, summary = summ)
+  structure(list(log = log, report = report, summary = summ),
+            class = "fm_review_import")
 }
 
 #' Current decision per item from a decision log
@@ -548,8 +557,10 @@ fm_review_import <- function(file, decision_log = NULL,
 #'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
-#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                  source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                  name = "name_en", source = "reference")
 #'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
 #'   f <- file.path(tempdir(), "review_round1.xlsx")
 #'   fm_review_export(m, f, overwrite = TRUE)
