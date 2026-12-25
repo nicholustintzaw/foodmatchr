@@ -1,4 +1,4 @@
-# foodmatchr (development version)
+# foodmatchr 0.0.0.9008
 
 ## 2026-12-25: public interface (#9)
 

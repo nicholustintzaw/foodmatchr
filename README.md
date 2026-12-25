@@ -11,7 +11,7 @@
 
 **Facet-based food-item matching between dietary data and reference databases, with managed manual review.**
 
-> Status: early development (0.0.0.9007). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export, QC after every round and consolidation into a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Website: <https://nicholustintzaw.github.io/foodmatchr/>. Start with the guide `vignette("foodmatchr")` (concept and workflow, on synthetic data); the December 2026 design record is `vignette("design")`.
+> Status: early development (0.0.0.9008). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export, QC after every round and consolidation into a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Website: <https://nicholustintzaw.github.io/foodmatchr/>. Start with the guide `vignette("foodmatchr")` (concept and workflow, on synthetic data); the December 2026 design record is `vignette("design")`.
 
 ## Why
 
