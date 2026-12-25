@@ -8,6 +8,8 @@
 
 * `fm_review_import()` and `fm_review_consolidate()` are split the same way (new file `R/review_import.R`): check the selected rows of each item, build the decision-log rows, then, for consolidation, run the QC, import the rounds in order, compute the group status and sort the decisions. Results, error messages and the decision log are unchanged.
 
+* `fm_match()` is split into its stages (new file `R/match_steps.R`): the identity index (words, rarity weights, inverted index), stage (a) per query item with the string fallback, stages (b) and (c) (facet states, scores and filters), then the output tables. Candidates, scores and ranks are unchanged.
+
 ## 2026-12-25: one definition of the review workbook (#10)
 
 * The columns of the review sheet are defined in one internal table (`R/review_schema.R`), read by `fm_review_export()`, the metadata sheet, `fm_review_import()` and `fm_review_qc()`. Adding a reviewer column is now one change in one place. The exported workbook is unchanged.
