@@ -40,10 +40,12 @@ Translation and separation of local names happens **before** matching. The
 package only checks the result:
 
 ```{r}
-library(foodmatchr)
-diet <- read.csv(system.file("extdata", "examples", "example_diet.csv", package = "foodmatchr"),
+library(foodmatchr) # nolint: library_require_linter. vignette setup
+diet <- read.csv(system.file("extdata", "examples", "example_diet.csv",
+                             package = "foodmatchr"),
                  colClasses = "character")
-fm_check_input(diet, code = "code", name_en = "name_en", name_local = "name_local")
+fm_check_input(diet, code = "code", name_en = "name_en",
+               name_local = "name_local")
 ```
 
 The local name is kept and carried into the review workbook, where it helps
@@ -54,12 +56,14 @@ country experts. Later, it can also feed the synonym table.
 Both lists go through **the same parser with the same lexicon**:
 
 ```{r}
-ref <- read.csv(system.file("extdata", "examples", "example_reference.csv", package = "foodmatchr"),
+ref <- read.csv(system.file("extdata", "examples", "example_reference.csv",
+                            package = "foodmatchr"),
                 colClasses = "character")
 fd <- fm_facets(diet, source = "diet")
 fr <- fm_facets(ref,  source = "reference")
 fd[, c("name", "identity", "cooking", "preservation", "physical", "fat")]
-fr[, c("name", "identity", "identity_qualifier", "cooking", "preservation", "physical")]
+fr[, c("name", "identity", "identity_qualifier",
+       "cooking", "preservation", "physical")]
 ```
 
 **"Not stated" is not "different".** Reference names are mostly commodity-level
@@ -84,11 +88,12 @@ lists. A stated value always wins, and two implied values count as "not stated":
 
 ```{r}
 r2 <- fm_facets(data.frame(code = c("P", "U"), name = "Pork meat",
-                           tag1 = c("Processed meat", "Not processed meat (fresh meat)")),
+                           tag1 = c("Processed meat",
+                                    "Not processed meat (fresh meat)")),
                 code = "code", name = "name", descriptors = "tag1")
 d2 <- fm_facets(c("Pork, lean, boiled", "Pork, smoked"))
-fm_match(d2, r2, identity_min = 0.3)$candidates[, c("query_name", "ref_code", "r_descriptor",
-                                                     "rank", "state_processing", "total")]
+fm_match(d2, r2, identity_min = 0.3)$candidates[, c("query_name", "ref_code",
+  "r_descriptor", "rank", "state_processing", "total")]
 ```
 
 **Open: is "part" part of identity?** Cassava *leaf* vs cassava *root* is an
@@ -98,7 +103,7 @@ is whether part should instead be weighed only at stage (c).
 
 ## 5. Step 2: hierarchical matching with user-defined cut-offs
 
-```
+~~~
             all reference items
                    │  share ≥1 identity token (after synonyms / compounds)
                    ▼
@@ -113,7 +118,7 @@ is whether part should instead be weighed only at stage (c).
                 rank + flag; drop if other_score < other_min (optional)
                    ▼
               top-k candidates per diet item, sorted
-```
+~~~
 
 * `identity_min` is **required**, and no default value is suggested.
 * At stage (b) the default is **rank only** (`form_min = NULL`). The reason:

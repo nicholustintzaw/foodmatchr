@@ -76,13 +76,16 @@ The package ships two synthetic lists: ten query items (names written in a
 food-composition style) and twenty reference items (short commodity names).
 
 ```{r data}
-library(foodmatchr)
-ex <- function(f) read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
-                           colClasses = "character")
+library(foodmatchr) # nolint: library_require_linter. vignette setup
+ex <- function(f) {
+  read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
+           colClasses = "character")
+}
 query <- ex("example_diet.csv")
 ref   <- ex("example_reference.csv")
 kable(cbind(query[, c("code", "name_en")], ref[1:10, ], ref[11:20, ]),
-      col.names = c("query code", "query name", "ref code", "ref name", "ref code", "ref name"),
+      col.names = c("query code", "query name",
+                    "ref code", "ref name", "ref code", "ref name"),
       caption = "The example lists")
 ```
 
@@ -102,9 +105,11 @@ Preparation happens in the user's script, one per source. The rules are general:
 
 ```{r check}
 messy <- data.frame(code = c("01", "02", "02", "03", "04"),
-                    name_en = c("Rice", "Banana", "Plantain", "", "Papaya, fresh/ ፓፓያ"),
+                    name_en = c("Rice", "Banana", "Plantain", "",
+                                "Papaya, fresh/ ፓፓያ"),
                     name_local = "")
-iss <- fm_check_input(messy, code = "code", name_en = "name_en", name_local = "name_local")
+iss <- fm_check_input(messy, code = "code", name_en = "name_en",
+                      name_local = "name_local")
 kable(iss, row.names = FALSE, caption = "Issues returned by fm_check_input()")
 ```
 
@@ -127,14 +132,18 @@ file if `csv_dir` is given. A review starts from the summary sheet.
 ```{r qc}
 chk <- list(
   fm_qc_check("code_two_names", "Codes that carry more than one name",
-              messy[messy$code %in% iss$code[iss$check == "code_multiple_names"], ], level = "review",
+              messy[messy$code %in%
+                      iss$code[iss$check == "code_multiple_names"], ],
+              level = "review",
               action = "split the code into one item per name"),
   fm_qc_check("empty_name", "Rows with an empty English name",
               messy[messy$name_en == "", ], level = "stop",
-              action = "fill the name or drop the row in the preparation script"))
+              action = paste0("fill the name or drop the row in the ",
+                              "preparation script")))
 qc_file <- file.path(tempdir(), "example_qc.xlsx")
 smry <- fm_write_qc(chk, qc_file)
-kable(smry, row.names = FALSE, caption = "The summary sheet written by fm_write_qc()")
+kable(smry, row.names = FALSE,
+      caption = "The summary sheet written by fm_write_qc()")
 ```
 
 ## Stable ids for foods without a code
@@ -146,8 +155,10 @@ and no id is renumbered or reused.
 
 ```{r registry}
 reg <- file.path(tempdir(), "other_specify_registry.csv")
-run1 <- fm_registry_ids(data.frame(key = c("banh mi", "che")), "key", reg, prefix = "XX_OTH")
-run2 <- fm_registry_ids(data.frame(key = c("xoi", "banh mi")), "key", reg, prefix = "XX_OTH")
+run1 <- fm_registry_ids(data.frame(key = c("banh mi", "che")), "key", reg,
+                        prefix = "XX_OTH")
+run2 <- fm_registry_ids(data.frame(key = c("xoi", "banh mi")), "key", reg,
+                        prefix = "XX_OTH")
 run2      # "banh mi" keeps XX_OTH001; "xoi" is new
 ```
 
@@ -160,22 +171,30 @@ These helpers were written for preparation steps that recur across lists.
 Each has a Stata twin with the same rules and output (see *R and Stata* below).
 
 ```{r helpers}
-# a name key for comparing names: lower case, punctuation and tags out, any script kept
+# a name key for comparing names: lower case, punctuation and tags out,
+# any script kept
 fm_name_key(c("Rice, white (boiled)*", "ወተት"))
 
 # edit-distance similarity and share of shared words between two names
-fm_namesim(c("Condensed milk", "Banana"), c("Milk condensed sweetened", "Bananas"))
+fm_namesim(c("Condensed milk", "Banana"),
+           c("Milk condensed sweetened", "Bananas"))
 
 # for each name in one list, the most similar name in another list
 # (e.g. a typed "other, specify" food -> the closest questionnaire item)
-typed  <- data.frame(code = c("O1", "O2"), name = c("Condensed milk", "Sticky rice cake"))
-listed <- data.frame(code = c("A", "B", "C"), name = c("Sweetened condensed milk", "Sticky rice", "Cake"))
+typed  <- data.frame(code = c("O1", "O2"),
+                     name = c("Condensed milk", "Sticky rice cake"))
+listed <- data.frame(code = c("A", "B", "C"),
+                     name = c("Sweetened condensed milk", "Sticky rice",
+                              "Cake"))
 fm_nearest(typed, listed, code = "code", name = "name")
 
-# records and units with a flag, by group (e.g. share of outlets with an "other" food, by module)
+# records and units with a flag, by group (e.g. share of outlets with an
+# "other" food, by module)
 rec <- data.frame(group = c("Dairy", "Dairy", "Dairy", "Fruit", "Fruit"),
-                  unit  = c("o1", "o2", "o2", "o1", "o3"), flag = c(1, 0, 1, 0, 0))
-fm_flag_share(rec, "group", "unit", "flag", flag_label = "other", unit_label = "outlet")
+                  unit  = c("o1", "o2", "o2", "o1", "o3"),
+                  flag  = c(1, 0, 1, 0, 0))
+fm_flag_share(rec, "group", "unit", "flag",
+              flag_label = "other", unit_label = "outlet")
 ```
 
 `fm_format_num()` writes numbers as fixed-decimal text and `fm_write_csv()`
@@ -214,7 +233,8 @@ can be compared one to one.
 ```{r facets}
 fq <- fm_facets(query, code = "code", name = "name_en", source = "query")
 fr <- fm_facets(ref,   code = "code", name = "name_en", source = "reference")
-kable(as.data.frame(fq)[, c("name", "identity", "cooking", "preservation", "physical", "fat", "additive", "implied")],
+kable(as.data.frame(fq)[, c("name", "identity", "cooking", "preservation",
+                            "physical", "fat", "additive", "implied")],
       caption = "Facets of the query list")
 ```
 
@@ -261,7 +281,8 @@ mismatch would push good candidates down. So a facet comparison has five states:
 st <- data.frame(query = c("boiled", "raw", "boiled", NA, NA),
                  reference = c("boiled", "fried", NA, "fried", NA))
 st$state <- fm_compare_facets(st$query, st$reference)
-st$`counts in form/other score as` <- c("1", "0", "0.5 (form gap)", "0.5", "left out")
+st$`counts in form/other score as` <- c("1", "0", "0.5 (form gap)", "0.5",
+                                        "left out")
 kable(st, caption = "fm_compare_facets(): the five states")
 ```
 
@@ -270,8 +291,10 @@ kable(st, caption = "fm_compare_facets(): the five states")
 ```{r match}
 m <- fm_match(fq, fr, identity_min = 0.35, k = 3)
 m
-cols <- c("query_name", "rank", "ref_name", "identity_score", "form_score", "other_score", "total", "form_gap")
-kable(m$candidates[m$candidates$query_code %in% c("D001", "D002", "D005", "D009"), cols],
+cols <- c("query_name", "rank", "ref_name",
+          "identity_score", "form_score", "other_score", "total", "form_gap")
+kable(m$candidates[m$candidates$query_code %in%
+                     c("D001", "D002", "D005", "D009"), cols],
       row.names = FALSE, caption = "Candidates for four query items")
 ```
 
@@ -307,16 +330,21 @@ never lifts a weak identity above a strong one. `fm_score()` re-scores and
 re-sorts an existing candidate table, for example to test other weights:
 
 ```{r rescore}
-alt <- fm_score(m$candidates, weights = c(identity = 0.5, form = 0.4, other = 0.1), sort = "weighted")
-kable(alt[alt$query_code == "D002", c("query_name", "rank", "ref_name", "total")], row.names = FALSE,
-      caption = "Egg, hen, poached with weights 0.5 / 0.4 / 0.1 and the weighted sort")
+alt <- fm_score(m$candidates,
+                weights = c(identity = 0.5, form = 0.4, other = 0.1),
+                sort = "weighted")
+kable(alt[alt$query_code == "D002",
+          c("query_name", "rank", "ref_name", "total")], row.names = FALSE,
+      caption = paste0("Egg, hen, poached with weights 0.5 / 0.4 / 0.1 ",
+                       "and the weighted sort"))
 ```
 
 Query rows that pass no candidate are returned in `m$no_identity_match`, for
 manual search, a proxy rule or an "unmatched" decision:
 
 ```{r noid}
-q2 <- rbind(query[, c("code", "name_en")], data.frame(code = "D011", name_en = "Quinoa, cooked"))
+q2 <- rbind(query[, c("code", "name_en")],
+            data.frame(code = "D011", name_en = "Quinoa, cooked"))
 m2 <- fm_match(fm_facets(q2), fr, identity_min = 0.35, k = 3)
 m2$no_identity_match
 ```
@@ -361,13 +389,16 @@ rv <- fm_review_export(m2, wb_file, round = 1, overwrite = TRUE, ref_list = ref,
                        list_labels = c(query = "diet food items (example)",
                                        reference = "reference foods (example)"))
 openxlsx::getSheetNames(wb_file)
-md <- openxlsx::read.xlsx(wb_file, "metadata", colNames = FALSE, skipEmptyRows = FALSE)
+md <- openxlsx::read.xlsx(wb_file, "metadata", colNames = FALSE,
+                          skipEmptyRows = FALSE)
 kable(md[3:4, 1:2], row.names = FALSE, col.names = c("item", "meaning"),
       caption = "Two rows of the metadata sheet: what the two lists are")
 kable(rv[rv$query_code %in% c("D001", "D011"),
-         c("review_id", "row_type", "has_candidate", "query_name", "ref_code", "ref_name",
+         c("review_id", "row_type", "has_candidate",
+           "query_name", "ref_code", "ref_name",
            "select_final", "match_code", "manual_ref_code")],
-      row.names = FALSE, caption = "Two blocks of the review sheet (reviewer columns empty)")
+      row.names = FALSE,
+      caption = "Two blocks of the review sheet (reviewer columns empty)")
 ```
 
 * `review_id` is `<query code>|r1` … `|r<k>` for candidates and `<query code>|manual`
@@ -402,18 +433,22 @@ candidate flag, `select_final`, `match_code`, `manual_ref_code`) are always kept
 
 ```{r export-short}
 rv_short <- fm_review_export(
-  m2, file.path(tempdir(), "example_review_short.xlsx"), overwrite = TRUE, ref_list = ref,
+  m2, file.path(tempdir(), "example_review_short.xlsx"),
+  overwrite = TRUE, ref_list = ref,
   candidate_flag = "ref_candidate",
-  drop = c("query_code", "rank", "total", "form_score", "other_score", "channel",
-           "state_.*", "q_.*", "r_.*"),
-  col_order = c("review_id", "round", "row_type", "query_name", "ref_code", "ref_name",
-                "ref_candidate", "form_gap", "select_final", "match_code", "manual_ref_code",
-                "manual_ref_name", "comment"))
+  drop = c("query_code", "rank", "total", "form_score", "other_score",
+           "channel", "state_.*", "q_.*", "r_.*"),
+  col_order = c("review_id", "round", "row_type",
+                "query_name", "ref_code", "ref_name",
+                "ref_candidate", "form_gap", "select_final", "match_code",
+                "manual_ref_code", "manual_ref_name", "comment"))
 names(rv_short)
 ```
 
 ```{r codes, echo=FALSE}
-kable(fm_match_codes(), row.names = FALSE, caption = "Match codes (draft; the list is a CSV in the lexicon folder)")
+kable(fm_match_codes(), row.names = FALSE,
+      caption = paste0("Match codes (draft; the list is a CSV in the ",
+                       "lexicon folder)"))
 ```
 
 How to fill in the sheet:
@@ -448,11 +483,14 @@ save_sheet <- function(s, file) {
   wb <- openxlsx::loadWorkbook(file); openxlsx::writeData(wb, "review", s)
   openxlsx::saveWorkbook(wb, file, overwrite = TRUE)
 }
-s <- pick(s, "D001|r1", 2)                                   # Rice: matched with form gap
-s <- pick(s, "D005|r1", 1)                                   # Cassava flour: exact
-s <- pick(s, "D007|r1", 3)                                   # code 3 without reason or final note: a mistake
-s <- pick(s, "D011|manual", 4, "no quinoa in the list; proxy: rice", manual = "R001",
-          final = "proxy rice agreed with the country expert")            # proxy from ref_list
+s <- pick(s, "D001|r1", 2)   # Rice: matched with form gap
+s <- pick(s, "D005|r1", 1)   # Cassava flour: exact
+# code 3 without reason or final note: a mistake
+s <- pick(s, "D007|r1", 3)
+# proxy from ref_list
+s <- pick(s, "D011|manual", 4, "no quinoa in the list; proxy: rice",
+          manual = "R001",
+          final = "proxy rice agreed with the country expert")
 save_sheet(s, wb_file)
 ```
 
@@ -465,9 +503,12 @@ are checked against the reference-list sheet named in the `settings` sheet
 ```{r review-qc}
 qc1 <- fm_review_qc(wb_file)
 smry <- fm_write_qc(qc1$checks, file.path(tempdir(), "review_qc_round1.xlsx"))
-kable(smry[, c("check", "level", "n_rows")], row.names = FALSE, caption = "Summary sheet of the review QC workbook")
+kable(smry[, c("check", "level", "n_rows")], row.names = FALSE,
+      caption = "Summary sheet of the review QC workbook")
 ck <- setNames(qc1$checks, vapply(qc1$checks, `[[`, "", "name"))
-kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "missing", "query_name", "ref_name", "match_code")],
+kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "missing",
+                                           "query_name", "ref_name",
+                                           "match_code")],
       row.names = FALSE, caption = "review_rationale_missing: the row to fix")
 ```
 
@@ -501,7 +542,9 @@ s <- pick(s, "D007|r1", 3, "unspecified fat level taken as full fat",
 save_sheet(s, wb_file)
 qc1 <- fm_review_qc(wb_file)
 stops <- qc1$checks[vapply(qc1$checks, `[[`, "", "level") == "stop"]
-setNames(vapply(stops, function(k) nrow(k$data), 1), vapply(stops, `[[`, "", "name"))   # rows per stop check
+# rows per stop check
+setNames(vapply(stops, function(k) nrow(k$data), 1),
+         vapply(stops, `[[`, "", "name"))
 ```
 
 ## The next round
@@ -514,9 +557,10 @@ in round 2.
 imp <- fm_review_import(wb_file, reference_version = "example v1")
 imp$summary
 wb2 <- file.path(tempdir(), "example_review_round2.xlsx")
-rv2 <- fm_review_export(m2, wb2, decision_log = imp$log, round = 2, overwrite = TRUE,
-                        ref_list = ref)
-setdiff(unique(rv$query_code), unique(rv2$query_code))     # decided in round 1, not exported again
+rv2 <- fm_review_export(m2, wb2, decision_log = imp$log, round = 2,
+                        overwrite = TRUE, ref_list = ref)
+# decided in round 1, not exported again
+setdiff(unique(rv$query_code), unique(rv2$query_code))
 ```
 
 `fm_review_import()` reads the selected rows, checks them (one selection per
@@ -548,12 +592,16 @@ reference items are kept (`n_ref_items` > 1) for a value rule such as an
 average.
 
 ```{r consolidate}
-fin <- fm_review_consolidate(c(wb_file, wb2),
-                             reference_version = "example v1",
-                             log_file = file.path(tempdir(), "decision_log.csv"))
-kable(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name", "match_code",
-                        "match_label", "n_ref_items", "round", "comment", "final_note")],
-      row.names = FALSE, caption = "fm_review_consolidate()$decisions: the final list")
+fin <- fm_review_consolidate(
+  c(wb_file, wb2),
+  reference_version = "example v1",
+  log_file = file.path(tempdir(), "decision_log.csv")
+)
+kable(fin$decisions[, c("query_code", "query_name", "ref_code", "ref_name",
+                        "match_code", "match_label", "n_ref_items", "round",
+                        "comment", "final_note")],
+      row.names = FALSE,
+      caption = "fm_review_consolidate()$decisions: the final list")
 ```
 
 `fin$log` is the decision log (every imported row, all rounds; written to
@@ -579,9 +627,12 @@ round-1 workbook. Trace and info columns are passed as data frames keyed by
 out <- file.path(tempdir(), "example_run")
 m3 <- fm_run_match(query, ref, query_code = "code", query_name = "name_en",
                    ref_code = "code", ref_name = "name_en", out_dir = out,
-                   workbook = "example_review_round1.xlsx", labels = c("query", "ref"),
-                   query_trace = data.frame(code = query$code, source_item = query$code),
-                   review_args = list(ref_list = ref, drop = c("state_.*", "q_.*", "r_.*")),
+                   workbook = "example_review_round1.xlsx",
+                   labels = c("query", "ref"),
+                   query_trace = data.frame(code = query$code,
+                                            source_item = query$code),
+                   review_args = list(ref_list = ref,
+                                      drop = c("state_.*", "q_.*", "r_.*")),
                    identity_min = 0.35, k = 3)
 list.files(out, recursive = TRUE)
 ```
@@ -610,8 +661,10 @@ with **made-up values**:
 
 ```{r link}
 dec <- fin$decisions
-values <- data.frame(ref_code = c("R001", "R010"), value = c(1.2, 0.8))   # illustrative numbers only
-merge(dec[, c("query_code", "query_name", "ref_code", "match_code")], values, by = "ref_code", all.x = TRUE)
+# illustrative numbers only
+values <- data.frame(ref_code = c("R001", "R010"), value = c(1.2, 0.8))
+merge(dec[, c("query_code", "query_name", "ref_code", "match_code")], values,
+      by = "ref_code", all.x = TRUE)
 ```
 
 # R and Stata
