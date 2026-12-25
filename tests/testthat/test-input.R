@@ -1,22 +1,29 @@
 test_that("fm_check_input flags bilingual, numeric codes and duplicates", {
   df <- data.frame(code = c(1, 2, 2),
-                   name_en = c("Papaya, fresh/ ፑፓያ", "Teff, flour", "Teff flour"),
+                   name_en = c("Papaya, fresh/ ፑፓያ", "Teff, flour",
+                               "Teff flour"),
                    stringsAsFactors = FALSE)
-  out <- suppressMessages(capture.output(res <- fm_check_input(df, "code", "name_en")))
+  out <- suppressMessages(capture.output({
+    res <- fm_check_input(df, "code", "name_en")
+  }))
   expect_true(all(c("code_not_text", "non_latin_in_english", "bilingual_name",
                     "code_multiple_names") %in% res$check))
 })
 
 test_that("clean input reports no issues", {
-  df <- data.frame(code = c("A1", "A2"), name_en = c("Rice, boiled", "Hen eggs"),
+  df <- data.frame(code = c("A1", "A2"),
+                   name_en = c("Rice, boiled", "Hen eggs"),
                    stringsAsFactors = FALSE)
-  capture.output(res <- fm_check_input(df, "code", "name_en"))
-  expect_equal(nrow(res), 0)
+  capture.output({
+    res <- fm_check_input(df, "code", "name_en")
+  })
+  expect_identical(nrow(res), 0L)
 })
 
 test_that("lexicon and match codes load", {
   lex <- fm_lexicon()
-  expect_true(all(c("cooking", "preservation", "physical") %in% lex$facet_terms$facet))
+  expect_true(all(c("cooking", "preservation", "physical") %in%
+                    lex$facet_terms$facet))
   expect_true(all(c(1, 2, 3, 4, 5, 9, 0) %in% fm_match_codes()$code))
 })
 
