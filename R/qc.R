@@ -80,45 +80,57 @@ fm_write_qc <- function(checks, file, csv_dir = NULL) {
   nm <- vapply(checks, `[[`, character(1), "name")
   if (anyDuplicated(tolower(nm)) || any(tolower(nm) == "summary"))
     stop("Check names must be unique and not 'summary'.", call. = FALSE)
-  smry <- data.frame(
-    check       = nm,
-    level       = vapply(checks, function(k) if (is.null(k$level)) "review"
-                         else k$level, character(1)),
-    n_rows      = vapply(checks, function(k) nrow(k$data), numeric(1)),
-    action      = vapply(checks, function(k) if (is.null(k$action)) ""
-                         else k$action, character(1)),
-    description = vapply(checks, `[[`, character(1), "description"),
-    type        = vapply(checks, `[[`, character(1), "type"),
-    sheet       = nm,
-    stringsAsFactors = FALSE)
-  if (!is.null(csv_dir)) {
-    dir.create(csv_dir, showWarnings = FALSE, recursive = TRUE)
-    for (k in checks) fm_write_csv(k$data, file.path(csv_dir,
-                                                     paste0(k$name, ".csv")))
-    fm_write_csv(smry, file.path(csv_dir, sub("[.]xlsx$", "_summary.csv",
-                                              basename(file))))
-  }
+  smry <- .fm_qc_index(checks, nm)
+  if (!is.null(csv_dir)) .fm_qc_write_csv(checks, smry, csv_dir, file)
   if (!requireNamespace("openxlsx", quietly = TRUE))
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   wb  <- openxlsx::createWorkbook()
   hdr <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#D9D9D9")
-  put <- function(sheet, d) {
-    openxlsx::addWorksheet(wb, sheet)
-    # empty text = blank cell (as Stata writes it)
-    d[] <- lapply(d, function(v) if (is.character(v))
-      replace(v, !is.na(v) & v == "", NA) else v)
-    openxlsx::writeData(wb, sheet, d, withFilter = ncol(d) > 0)
-    if (ncol(d) > 0) {
-      openxlsx::addStyle(wb, sheet, hdr, rows = 1, cols = seq_len(ncol(d)))
-      openxlsx::freezePane(wb, sheet, firstRow = TRUE)
-    }
-  }
-  put("summary", smry)
+  .fm_qc_put_sheet(wb, "summary", smry, hdr)
   openxlsx::setColWidths(wb, "summary", cols = c(1, 4, 5),
                          widths = c(32, 70, 70))
-  for (k in checks) put(k$name, k$data)
+  for (k in checks) .fm_qc_put_sheet(wb, k$name, k$data, hdr)
   openxlsx::saveWorkbook(wb, file, overwrite = TRUE)
   invisible(smry)
+}
+
+# summary sheet: one row per check
+.fm_qc_index <- function(checks, nm) {
+  or_default <- function(v, default) if (is.null(v)) default else v
+  data.frame(
+    check       = nm,
+    level       = vapply(checks, function(k) or_default(k$level, "review"),
+                         character(1)),
+    n_rows      = vapply(checks, function(k) nrow(k$data), numeric(1)),
+    action      = vapply(checks, function(k) or_default(k$action, ""),
+                         character(1)),
+    description = vapply(checks, `[[`, character(1), "description"),
+    type        = vapply(checks, `[[`, character(1), "type"),
+    sheet       = nm,
+    stringsAsFactors = FALSE)
+}
+
+# one CSV per check and the summary as <file>_summary.csv
+.fm_qc_write_csv <- function(checks, smry, csv_dir, file) {
+  dir.create(csv_dir, showWarnings = FALSE, recursive = TRUE)
+  for (k in checks) fm_write_csv(k$data, file.path(csv_dir,
+                                                   paste0(k$name, ".csv")))
+  fm_write_csv(smry, file.path(csv_dir, sub("[.]xlsx$", "_summary.csv",
+                                            basename(file))))
+}
+
+# one sheet: empty text as blank cells (as Stata writes it), bold header,
+# filter and frozen first row
+.fm_qc_put_sheet <- function(wb, sheet, d, hdr) {
+  openxlsx::addWorksheet(wb, sheet)
+  d[] <- lapply(d, function(v) if (is.character(v))
+    replace(v, !is.na(v) & v == "", NA) else v)
+  openxlsx::writeData(wb, sheet, d, withFilter = ncol(d) > 0)
+  if (ncol(d) > 0) {
+    openxlsx::addStyle(wb, sheet, hdr, rows = 1, cols = seq_len(ncol(d)))
+    openxlsx::freezePane(wb, sheet, firstRow = TRUE)
+  }
+  invisible(wb)
 }
 
 #' Stable ids from a registry file (e.g. pseudo codes for "other, specify"
@@ -158,7 +170,22 @@ fm_registry_ids <- function(items, key, file, prefix, width = 3, keep = NULL,
   k <- as.character(items[[key]])
   if (anyNA(k) || any(k == "") || anyDuplicated(k))
     stop("`key` must be unique and not empty.", call. = FALSE)
-  cols <- c("id", "key", keep, "date_first_seen")
+  reg <- .fm_registry_read(file, c("id", "key", keep, "date_first_seen"),
+                           prefix)
+  new <- !(k %in% reg$key)
+  if (any(new)) {
+    reg <- rbind(reg, .fm_registry_new(reg, items, k[new], new, keep, prefix,
+                                       width, date))
+    dir.create(dirname(file), showWarnings = FALSE, recursive = TRUE)
+    fm_write_csv(reg, file)
+  }
+  items[[id_name]] <- reg$id[match(k, reg$key)]
+  items$registry_new <- as.integer(new)
+  items
+}
+
+# the registry (empty if the file does not exist), checked
+.fm_registry_read <- function(file, cols, prefix) {
   reg <- if (file.exists(file)) {
     utils::read.csv(file, colClasses = "character", fileEncoding = "UTF-8",
                     na.strings = character(0))
@@ -171,20 +198,18 @@ fm_registry_ids <- function(items, key, file, prefix, width = 3, keep = NULL,
       !all(grepl(pat, reg$id)))
     stop("Registry has duplicate keys or ids, or ids without the prefix: ",
          file, call. = FALSE)
-  new <- !(k %in% reg$key)
-  if (any(new)) {
-    n0 <- if (nrow(reg)) max(as.integer(substring(reg$id,
-                                                  nchar(prefix) + 1))) else 0L
-    add <- data.frame(id = paste0(prefix, formatC(n0 + seq_len(sum(new)),
-                                                  width = width, flag = "0")),
-                      key = k[new], stringsAsFactors = FALSE)
-    for (v in keep) add[[v]] <- as.character(items[[v]][new])
-    add$date_first_seen <- date
-    reg <- rbind(reg, add)
-    dir.create(dirname(file), showWarnings = FALSE, recursive = TRUE)
-    fm_write_csv(reg, file)
-  }
-  items[[id_name]] <- reg$id[match(k, reg$key)]
-  items$registry_new <- as.integer(new)
-  items
+  reg
+}
+
+# registry rows of the new keys, numbered after the largest id
+.fm_registry_new <- function(reg, items, keys, new, keep, prefix, width,
+                             date) {
+  n0 <- if (nrow(reg)) max(as.integer(substring(reg$id,
+                                                nchar(prefix) + 1))) else 0L
+  add <- data.frame(id = paste0(prefix, formatC(n0 + seq_along(keys),
+                                                width = width, flag = "0")),
+                    key = keys, stringsAsFactors = FALSE)
+  for (v in keep) add[[v]] <- as.character(items[[v]][new])
+  add$date_first_seen <- date
+  add
 }

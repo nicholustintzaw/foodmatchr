@@ -37,30 +37,16 @@ fm_check_input <- function(data, code, name, name_local = NULL) {
   absent <- setdiff(cols, names(data))
   if (length(absent)) stop("Column(s) not found: ", toString(absent),
                            call. = FALSE)
-
-  # one check's rows as a data frame, or NULL when the check finds none
-  issue <- function(rows, check, detail) {
-    if (!length(rows)) return(NULL)
-    data.frame(row = rows, code = as.character(data[[code]][rows]),
-               check = check, detail = detail, stringsAsFactors = FALSE)
-  }
-
   nm <- as.character(data[[name]])
+  issue <- function(rows, check, detail)
+    .fm_input_issue(data[[code]], rows, check, detail)
 
   # code <-> name consistency
   key <- unique(data.frame(c = as.character(data[[code]]), n = nm,
                            stringsAsFactors = FALSE))
   multi_name <- key$c[duplicated(key$c)]
   multi_code <- key$n[duplicated(key$n)]
-
-  # script checks on the English name
-  nm_utf8 <- enc2utf8(ifelse(is.na(nm), "", nm))
-  # accented Latin incl. Vietnamese
-  latin_ext <- "\\x{00C0}-\\x{024F}\\x{1E00}-\\x{1EFF}"
-  non_latin <- grepl(paste0("(*UTF8)[^\\x{0001}-\\x{007F}", latin_ext, "]"),
-                     nm_utf8, perl = TRUE)
-  accented  <- !non_latin & grepl(paste0("(*UTF8)[", latin_ext, "]"),
-                                  nm_utf8, perl = TRUE)
+  sc <- .fm_script_flags(nm)
 
   # the checks, in report order; checks with no rows give NULL and are
   # skipped by rbind()
@@ -75,27 +61,51 @@ fm_check_input <- function(data, code, name, name_local = NULL) {
           "Same code carries different names"),
     issue(which(nm %in% multi_code), "name_multiple_codes",
           "Same name carries different codes"),
-    issue(which(non_latin), "non_latin_in_english",
+    issue(which(sc$non_latin), "non_latin_in_english",
           "Non-Latin script in English name; move it to the local-name column"),
-    issue(which(accented), "accented_in_english",
+    issue(which(sc$accented), "accented_in_english",
           paste0("Accented letters in English name; check it is not an ",
                  "untranslated local name")),
-    issue(grep("(*UTF8)/\\s*[^\\x{0001}-\\x{007F}]", nm_utf8, perl = TRUE),
-          "bilingual_name",
+    issue(which(sc$bilingual), "bilingual_name",
           "Looks like 'English / local' in one field; split into two columns"))
-  issues <- Filter(Negate(is.null), issues)
-
-  out <- if (length(issues)) do.call(rbind, issues) else
-    data.frame(row = integer(0), code = character(0), check = character(0),
-               detail = character(0), stringsAsFactors = FALSE)
-
-  cat("fm_check_input():", nrow(data), "rows checked\n")
-  if (nrow(out)) {
-    tab <- table(out$check)
-    for (i in names(tab)) cat(sprintf("  %-24s %d row(s)\n", i, tab[[i]]))
-  } else {
-    cat("  no issues found\n")
-  }
+  out <- .fm_input_bind(Filter(Negate(is.null), issues))
+  .fm_input_report(out, nrow(data))
   class(out) <- c("fm_input_check", "data.frame")
   invisible(out)
+}
+
+# one check's rows as a data frame, or NULL when the check finds none
+.fm_input_issue <- function(codes, rows, check, detail) {
+  if (!length(rows)) return(NULL)
+  data.frame(row = rows, code = as.character(codes[rows]),
+             check = check, detail = detail, stringsAsFactors = FALSE)
+}
+
+# script checks on the English name: non-Latin letters, accented Latin
+# letters (incl. Vietnamese) and 'English / local' in one field
+.fm_script_flags <- function(nm) {
+  nm_utf8 <- enc2utf8(ifelse(is.na(nm), "", nm))
+  latin_ext <- "\\x{00C0}-\\x{024F}\\x{1E00}-\\x{1EFF}"
+  non_latin <- grepl(paste0("(*UTF8)[^\\x{0001}-\\x{007F}", latin_ext, "]"),
+                     nm_utf8, perl = TRUE)
+  list(non_latin = non_latin,
+       accented = !non_latin & grepl(paste0("(*UTF8)[", latin_ext, "]"),
+                                     nm_utf8, perl = TRUE),
+       bilingual = grepl("(*UTF8)/\\s*[^\\x{0001}-\\x{007F}]", nm_utf8,
+                         perl = TRUE))
+}
+
+.fm_input_bind <- function(issues) {
+  if (length(issues)) return(do.call(rbind, issues))
+  data.frame(row = integer(0), code = character(0), check = character(0),
+             detail = character(0), stringsAsFactors = FALSE)
+}
+
+# short printed report: rows per check
+.fm_input_report <- function(out, n) {
+  cat("fm_check_input():", n, "rows checked\n")
+  if (!nrow(out)) return(invisible(cat("  no issues found\n")))
+  tab <- table(out$check)
+  for (i in names(tab)) cat(sprintf("  %-24s %d row(s)\n", i, tab[[i]]))
+  invisible(NULL)
 }

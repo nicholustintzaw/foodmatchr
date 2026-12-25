@@ -73,145 +73,23 @@ fm_match <- function(query, ref, identity_min, form_min = NULL,
   stopifnot(inherits(query, "fm_facets"), inherits(ref, "fm_facets"),
             identity_min >= 0, identity_min <= 1, string_weight >= 0,
             string_weight <= 1)
-  # facet objects made by an older version may lack newer facet columns
-  for (f in c(.fm_facet_cols, "implied")) {
-    if (is.null(query[[f]])) query[[f]] <- NA_character_
-    if (is.null(ref[[f]])) ref[[f]] <- NA_character_
-  }
+  query <- .fm_fill_facets(query); ref <- .fm_fill_facets(ref)
 
-  qw <- lexicon$qualifier_words
-  category_words <- qw$word[qw$role == "category"]
-  dish_words <- qw$word[qw$role == "dish"]
-
-  split_tok <- function(x) lapply(x, function(s) if (is.na(s) || s == "")
-    character(0) else strsplit(s, " ", fixed = TRUE)[[1]])
-  q_tok <- split_tok(query$identity);     r_tok <- split_tok(ref$identity)
-  q_qual <- split_tok(query$identity_qualifier)
-  r_qual <- split_tok(ref$identity_qualifier)
-
-  # compound words ("beet root" ~ "beetroot", "bean mung" ~ "mungbean"): the
-  # same rule on both sides against one shared vocabulary, either word order
-  vocab_all <- unique(c(unlist(q_tok), unlist(r_tok)))
-  q_tok <- lapply(q_tok, .fm_glue, vocab = vocab_all)
-  r_tok <- lapply(r_tok, .fm_glue, vocab = vocab_all)
-
-  # rarity weights from the reference list
-  df <- table(unlist(lapply(r_tok, unique)))
-  idf <- stats::setNames(log((length(r_tok) + 1) / (as.numeric(df) + 0.5)),
-                         names(df))
-  max_idf <- max(idf)
-  wfun <- function(tok, qual) {
-    w <- idf[tok]; w[is.na(w)] <- max_idf; names(w) <- tok
-    w[tok %in% category_words] <- w[tok %in% category_words] * 0.5
-    w[tok %in% qual] <- w[tok %in% qual] * 0.25
-    w
-  }
-  r_w <- mapply(wfun, r_tok, r_qual, SIMPLIFY = FALSE)
-  r_str <- vapply(r_tok, function(t) paste(sort(t), collapse = " "), "")
-
-  # inverted index token -> reference rows
-  inv <- split(rep(seq_along(r_tok), lengths(r_tok)), unlist(r_tok))
-
-  rows <- vector("list", length(q_tok))
-  no_id <- logical(length(q_tok))
-  for (i in seq_along(q_tok)) {
-    qt <- q_tok[[i]]
-    if (!length(qt)) { no_id[i] <- TRUE; next }
-    qwt <- wfun(qt, q_qual[[i]])
-    qs <- paste(sort(qt), collapse = " ")
-    pool <- unique(unlist(inv[intersect(qt, names(inv))]))
-    channel <- "identity_tokens"
-    tok_sc <- numeric(0)
-    if (length(pool)) {
-      tok_sc <- vapply(pool, function(j) {
-        rt <- r_tok[[j]]; shared <- intersect(qt, rt)
-        rw <- r_w[[j]]
-        rec <- sum(qwt[shared]) / sum(qwt)
-        pre <- sum(rw[shared]) / sum(rw)
-        pen <- 0.15 * length(setdiff(intersect(rt, dish_words), qt))
-        max(0, min(1, 0.6 * rec + 0.4 * pre - pen))
-      }, 0)
-    }
-    str_sc <- if (length(pool)) 1 - stringdist::stringdist(
-      qs, r_str[pool], method = "jw", p = 0.1) else numeric(0)
-    id_sc <- (1 - string_weight) * tok_sc + string_weight * str_sc
-    keep <- id_sc >= identity_min
-    if (!any(keep) && string_fallback) {
-      all_str <- 1 - stringdist::stringdist(qs, r_str, method = "jw", p = 0.1)
-      # fallback needs close spelling
-      fb <- which(all_str >= max(identity_min, 0.85))
-      if (length(fb)) {
-        pool <- fb; tok_sc <- rep(0, length(fb)); str_sc <- all_str[fb]
-        id_sc <- str_sc; keep <- rep(TRUE, length(fb))
-        channel <- "string_fallback"
-      }
-    }
-    if (!any(keep)) { no_id[i] <- TRUE; next }
-    rows[[i]] <- data.frame(q_index = i, r_index = pool[keep],
-                            channel = channel,
-                            token_score = round(tok_sc[keep], 4),
-                            string_score = round(str_sc[keep], 4),
-                            identity_score = round(id_sc[keep], 4),
-                            stringsAsFactors = FALSE)
-  }
-  cand <- do.call(rbind, rows)
-  if (is.null(cand)) cand <- data.frame(q_index = integer(0),
-                                        r_index = integer(0))
-
-  # stages (b) and (c): facet states and scores
-  form_f  <- c("cooking", "preservation", "physical", "processing")
-  other_f <- c("part", "maturity", "fat", "additive")
-  for (f in c(form_f, other_f)) {
-    cand[[paste0("state_", f)]] <- fm_compare_facets(
-      query[[f]][cand$q_index], ref[[f]][cand$r_index])
-    # both values come only from implied rules: no evidence either way
-    both_imp <- .fm_has_implied(query$implied[cand$q_index], f) &
-                .fm_has_implied(ref$implied[cand$r_index], f)
-    cand[[paste0("state_", f)]][both_imp] <- "both_not_stated"
-  }
-  cand$form_score  <- .fm_facet_score(cand, form_f)
-  cand$other_score <- .fm_facet_score(cand, other_f)
-  cand$form_conflict <- rowSums(cand[paste0("state_", form_f)] ==
-                                  "conflict") > 0
-  cand$form_gap <- .fm_gap_text(cand, query, form_f)
-
-  if (!is.null(form_min)) cand <- cand[cand$form_score >= form_min, ]
-  if (drop_conflict) cand <- cand[!cand$form_conflict, ]
-  if (!is.null(other_min)) cand <- cand[cand$other_score >= other_min, ]
+  # stage (a): identity; stages (b) and (c): facets and filters
+  ix <- .fm_identity_index(query, ref, lexicon)
+  a <- .fm_identity_stage(ix, identity_min, string_weight, string_fallback)
+  cand <- .fm_filter_cands(.fm_facet_stage(a$cand, query, ref), form_min,
+                           drop_conflict, other_min)
   # items whose candidates were all removed at (b)/(c) are reported too
-  lost <- setdiff(which(!no_id), unique(cand$q_index))
+  lost <- setdiff(which(!a$no_id), unique(cand$q_index))
 
-  # output columns
-  out <- data.frame(
-    query_code = query$code[cand$q_index],
-    query_name = query$name[cand$q_index],
-    ref_code = ref$code[cand$r_index],
-    ref_name = ref$name[cand$r_index],
-    cand[, setdiff(names(cand), c("q_index", "r_index")), drop = FALSE],
-    q_identity = query$identity[cand$q_index],
-    r_identity = ref$identity[cand$r_index],
-    stringsAsFactors = FALSE)
-  for (f in c(form_f, other_f)) {
-    out[[paste0("q_", f)]] <- query[[f]][cand$q_index]
-    out[[paste0("r_", f)]] <- ref[[f]][cand$r_index]
-  }
-  out$q_implied <- query$implied[cand$q_index]
-  out$r_implied <- ref$implied[cand$r_index]
-  out$r_descriptor <- if (is.null(ref$descriptor)) NA_character_ else
-    ref$descriptor[cand$r_index]
-  out <- fm_rerank(out, weights = weights, sort = sort,
-                   identity_band = identity_band)
+  out <- fm_rerank(.fm_candidate_table(cand, query, ref), weights = weights,
+                   sort = sort, identity_band = identity_band)
   out <- out[out$rank <= k, ]
   rownames(out) <- NULL
-
-  nim <- query[c(which(no_id), lost), c("code", "name", "identity"),
-               drop = FALSE]
-  nim$stage_failed <- c(rep("a_identity", sum(no_id)),
-                        rep("b_c_filters", length(lost)))
-  class(nim) <- "data.frame"; rownames(nim) <- NULL
-
   structure(list(
-    candidates = out, no_identity_match = nim,
+    candidates = out,
+    no_identity_match = .fm_no_match_table(query, a$no_id, lost),
     settings = list(identity_min = identity_min, form_min = form_min,
                     other_min = other_min,
                     drop_conflict = drop_conflict, k = k, weights = weights,

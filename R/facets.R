@@ -144,34 +144,37 @@ fm_facets <- function(data, code, name, descriptors = NULL,
 # row).
 .fm_descriptors <- function(data, descriptors, lexicon) {
   n <- nrow(data)
-  if (!length(descriptors)) return(list(text = rep("", n), qual = rep("", n),
-                                        facets = rep(list(list()), n)))
-  dm <- lexicon$descriptor_map
   text <- qual <- rep("", n); facets <- rep(list(list()), n)
   for (d in descriptors) {
     v <- trimws(as.character(data[[d]]))
     v[is.na(v) | v %in% c("", "NULL", "0")] <- ""
     key <- tolower(gsub("\\s+", " ", v))
-    hit <- match(key, dm$key)
+    hit <- match(key, lexicon$descriptor_map$key)
     for (i in which(v != "")) {
-      text[i] <- if (text[i] == "") v[i] else paste0(text[i], ", ", v[i])
-      if (!is.na(hit[i])) {
-        f <- dm$facet[hit[i]]; val <- dm$value[hit[i]]
-        if (f == "ignore") next
-        if (f == "qualifier") {
-          q <- val
-        } else {
-          facets[[i]][[f]] <- unique(c(facets[[i]][[f]], val))
-          next
-        }
-      } else {
-        if (grepl("^(not|another|other)\\b", key[i], perl = TRUE)) next
-        q <- gsub("[()]", " ", v[i])
-      }
-      qual[i] <- if (qual[i] == "") q else paste0(qual[i], ", ", q)
+      text[i] <- .fm_join(text[i], v[i])
+      r <- .fm_descriptor_one(v[i], key[i], hit[i], lexicon$descriptor_map)
+      if (!is.null(r$facet))
+        facets[[i]][[r$facet]] <- unique(c(facets[[i]][[r$facet]], r$value))
+      if (!is.null(r$qual)) qual[i] <- .fm_join(qual[i], r$qual)
     }
   }
   list(text = text, qual = qual, facets = facets)
+}
+
+# "a" and "b" joined with ", " (just "b" when "a" is empty)
+.fm_join <- function(a, b) if (a == "") b else paste0(a, ", ", b)
+
+# what one descriptor value gives: list(facet, value) for a mapped facet,
+# list(qual) for qualifier text, or an empty list (ignored or a negation)
+.fm_descriptor_one <- function(v, key, hit, dm) {
+  if (is.na(hit)) {
+    if (grepl("^(not|another|other)\\b", key, perl = TRUE)) return(list())
+    return(list(qual = gsub("[()]", " ", v)))
+  }
+  f <- dm$facet[hit]
+  if (f == "ignore") return(list())
+  if (f == "qualifier") return(list(qual = dm$value[hit]))
+  list(facet = f, value = dm$value[hit])
 }
 
 # Fill facets that the name does not state, from identity words
@@ -184,28 +187,36 @@ fm_facets <- function(data, code, name, descriptors = NULL,
   lab <- character(0)
   if (!NROW(imp) || !length(tok)) return(list(facets = facets, implied = lab))
   all_w <- unique(c(tok, words))
-  meat <- imp$word[imp$facet == "processing" & imp$role == "trigger"]
-  is_meat <- any(meat %in% tok) &&
-    !any(imp$word[imp$facet == "processing" & imp$role == "except"] %in% all_w)
-  # "ground" meat is minced meat, not a powder
-  if (is_meat && "powder" %in% facets$physical) {
-    facets$physical <- unique(sub("^powder$", "minced", facets$physical))
-  }
+  facets <- .fm_ground_meat(facets, imp, tok, all_w)
   for (f in unique(imp$facet)) {
-    rows <- imp[imp$facet == f, ]
-    trig <- rows[rows$role == "trigger" & rows$word %in% tok, ]
-    if (!nrow(trig) || any(rows$word[rows$role == "except"] %in% all_w)) next
-    if (length(facets[[f]])) next                   # a stated value always wins
-    if (f == "processing" &&
-        any(facets$preservation %in% .fm_processed_preservation)) {
-      facets[[f]] <- "processed"
-      lab <- c(lab, "processing<-preservation")
-      next
-    }
-    facets[[f]] <- trig$value[1]
-    lab <- c(lab, paste0(f, "=", trig$value[1]))
+    v <- .fm_implied_value(f, imp[imp$facet == f, ], facets, tok, all_w)
+    if (is.null(v)) next
+    facets[[f]] <- v[["value"]]
+    lab <- c(lab, v[["label"]])
   }
   list(facets = facets, implied = lab)
+}
+
+# "ground" meat is minced meat, not a powder
+.fm_ground_meat <- function(facets, imp, tok, all_w) {
+  proc <- imp[imp$facet == "processing", ]
+  is_meat <- any(proc$word[proc$role == "trigger"] %in% tok) &&
+    !any(proc$word[proc$role == "except"] %in% all_w)
+  if (is_meat && "powder" %in% facets$physical)
+    facets$physical <- unique(sub("^powder$", "minced", facets$physical))
+  facets
+}
+
+# implied value of facet f with its label, or NULL: no trigger word, an
+# exception word, or a stated value (a stated value always wins)
+.fm_implied_value <- function(f, rows, facets, tok, all_w) {
+  trig <- rows[rows$role == "trigger" & rows$word %in% tok, ]
+  if (!nrow(trig) || any(rows$word[rows$role == "except"] %in% all_w) ||
+      length(facets[[f]])) return(NULL)
+  if (f == "processing" &&
+      any(facets$preservation %in% .fm_processed_preservation))
+    return(c(value = "processed", label = "processing<-preservation"))
+  c(value = trig$value[1], label = paste0(f, "=", trig$value[1]))
 }
 
 
@@ -240,51 +251,74 @@ print.fm_facets <- function(x, ...) {
   if (nrow(x) > 10) cat("...", nrow(x) - 10, "more rows\n")
   invisible(x)
 }
+
 .fm_parse_one <- function(raw, extra = list(), lexicon) {
   if (is.na(raw)) return(list(identity = character(0), qualifier = character(0),
                               facets = list(), implied = character(0)))
-  paren <- regmatches(raw, gregexpr("\\(([^)]*)\\)", raw))[[1]]
-  s <- paste0(" ", fm_clean(raw), " ")
+  ft <- .fm_facet_terms(paste0(" ", fm_clean(raw), " "), lexicon)
+  s <- ft$s
+  facets <- .fm_stated_facets(ft$facets, extra)
+  tok <- .fm_tokens(s, lexicon)
+  facets <- .fm_dairy_whole(tok, facets)
+  tok <- .fm_context_synonyms(tok, lexicon)
+  # facets implied by identity words (meat -> unprocessed, seeds -> whole, ...)
+  imp <- .fm_implied(tok, facets, lexicon,
+                     words = .fm_singular(strsplit(trimws(s), " +")[[1]]))
+  list(identity = tok, qualifier = .fm_bracket_qualifiers(raw, tok, lexicon),
+       facets = imp$facets, implied = imp$implied)
+}
+
+.fm_dairy_words <- c("milk", "cheese", "butter", "yogurt", "cream", "ghee",
+                     "curd")
+
+# facet terms found in the cleaned name s (" name "); terms not kept in the
+# identity are removed from s
+.fm_facet_terms <- function(s, lexicon) {
   facets <- list()
   ft <- lexicon$facet_terms
   for (i in seq_len(nrow(ft))) {
     pat <- paste0(" ", ft$term[i], " ")
-    if (grepl(pat, s, fixed = TRUE)) {
-      f <- ft$facet[i]
-      facets[[f]] <- unique(c(facets[[f]], ft$value[i]))
-      if (!isTRUE(ft$keep_in_identity[i])) s <- gsub(pat, " ", s, fixed = TRUE)
-    }
+    if (!grepl(pat, s, fixed = TRUE)) next
+    f <- ft$facet[i]
+    facets[[f]] <- unique(c(facets[[f]], ft$value[i]))
+    if (!isTRUE(ft$keep_in_identity[i])) s <- gsub(pat, " ", s, fixed = TRUE)
   }
-  # facets set directly by descriptor columns (Intake tag1 / tag2)
+  list(s = s, facets = facets)
+}
+
+# add the facets set directly by descriptor columns (Intake tag1 / tag2);
+# a raw food is a fresh food unless a preservation state is given
+.fm_stated_facets <- function(facets, extra) {
   for (f in names(extra)) facets[[f]] <- unique(c(facets[[f]], extra[[f]]))
-  # implied facet: a raw food is a fresh food unless a preservation state is
-  # given
   if ("raw" %in% facets$cooking && is.null(facets$preservation))
     facets$preservation <- "fresh"
-  tok <- .fm_tokens(s, lexicon)
-  dairy <- c("milk", "cheese", "butter", "yogurt", "cream", "ghee", "curd")
-  # dairy: "whole" means full fat, not a physical form
-  if (any(tok %in% dairy) && "whole" %in% facets$physical &&
-      is.null(facets$fat)) {
-    facets$fat <- "high"
-    facets$physical <- setdiff(facets$physical, "whole")
-    if (!length(facets$physical)) facets$physical <- NULL
-  }
-  # context-dependent synonyms (e.g. cow -> beef unless a dairy word is present)
+  facets
+}
+
+# dairy: "whole" means full fat, not a physical form
+.fm_dairy_whole <- function(tok, facets) {
+  if (!any(tok %in% .fm_dairy_words) || !"whole" %in% facets$physical ||
+      !is.null(facets$fat)) return(facets)
+  facets$fat <- "high"
+  facets$physical <- setdiff(facets$physical, "whole")
+  if (!length(facets$physical)) facets$physical <- NULL
+  facets
+}
+
+# context-dependent synonyms (e.g. cow -> beef unless a dairy word is present)
+.fm_context_synonyms <- function(tok, lexicon) {
   ctx <- lexicon$synonyms[lexicon$synonyms$context == "not_dairy", ]
-  if (nrow(ctx) && !any(tok %in% dairy)) {
-    hit <- match(tok, ctx$variant)
-    tok[!is.na(hit)] <- ctx$canonical[hit[!is.na(hit)]]
-    tok <- unique(tok)
-  }
-  # facets implied by identity words (meat -> unprocessed, seeds -> whole, ...)
-  imp <- .fm_implied(tok, facets, lexicon,
-                     words = .fm_singular(strsplit(trimws(s), " +")[[1]]))
-  facets <- imp$facets
-  # tokens that occur only inside brackets are qualifiers ("Salmon (fish)")
+  if (!nrow(ctx) || any(tok %in% .fm_dairy_words)) return(tok)
+  hit <- match(tok, ctx$variant)
+  tok[!is.na(hit)] <- ctx$canonical[hit[!is.na(hit)]]
+  unique(tok)
+}
+
+# tokens that occur only inside brackets are qualifiers ("Salmon (fish)")
+.fm_bracket_qualifiers <- function(raw, tok, lexicon) {
+  paren <- regmatches(raw, gregexpr("\\(([^)]*)\\)", raw))[[1]]
+  if (!length(paren)) return(character(0))
   outside <- .fm_tokens(fm_clean(gsub("\\([^)]*\\)", " ", raw)), lexicon)
-  qual <- if (length(paren)) .fm_tokens(fm_clean(paste(paren, collapse = " ")),
-                                        lexicon) else character(0)
-  qual <- setdiff(intersect(qual, tok), outside)
-  list(identity = tok, qualifier = qual, facets = facets, implied = imp$implied)
+  qual <- .fm_tokens(fm_clean(paste(paren, collapse = " ")), lexicon)
+  setdiff(intersect(qual, tok), outside)
 }
