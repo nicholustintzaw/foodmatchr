@@ -10,6 +10,8 @@
 
 * `fm_match()` is split into its stages (new file `R/match_steps.R`): the identity index (words, rarity weights, inverted index), stage (a) per query item with the string fallback, stages (b) and (c) (facet states, scores and filters), then the output tables. Candidates, scores and ranks are unchanged.
 
+* `fm_check_input()`, `fm_run_match()`, `fm_write_qc()` and `fm_registry_ids()` are split into short internal steps as well (in their own files). Results, printed reports, files and workbooks are unchanged. One edge case is fixed on the way: `fm_run_match()` no longer loses a column name when a candidate table has a single column besides the codes and names (never the case with `fm_match()` output).
+
 ## 2026-12-25: one definition of the review workbook (#10)
 
 * The columns of the review sheet are defined in one internal table (`R/review_schema.R`), read by `fm_review_export()`, the metadata sheet, `fm_review_import()` and `fm_review_qc()`. Adding a reviewer column is now one change in one place. The exported workbook is unchanged.

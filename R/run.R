@@ -60,9 +60,7 @@ fm_run_match <- function(query, ref, query_code, query_name, ref_code,
   for (dd in c("results", "review")) dir.create(file.path(out_dir, dd),
                                                 showWarnings = FALSE,
                                                 recursive = TRUE)
-  wr <- function(x, f) utils::write.csv(x, file.path(out_dir, "results", f),
-                                        row.names = FALSE,
-                                        fileEncoding = "UTF-8", na = "")
+  wr <- function(x, f) .fm_run_write(x, out_dir, f)
 
   # 1. facets: the same parser and lexicon on both lists
   fq <- fm_facets(query, code = query_code, name = query_name,
@@ -83,40 +81,58 @@ fm_run_match <- function(query, ref, query_code, query_name, ref_code,
   saveRDS(m, file.path(out_dir, "results", "step2_candidates.rds"))
 
   # 3. candidates with trace columns
-  pick <- function(tr, key) {
-    if (is.null(tr)) return(NULL)
-    stopifnot("code" %in% names(tr))
-    tr[match(key, as.character(tr$code)), setdiff(names(tr), "code"),
-       drop = FALSE]
-  }
-  ca <- m$candidates
-  front <- c("query_code", "query_name", "ref_code", "ref_name")
-  parts <- list(ca[, c("query_code", "query_name")],
-                pick(query_trace, ca$query_code),
-                ca[, c("ref_code", "ref_name")], pick(ref_trace, ca$ref_code),
-                ca[, setdiff(names(ca), front)])
-  ca <- do.call(cbind, parts[!vapply(parts, is.null, TRUE)])
-  rownames(ca) <- NULL
-  wr(ca, "step2_candidates.csv")
+  wr(.fm_run_candidates(m$candidates, query_trace, ref_trace),
+     "step2_candidates.csv")
   ni <- m$no_identity_match
-  if (!is.null(query_trace)) ni <- cbind(ni, pick(query_trace, ni$code))
+  if (!is.null(query_trace)) ni <- cbind(ni, .fm_trace_cols(query_trace,
+                                                            ni$code))
   rownames(ni) <- NULL
   wr(ni, "step2_no_identity_match.csv")
 
   # 4. review workbook (round 1)
-  if (!is.null(workbook)) {
-    # plain-word labels of the two lists for the workbook, from `labels`
-    # unless given
-    if (is.null(review_args$list_labels) &&
-        !identical(labels, c("query", "ref")))
-      review_args$list_labels <- c(
-        query = paste0("query list (", labels[1], ")"),
-        ref = paste0("reference list (", labels[2], ")"))
+  if (!is.null(workbook))
     do.call(fm_review_export,
             c(list(m, file.path(out_dir, "review", workbook),
                    query_info = query_info,
                    ref_info = ref_info, round = 1, overwrite = TRUE),
-              review_args))
-  }
+              .fm_run_review_args(review_args, labels)))
   invisible(m)
+}
+
+# ---- internal ----------------------------------------------------------------
+.fm_run_write <- function(x, out_dir, f) {
+  utils::write.csv(x, file.path(out_dir, "results", f), row.names = FALSE,
+                   fileEncoding = "UTF-8", na = "")
+}
+
+# trace columns of the items `key` (NULL when there is no trace table)
+.fm_trace_cols <- function(tr, key) {
+  if (is.null(tr)) return(NULL)
+  stopifnot("code" %in% names(tr))
+  tr[match(key, as.character(tr$code)), setdiff(names(tr), "code"),
+     drop = FALSE]
+}
+
+# candidates with the trace columns of each list next to its code and name
+.fm_run_candidates <- function(ca, query_trace, ref_trace) {
+  front <- c("query_code", "query_name", "ref_code", "ref_name")
+  parts <- list(ca[, c("query_code", "query_name")],
+                .fm_trace_cols(query_trace, ca$query_code),
+                ca[, c("ref_code", "ref_name")],
+                .fm_trace_cols(ref_trace, ca$ref_code),
+                ca[, setdiff(names(ca), front), drop = FALSE])
+  ca <- do.call(cbind, parts[!vapply(parts, is.null, TRUE)])
+  rownames(ca) <- NULL
+  ca
+}
+
+# plain-word labels of the two lists for the workbook, from `labels` unless
+# given in review_args
+.fm_run_review_args <- function(review_args, labels) {
+  if (is.null(review_args$list_labels) &&
+      !identical(labels, c("query", "ref")))
+    review_args$list_labels <- c(
+      query = paste0("query list (", labels[1], ")"),
+      ref = paste0("reference list (", labels[2], ")"))
+  review_args
 }
