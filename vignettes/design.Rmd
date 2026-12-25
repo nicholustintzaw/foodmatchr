@@ -44,7 +44,7 @@ library(foodmatchr) # nolint: library_require_linter. vignette setup
 diet <- read.csv(system.file("extdata", "examples", "example_diet.csv",
                              package = "foodmatchr"),
                  colClasses = "character")
-fm_check_input(diet, code = "code", name_en = "name_en",
+fm_check_input(diet, code = "code", name = "name_en",
                name_local = "name_local")
 ```
 
@@ -59,8 +59,8 @@ Both lists go through **the same parser with the same lexicon**:
 ref <- read.csv(system.file("extdata", "examples", "example_reference.csv",
                             package = "foodmatchr"),
                 colClasses = "character")
-fd <- fm_facets(diet, source = "diet")
-fr <- fm_facets(ref,  source = "reference")
+fd <- fm_facets(diet, code = "code", name = "name_en", source = "diet")
+fr <- fm_facets(ref,  code = "code", name = "name_en", source = "reference")
 fd[, c("name", "identity", "cooking", "preservation", "physical", "fat")]
 fr[, c("name", "identity", "identity_qualifier",
        "cooking", "preservation", "physical")]

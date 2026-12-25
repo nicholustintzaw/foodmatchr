@@ -79,8 +79,10 @@
 #'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
-#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                  source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                  name = "name_en", source = "reference")
 #'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
 #'   f <- file.path(tempdir(), "review_round1.xlsx")
 #'   fm_review_export(m, f, overwrite = TRUE)
@@ -389,8 +391,10 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
 #'   ex <- function(f) read.csv(system.file("extdata", "examples", f,
 #'                                          package = "foodmatchr"),
 #'                              colClasses = "character")
-#'   q <- fm_facets(ex("example_diet.csv"), source = "diet")
-#'   r <- fm_facets(ex("example_reference.csv"), source = "reference")
+#'   q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+#'                  source = "diet")
+#'   r <- fm_facets(ex("example_reference.csv"), code = "code",
+#'                  name = "name_en", source = "reference")
 #'   m <- fm_match(q, r, identity_min = 0.3, k = 3)
 #'   f <- file.path(tempdir(), "review_round1.xlsx")
 #'   fm_review_export(m, f, overwrite = TRUE)

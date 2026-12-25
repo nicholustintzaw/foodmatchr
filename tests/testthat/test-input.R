@@ -18,6 +18,11 @@ test_that("clean input reports no issues", {
     res <- fm_check_input(df, "code", "name_en")
   })
   expect_identical(nrow(res), 0L)
+  # the English-name column is given as `name`
+  capture.output({
+    res2 <- fm_check_input(df, code = "code", name = "name_en")
+  })
+  expect_identical(res2, res)
 })
 
 test_that("lexicon and match codes load", {

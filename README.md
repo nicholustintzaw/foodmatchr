@@ -69,13 +69,13 @@ library(foodmatchr)
 
 diet <- read.csv(system.file("extdata", "examples", "example_diet.csv", package = "foodmatchr"),
                  colClasses = "character")
-fm_check_input(diet, code = "code", name_en = "name_en", name_local = "name_local")
+fm_check_input(diet, code = "code", name = "name_en", name_local = "name_local")
 
 ref <- read.csv(system.file("extdata", "examples", "example_reference.csv", package = "foodmatchr"),
                 colClasses = "character")
 
-fd <- fm_facets(diet, source = "diet")
-fr <- fm_facets(ref, source = "reference")   # descriptors = c("tag1", "tag2") for Intake data
+fd <- fm_facets(diet, code = "code", name = "name_en", source = "diet")
+fr <- fm_facets(ref, code = "code", name = "name_en", source = "reference")   # descriptors = c("tag1", "tag2") for Intake data
 
 m <- fm_match(fd, fr, identity_min = 0.35, k = 10)   # cut-offs are your choice
 head(m$candidates[, c("query_name", "ref_code", "ref_name", "rank", "total", "form_gap")])

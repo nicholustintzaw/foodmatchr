@@ -2,8 +2,10 @@ ex <- function(f) {
   read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
            colClasses = "character")
 }
-q <- fm_facets(ex("example_diet.csv"), source = "diet")
-r <- fm_facets(ex("example_reference.csv"), source = "reference")
+q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+               source = "diet")
+r <- fm_facets(ex("example_reference.csv"), code = "code",
+               name = "name_en", source = "reference")
 m <- fm_match(q, r, identity_min = 0.3, k = 5)
 top <- function(code) {
   m$candidates[m$candidates$query_code == code & m$candidates$rank == 1, ]
@@ -40,7 +42,8 @@ test_that("compound words glue in either word order on both sides", {
                   source = "diet")
   rr <- fm_facets(data.frame(code = c("5048", "5006"),
                              name_en = c("Mung beans (not eaten with the pod)",
-                                         "Beans (not eaten with the pod)")))
+                                         "Beans (not eaten with the pod)")),
+                  code = "code", name = "name_en")
   mm <- fm_match(qq, rr, identity_min = 0.3)
   expect_identical(
     mm$candidates$ref_code[mm$candidates$query_code == "1" &

@@ -6,6 +6,8 @@
 
 * **Breaking:** the reference list is called `ref` everywhere. `fm_match(query, reference, ...)` becomes `fm_match(query, ref, ...)`, `fm_compare_facets(query, reference)` becomes `fm_compare_facets(query, ref)`, and the `list_labels` of `fm_review_export()` (also used by `fm_run_match()`) are named `query` and `ref` instead of `query` and `reference`. Results are unchanged. Calls that pass the lists by position need no change; calls that use `reference =` must change it to `ref =`.
 
+* **Breaking:** functions that take one list name its columns `code` and `name`. `fm_check_input(data, code, name_en, name_local)` becomes `fm_check_input(data, code, name, name_local)`. `fm_facets()` no longer has the defaults `code = "code"` and `name = "name_en"`: for a data frame, give both column names (it stops with a clear message otherwise); a character vector of names still needs neither. Functions that take two lists keep `query_code`, `query_name`, `ref_code` and `ref_name`. Results are unchanged.
+
 ## 2026-12-22: rOpenSci pre-submission check
 
 * New GitHub Actions workflow `pkgcheck.yaml` that runs rOpenSci's pre-submission check (`pkgcheck()`) on pull requests, by hand, and after R-CMD-check on `main`, posting the results to one issue ("pkgcheck results"); a pkgcheck badge in the README, and a note in the contributing guide on why the full check runs on GitHub rather than on Windows (#24).

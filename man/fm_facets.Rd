@@ -6,8 +6,8 @@
 \usage{
 fm_facets(
   data,
-  code = "code",
-  name = "name_en",
+  code,
+  name,
   descriptors = NULL,
   lexicon = fm_lexicon(),
   source = NA_character_
@@ -16,8 +16,9 @@ fm_facets(
 \arguments{
 \item{data}{A data frame, or a character vector of names.}
 
-\item{code, name}{Column names for the food code and the English name
-(ignored when \code{data} is a character vector).}
+\item{code, name}{Column names for the food code and the English name.
+Required when \code{data} is a data frame (there are no defaults); ignored
+when \code{data} is a character vector.}
 
 \item{descriptors}{Optional names of extra descriptor columns that hold
 facet information outside the name, for example the Intake \code{tag1} /

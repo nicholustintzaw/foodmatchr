@@ -108,7 +108,7 @@ messy <- data.frame(code = c("01", "02", "02", "03", "04"),
                     name_en = c("Rice", "Banana", "Plantain", "",
                                 "Papaya, fresh/ ፓፓያ"),
                     name_local = "")
-iss <- fm_check_input(messy, code = "code", name_en = "name_en",
+iss <- fm_check_input(messy, code = "code", name = "name_en",
                       name_local = "name_local")
 kable(iss, row.names = FALSE, caption = "Issues returned by fm_check_input()")
 ```
@@ -345,7 +345,8 @@ manual search, a proxy rule or an "unmatched" decision:
 ```{r noid}
 q2 <- rbind(query[, c("code", "name_en")],
             data.frame(code = "D011", name_en = "Quinoa, cooked"))
-m2 <- fm_match(fm_facets(q2), fr, identity_min = 0.35, k = 3)
+m2 <- fm_match(fm_facets(q2, code = "code", name = "name_en"), fr,
+               identity_min = 0.35, k = 3)
 m2$no_identity_match
 ```
 

@@ -51,10 +51,13 @@ test_that("data-frame input keeps codes as text", {
   df <- data.frame(code = c("010051", "010081"),
                    name_en = c("Barley, boiled", "Barley, roasted"),
                    stringsAsFactors = FALSE)
-  f <- fm_facets(df, source = "diet")
+  f <- fm_facets(df, code = "code", name = "name_en", source = "diet")
   expect_s3_class(f, "fm_facets")
   expect_identical(f$code, c("010051", "010081"))
   expect_identical(f$cooking, c("boiled", "roasted"))
+  # a data frame needs both column names: there are no defaults
+  expect_error(fm_facets(df), "`code` and `name` must be given")
+  expect_error(fm_facets(df, code = "code"), "`code` and `name`")
 })
 
 test_that("whole milk is full fat, whole grain is a physical form", {

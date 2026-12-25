@@ -4,8 +4,10 @@ ex <- function(f) {
   read.csv(system.file("extdata", "examples", f, package = "foodmatchr"),
            colClasses = "character")
 }
-q <- fm_facets(ex("example_diet.csv"), source = "diet")
-r <- fm_facets(ex("example_reference.csv"), source = "reference")
+q <- fm_facets(ex("example_diet.csv"), code = "code", name = "name_en",
+               source = "diet")
+r <- fm_facets(ex("example_reference.csv"), code = "code",
+               name = "name_en", source = "reference")
 m <- fm_match(q, r, identity_min = 0.3, k = 3)
 
 # a reviewed workbook: every query answered with the manual row, code 9 and a
