@@ -59,6 +59,17 @@ also when a candidate row was selected.
 
 Run \code{\link[=fm_review_qc]{fm_review_qc()}} first: it lists the same problems, and more, row by row.
 
+Reviewer names and dates (\code{reviewer}, \code{review_date}, \code{final_reviewer},
+\code{final_date}) are optional and kept as text in any form; they are never
+checked.
+
+A sheet without the key columns (\code{review_id}, \code{select_final}, ...) stops
+with "Not a foodmatchr review sheet; missing: ...". A workbook written by
+an older version is still read: reviewer columns it does not have are
+treated as empty, with a message naming them (columns removed with \code{drop}
+at export are not reported). A workbook written by a newer foodmatchr gives
+a message to update the package.
+
 Items with errors are not imported; they are listed in the report.
 Items without a selection stay \strong{open} and return in the next export.
 The log is append-only, so earlier rounds are kept as an audit trail;

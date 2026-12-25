@@ -303,3 +303,23 @@ test_that("a sheet that is not a review sheet stops with a clear message", {
   expect_error(fm_review_qc(f),
                "Not a foodmatchr review sheet; missing: review_id")
 })
+
+test_that("review dates are optional and kept in any form", {
+  w <- reviewed(); x <- w$x
+  sel <- which(!is.na(x$select_final) & x$select_final == 1)
+  # empty, free text, day/month, and a number as Excel may store a date
+  x$review_date[sel] <- rep_len(c(NA, "last week", "25/12", "46016"),
+                                length(sel))
+  x$final_date[sel] <- NA
+  save_rev(w$f, x)
+  qc <- fm_review_qc(w$f)
+  expect_identical(qc$n_stop, 0)
+  fin <- suppressMessages(fm_review_consolidate(w$f))
+  expect_setequal(fin$log$review_date,
+                  unique(rep_len(c(NA, "last week", "25/12", "46016"),
+                                 length(sel))))
+  # the metadata sheet says the dates are optional
+  md <- openxlsx::read.xlsx(w$f, "metadata", colNames = FALSE)
+  expect_true(any(grepl("Optional: date of the decision, in any form",
+                        md[[2]], fixed = TRUE)))
+})

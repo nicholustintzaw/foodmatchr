@@ -11,6 +11,17 @@
 #' when all its other queries are; any other group is answered when all its
 #' queries are.
 #'
+#' Reviewer names and dates (`reviewer`, `review_date`, `final_reviewer`,
+#' `final_date`) are optional and kept as text in any form; they are never
+#' checked.
+#'
+#' A sheet without the key columns (`review_id`, `select_final`, ...) stops
+#' with "Not a foodmatchr review sheet; missing: ...". A workbook written by
+#' an older version is still read: reviewer columns it does not have are
+#' treated as empty, with a message naming them (columns removed with `drop`
+#' at export are not reported). A workbook written by a newer foodmatchr gives
+#' a message to update the package.
+#'
 #' Checks (level in brackets; `stop` must have 0 rows before consolidation):
 #' * `review_summary` (info): counts by row type, match code and status.
 #' * `review_select_invalid` (stop): `select_final` other than blank, 0 or 1.

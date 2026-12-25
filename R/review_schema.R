@@ -128,7 +128,8 @@
   .fm_col("reviewer", "reviewer", "reviewer", type = "text",
           meaning = "Name or initials of the reviewer."),
   .fm_col("review_date", "reviewer", "reviewer", type = "text",
-          meaning = "Date of the decision (YYYY-MM-DD)."),
+          meaning = paste0("Optional: date of the decision, in any form ",
+                           "(e.g. 2026-12-25).")),
   .fm_col("expert_question", "reviewer", "reviewer", type = "text",
           meaning = paste0(
             "Question for an expert (e.g. a country expert), if the ",
@@ -143,7 +144,8 @@
   .fm_col("final_reviewer", "reviewer", "final reviewer", type = "text",
           meaning = "Name or initials of the person who wrote the final note."),
   .fm_col("final_date", "reviewer", "final reviewer", type = "text",
-          meaning = "Date of the final note (YYYY-MM-DD).")
+          meaning = paste0("Optional: date of the final note, in any form ",
+                           "(e.g. 2026-12-25)."))
 ))
 
 # columns of the schema with a given property; `has_candidate` is replaced by

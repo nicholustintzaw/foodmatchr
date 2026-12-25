@@ -65,6 +65,17 @@ row of level \code{whole_level} is answered when that row is answered \strong{or
 when all its other queries are; any other group is answered when all its
 queries are.
 
+Reviewer names and dates (\code{reviewer}, \code{review_date}, \code{final_reviewer},
+\code{final_date}) are optional and kept as text in any form; they are never
+checked.
+
+A sheet without the key columns (\code{review_id}, \code{select_final}, ...) stops
+with "Not a foodmatchr review sheet; missing: ...". A workbook written by
+an older version is still read: reviewer columns it does not have are
+treated as empty, with a message naming them (columns removed with \code{drop}
+at export are not reported). A workbook written by a newer foodmatchr gives
+a message to update the package.
+
 Checks (level in brackets; \code{stop} must have 0 rows before consolidation):
 \itemize{
 \item \code{review_summary} (info): counts by row type, match code and status.

@@ -8,6 +8,8 @@
 
 * Older workbooks are still read: reviewer columns that are not in the review sheet (for example `final_note`, `final_reviewer` and `final_date` in workbooks written before 0.0.0.9006) are treated as empty, with a message that names them. Columns removed on purpose at export (`drop`) are not reported. A workbook written by a newer foodmatchr gives a message to update the package.
 
+* Review dates stay optional: QC and consolidation never require `review_date` or `final_date` or check their form, and keep them as text. The metadata sheet now says so ("Optional: date of the decision, in any form") instead of asking for `YYYY-MM-DD`; this is the only change to the exported workbook.
+
 ## 2026-12-25: public interface (#9)
 
 * **Breaking:** `fm_score()` is renamed `fm_rerank()`, because genieclust exports a function called `fm_score()` (#7). Arguments and results are unchanged. The old name is removed rather than kept as a deprecated alias, since the package has not been released yet; replace `fm_score(` with `fm_rerank(` in your scripts.
