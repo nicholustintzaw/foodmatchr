@@ -122,10 +122,7 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
   extra <- setdiff(names(rev), .fm_exported_cols(file, names(rev)))
-  need <- .fm_required_cols
-  miss <- setdiff(need, names(rev))
-  if (length(miss)) stop("Not a foodmatchr review sheet; missing: ",
-                         toString(miss), call. = FALSE)
+  .fm_check_review_sheet(rev, file, "fm_review_qc()")
   if (!"query_code" %in% names(rev))
     rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
   for (cc in setdiff(c(.fm_reviewer_cols, "round"), names(rev))) rev[[cc]] <- NA

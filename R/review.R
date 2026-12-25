@@ -442,14 +442,10 @@ fm_review_import <- function(file, decision_log = NULL,
   if (!requireNamespace("openxlsx", quietly = TRUE))
     stop("Package 'openxlsx' is needed.", call. = FALSE)
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
-  need <- .fm_required_cols
+  .fm_check_review_sheet(rev, file, "fm_review_import()")
   if (!"query_code" %in% names(rev))
     rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
-  miss <- setdiff(need, names(rev))
-  if (length(miss))
-    stop("Not a foodmatchr review sheet; missing: ", toString(miss),
-         call. = FALSE)
-  for (cc in setdiff(c(need, .fm_reviewer_cols), names(rev))) rev[[cc]] <- NA
+  for (cc in setdiff(.fm_reviewer_cols, names(rev))) rev[[cc]] <- NA
   for (cc in .fm_text_cols) rev[[cc]] <- as.character(rev[[cc]])
   rev$select_final <- suppressWarnings(as.integer(rev$select_final))
   rev$match_code <- suppressWarnings(as.integer(rev$match_code))

@@ -163,3 +163,41 @@
 
 # columns read and written as text
 .fm_text_cols <- .fm_review_schema$column[.fm_review_schema$type == "text"]
+
+# one value of the workbook's settings sheet, or NULL when the sheet or the
+# setting is not there
+.fm_setting <- function(file, setting) {
+  if (!"settings" %in% openxlsx::getSheetNames(file)) return(NULL)
+  st <- openxlsx::read.xlsx(file, sheet = "settings", colNames = TRUE)
+  v <- st$value[st$setting == setting]
+  if (length(v) != 1 || is.na(v) || v == "") NULL else v
+}
+
+# checks a review sheet read by fm_review_import() or fm_review_qc():
+# * stops when a required column is missing (not a review sheet);
+# * a message when the workbook was written by a newer foodmatchr;
+# * a message naming reviewer columns that are not in the sheet (older
+#   workbook, or column deleted by hand); they are treated as empty.
+#   Columns removed on purpose at export (`drop`) are not reported.
+.fm_check_review_sheet <- function(rev, file, fn) {
+  miss <- setdiff(.fm_required_cols, names(rev))
+  if (length(miss))
+    stop("Not a foodmatchr review sheet; missing: ", toString(miss),
+         call. = FALSE)
+  v <- .fm_setting(file, "foodmatchr_version")
+  ok <- !is.null(v) && !is.na(suppressWarnings(numeric_version(
+    v, strict = FALSE)))
+  if (ok && numeric_version(v) > utils::packageVersion("foodmatchr"))
+    message(fn, ": ", basename(file), " was written by foodmatchr ", v,
+            ", newer than the installed ", utils::packageVersion("foodmatchr"),
+            "; update foodmatchr if columns are not recognised.")
+  absent <- setdiff(.fm_reviewer_cols, names(rev))
+  exported <- .fm_setting(file, "review_columns")
+  if (!is.null(exported))
+    absent <- intersect(absent, strsplit(exported, ",", fixed = TRUE)[[1]])
+  if (length(absent))
+    message(fn, ": ", basename(file), ": column(s) not in the review sheet ",
+            "(older workbook, or deleted), treated as empty: ",
+            toString(absent))
+  invisible(NULL)
+}
