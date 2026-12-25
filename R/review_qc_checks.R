@@ -220,7 +220,7 @@
       paste0("Groups answered both as a whole item and through some of ",
              "their parts. One row per selected row."),
       d$pick(d$k$wp), level = "review",
-      action = paste0("Decide whether the item is priced as a whole or by ",
+      action = paste0("Decide whether the item is answered as a whole or by ",
                       "its parts; keep one of the two.")))
 }
 
@@ -303,8 +303,8 @@
       paste0("Queries with more than one selected row, with all their ",
              "selected rows. One row per selected row."),
       d$mu, level = "review",
-      action = paste0("Team decision: keep one item, or keep several (e.g. ",
-                      "average price); then update the workbook. To keep ",
+      action = paste0("Team decision: keep one item, or keep several; then ",
+                      "update the workbook. To keep ",
                       "several at consolidation, give them match_code 5 ",
                       "(or use allow_multi = TRUE).")),
     fm_qc_check(

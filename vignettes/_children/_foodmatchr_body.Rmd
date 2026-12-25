@@ -14,9 +14,8 @@ synthetic lists that ship with the package, so the code can be copied and run
 anywhere. How the package is applied to a real pair of lists is described in
 separate application notes kept with each project.
 
-**What the package does.** Many analyses need a value from one food list (a
-price, an environmental-impact factor, a nutrient profile) attached to the items
-of another list. Names rarely agree. foodmatchr breaks every name into the same
+**What the package does.** It links each item of one food list to the item
+that represents it in another food list. Names rarely agree. foodmatchr breaks every name into the same
 *facets* on both lists, proposes ranked and explained candidates in a fixed
 hierarchy, and runs the manual review in recorded rounds.
 
@@ -31,10 +30,10 @@ throughout:
 
 | Term | Meaning |
 |---|---|
-| **Query list** | the items that need a code or value from the other list (e.g. diet items, survey foods) |
-| **Reference list** | the items that carry the value (e.g. a price list, an EI database, a food composition table) |
-| **Matching unit** | what one query row is: a whole item, or one ingredient of a multi-ingredient item |
-| **Trace id** | an id each query row keeps, so a result leads back to its source item |
+| **Query list** | the items that need a match in the other list (e.g. diet items, survey foods) |
+| **Reference list** | the items they are matched to (e.g. another survey's food list, a food composition table) |
+| **Matching unit** | what one query row is, as chosen by the user |
+| **Trace id** | an id each query row keeps, so a result leads back to its source row |
 | **Scope (block)** | which reference rows a query row may match (e.g. same country only) |
 | **Flag** | a 0/1 column that marks rows needing special handling |
 | **Facets** | the parts of a name: **identity** (the main food), **form** (cooking, preservation, physical form, processing) and **other** (part, maturity, fat, additive) |
@@ -46,10 +45,10 @@ throughout:
 
 # The workflow
 
-```{r fig1, echo=FALSE, out.width="85%", fig.alt="Flowchart of the workflow: query and reference lists, step 0 preparation, step 1 matching unit and scope, steps 2 to 4 facets, matching and review workbook, step 5 review QC after every round, step 6 consolidation, step 7 linking values"}
+```{r fig1, echo=FALSE, out.width="85%", fig.alt="Flowchart of the workflow: query and reference lists, step 0 preparation, step 1 matching unit and scope, steps 2 to 4 facets, matching and review workbook, step 5 review QC after every round, step 6 consolidation"}
 fig("pkg_fig1_workflow.png")
 ```
-<div class="cap">Figure 1. The workflow and the package function used in each step. Steps 0, 1 and 7 hold the data-specific rules and live in the user's script; steps 2-6 are the same for any pair of lists.</div>
+<div class="cap">Figure 1. The workflow and the package function used in each step. Steps 0 and 1 hold the data-specific rules and live in the user's script; steps 2-6 are the same for any pair of lists.</div>
 
 | Step | What happens | Who decides | Function |
 |---|---|---|---|
@@ -63,7 +62,6 @@ fig("pkg_fig1_workflow.png")
 | 5 | QC of each reviewed workbook, after every round; fix until the stop-level checks are empty | package; fixes by reviewers | `fm_review_qc()`, `fm_write_qc()` |
 | — | Next round for open queries | package | `fm_review_import()`, `fm_review_export(decision_log =)` |
 | 6 | Consolidate all rounds: decision log and final decisions | package | `fm_review_consolidate()` (`fm_review_import()`, `fm_current_decisions()`) |
-| 7 | Link reference values to query items | analyst | (user script) |
 
 # Installation and example data
 
@@ -206,14 +204,10 @@ can be compared cell by cell.
 This step has no function of its own: it is a decision coded in the user's
 script. It matters as much as the matching.
 
-* **Matching unit.** A multi-ingredient item has no single value, but its
-  ingredients do. The query list can then be one row per item × ingredient,
-  each row keeping the item's id (trace id) and the ingredient share. If the
-  reference may also carry the whole item (bread, a packaged dish), add a
-  whole-item row as well and let the reviewer choose. The value of the item is
-  later rebuilt from its rows (step 7).
-* **Scope.** Run the matching in independent *blocks* when the value depends
-  on the block (a price depends on the market, so run per country). Reference
+* **Matching unit.** Decide what one query row is. The package matches the
+  rows it is given; it does not build or combine them.
+* **Scope.** Run the matching in independent *blocks* when only part of the
+  reference list may be used for a query row (e.g. same country only). Reference
   rows that are out of scope are left out and listed in a check file. Rows
   that are in scope but need care stay in with a flag that the reviewer sees.
 * **Trace columns.** `fm_run_match()` copies any trace columns (`query_trace`,
@@ -525,14 +519,12 @@ kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "missing",
 | `review_whole_and_parts` | review | a group answered both as a whole item and through its parts |
 | `review_manual_ref_unselected`, `review_code_not_selected` | review | a code filled in on a row that is not selected |
 | `review_unmatched_on_candidate` | review | a candidate row selected with code 9 (the candidate is not used) |
-| `review_multi_selected` | review | queries with more than one selected row, for a team decision: keep one, or keep several (e.g. an average value) |
+| `review_multi_selected` | review | queries with more than one selected row, for a team decision: keep one, or keep several |
 | `review_summary`, `review_unmatched_no_rationale`, `review_selected_all` | info | counts; code 9 without a reason; every selected row with its final reference code |
 | `review_extra_columns` | info | columns added by hand: kept in the file, not consolidated |
 
-**Groups.** When query rows are parts of one item (item × ingredient, with a
-whole-item row), pass `groups = data.frame(code, group, level)`: a group is
-answered by its whole-item row (`level = whole_level`) **or** by all its
-other rows.
+**Groups.** When several query rows belong together, pass `groups = data.frame(code, group, level)`: a group is
+answered by its row with `level = whole_level` **or** by all its other rows.
 
 The reviewer fixes the workbook and the QC is run again. Only the open
 queries remain, which is expected in an intermediate round:
@@ -593,7 +585,7 @@ stops if a query (or group) is still unanswered. At this stage a query may
 keep several selected reference items only when the reviewer coded them 5
 (multiple match); otherwise consolidation stops (`allow_multi = FALSE`,
 default). With `allow_multi = TRUE` several items with any code are kept
-(`n_ref_items` > 1), for a value rule such as an average.
+(`n_ref_items` > 1).
 
 ```{r consolidate}
 fin <- fm_review_consolidate(
@@ -649,28 +641,6 @@ list.files(out, recursive = TRUE)
 | `results/step2_no_identity_match.csv` | query rows with no candidate |
 | `review/<workbook>` | round-1 review workbook |
 
-# Step 7: linking values back
-
-After consolidation, each query row has its selected reference row (or several, when the team kept more than one). The value is
-joined through the reference code, and rebuilt for multi-ingredient items
-through the trace id:
-
-$$\text{value}_{\text{item}} = \sum_{i \in \text{rows of the item}} \text{share}_i \times \text{value}(\text{selected reference row}_i)$$
-
-This step stays in the user's script because its rules depend on the value: a
-price needs a statistic and a unit conversion, an EI factor may need a
-cooking-yield factor. The rules for query rows with no match (proxy,
-another block, or no value) must be written down there. A small illustration
-with **made-up values**:
-
-```{r link}
-dec <- fin$decisions
-# illustrative numbers only
-values <- data.frame(ref_code = c("R001", "R010"), value = c(1.2, 0.8))
-merge(dec[, c("query_code", "query_name", "ref_code", "match_code")], values,
-      by = "ref_code", all.x = TRUE)
-```
-
 # R and Stata
 
 ```{r fig5, echo=FALSE, out.width="85%", fig.alt="Where the code lives: user workflow scripts call the foodmatchr R package and optional Stata twins; the lexicon feeds the package; outputs are written by code"}
@@ -705,12 +675,12 @@ cell.
 
 # Applying the package to a new pair of lists
 
-1. **Name the two lists.** Which list needs the value (query) and which carries
-   it (reference)?
+1. **Name the two lists.** Which list needs a match (query) and which is
+   matched to (reference)?
 2. **Prepare each list** (step 0), run `fm_check_input()` and write the QC
    workbook with `fm_qc_check()` / `fm_write_qc()`.
-3. **Choose the matching unit.** Whole items, or item × ingredient with trace ids
-   and shares (plus a whole-item row if the reference may carry the whole item).
+3. **Choose the matching unit:** what one query row is, with a trace id back
+   to its source.
 4. **Choose the scope.** Blocks, reference rows left out (listed in a check file),
    rows kept with a flag.
 5. **Check the lexicon** against the new names: run `fm_facets()` and look at
@@ -723,7 +693,6 @@ cell.
    round for open queries.
 9. **Consolidate** all rounds with `fm_review_consolidate()` once nothing is open;
    the team decides on queries with several selected reference items.
-10. **Link the values** (step 7), with the rules for missing matches written down.
 
 # Limits
 
@@ -745,8 +714,8 @@ What it does not establish:
 * **Language and food culture.** The lexicon was built and tested on English names
   from a small number of food lists. Other languages and food cultures will
   need lexicon rows, and the parser has not been tested on them.
-* **Repeated ingredients.** An ingredient that appears in many items is reviewed
-  once per item; there is no shared-decision feature yet.
+* **Repeated query names.** A name that appears in many query rows is reviewed
+  once per row; there is no shared-decision feature yet.
 
 # Function reference
 
