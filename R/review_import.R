@@ -100,6 +100,19 @@
   list(report = rep, rows = do.call(rbind, rows))
 }
 
+# source_row with earlier decisions: "candidate = prior" when the selected
+# candidate row is the earlier reference item (not with code 9), and
+# "manual_entry = prior" when the earlier decision was unmatched and the
+# reviewer also chose code 9
+.fm_prior_source_row <- function(new) {
+  if (!"prior_decision" %in% names(new)) return(new$row_type)
+  um <- new$match_code %in% 9 # nolint: scalar_in_linter. NA-safe
+  same <- !.fm_blank(new$prior_decision) &
+    ((new$row_type == "candidate" & !um) |
+       (new$row_type == "manual_entry" & um))
+  ifelse(same, paste(new$row_type, "= prior"), new$row_type)
+}
+
 # final reference item: the manual code on manual rows, none for unmatched
 .fm_import_final_ref <- function(new) {
   if (!nrow(new)) return(new)
@@ -118,6 +131,7 @@
   codes <- fm_match_codes()
   copied <- "copied_from" %in% names(new)
   if (copied) new$row_type[!is.na(new$copied_from)] <- "copied"
+  new$row_type <- .fm_prior_source_row(new)
   log <- data.frame(
     query_code = new$query_code, query_name = new$query_name,
     ref_code = new$ref_code, ref_name = new$ref_name,

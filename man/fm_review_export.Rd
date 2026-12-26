@@ -16,11 +16,13 @@ fm_review_export(
   ref_list = NULL,
   ref_list_sheet = "reference_list",
   drop = NULL,
+  prior_decisions = NULL,
   candidate_flag = "has_candidate",
   col_order = NULL,
   list_labels = c(query = "query list", ref = "reference list"),
   column_notes = NULL,
-  group_repeats = FALSE
+  group_repeats = FALSE,
+  prior_source = "earlier decisions"
 )
 }
 \arguments{
@@ -58,6 +60,12 @@ dropped (both are part of \code{review_id}; \code{\link[=fm_review_import]{fm_re
 \code{ref_code}, \code{ref_name}, the candidate flag, \code{select_final}, \code{match_code}
 and \code{manual_ref_code} are always kept.}
 
+\item{prior_decisions}{Optional earlier final decision list (data frame or
+CSV path), for example the \code{decisions} table of \code{\link[=fm_review_consolidate]{fm_review_consolidate()}}
+from earlier work with the same reference list. Needs \code{query_name},
+\code{ref_code} and \code{match_code}; \code{ref_name} and \code{final_note} are used when
+present. Default \code{NULL}: the review sheet is unchanged.}
+
 \item{candidate_flag}{Name of the yes / no column that says whether the
 item has any candidate.}
 
@@ -77,6 +85,9 @@ sheet. Other columns get a generic description.}
 \item{group_repeats}{Mark query items with the same name (see above), so
 one decision can be given to all of them. Default \code{FALSE}: the review
 sheet is unchanged.}
+
+\item{prior_source}{Short label of where the earlier decisions come from,
+shown in \code{prior_decision} (e.g. \code{"GDQS review 2025"}).}
 }
 \value{
 Invisibly, the review table that was written.
@@ -123,6 +134,20 @@ row(s); \code{\link[=fm_review_import]{fm_review_import()}} then gives the same 
 of the group that have no selection of their own. An item decided on
 its own rows keeps its own decision. Without \code{group_repeats}, the
 review sheet has neither column.
+\item With \code{prior_decisions} (an earlier final decision list), earlier
+decisions for the same query name (after \code{\link[=fm_clean]{fm_clean()}}) are shown as
+suggestions in column \code{prior_decision} (after the candidate flag):
+"code \if{html}{\out{<match code>}} \if{html}{\out{<label>}} (<prior_source>)", plus the earlier final
+note. The candidate row of the earlier reference item is labelled; an
+earlier "unmatched" labels the manual row; an earlier reference item
+that is not a candidate is added as an extra row with \code{row_type}
+\code{prior_suggestion} (rank 98). Nothing is selected for the reviewer, and
+the reviewer's \code{match_code} is the final decision. Use it only when the
+earlier and the current reference lists share their codes (for
+example the same food composition or emission database); a
+country-specific reference list cannot take decisions made with
+another country's list. With \code{ref_list}, earlier codes not in its
+first column are left out, with a message.
 }
 \item \strong{match_codes}: the code list.
 \item \strong{reference_list} (name set by \code{ref_list_sheet}), if \code{ref_list} is
