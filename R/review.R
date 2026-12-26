@@ -5,7 +5,9 @@
 #' Diet-vs-EI matching workflow (exact / with assumption / proxy /
 #' unmatched), with form gaps and multi-ingredient matches split out.
 #' **The code list is a draft for team confirmation.** It is stored in
-#' `inst/extdata/lexicon/match_codes.csv`.
+#' `inst/extdata/lexicon/match_codes.csv`, with the provenance columns
+#' `source` and `scope` like the other lexicon tables (see [fm_lexicon()]);
+#' these two columns are not returned.
 #'
 #' @param file Optional path to a custom code table with columns `code`,
 #'   `label`, `definition`.
@@ -17,7 +19,8 @@ fm_match_codes <- function(file = NULL) {
   if (is.null(file))
     file <- system.file("extdata", "lexicon", "match_codes.csv",
                         package = "foodmatchr")
-  utils::read.csv(file, stringsAsFactors = FALSE, encoding = "UTF-8")
+  codes <- utils::read.csv(file, stringsAsFactors = FALSE, encoding = "UTF-8")
+  codes[, setdiff(names(codes), c("source", "scope")), drop = FALSE]
 }
 
 #' Export candidates for manual review

@@ -15,7 +15,8 @@ files and point \code{dir} at your copy.}
 \value{
 A named list of data frames: \code{facet_terms}, \code{synonyms},
 \code{stopwords}, \code{qualifier_words}, \code{descriptor_map}, \code{implied_facets}
-(the last two are empty when their files are missing).
+(the last two are empty when their files are missing), each with the
+columns \code{source} and \code{scope}.
 }
 \description{
 The lexicon is a set of plain CSV tables, so domain knowledge can be
@@ -45,6 +46,24 @@ word -> \code{processing = unprocessed}; seeds, grains, pulses ->
 present ("egg", "broth"). A stated value always wins. The same rules
 run on both lists.
 }
+
+Every table also has two provenance columns:
+\itemize{
+\item \code{source}: where the entry comes from (a short reference with version or
+year). The shipped entries so far are "foodmatchr authors, project
+experience (reviewed)"; a public citation replaces this when one is
+found.
+\item \code{scope}: where the entry holds: \code{"global"}, or a region or ISO country
+code for an entry that only holds locally. For now \code{scope} is recorded
+only; all entries are used whatever their scope.
+}
+
+Entries shipped with the package are general food vocabulary with a
+source whose terms allow it. Names that come from a project's own food
+lists (local names, dishes) belong in a project copy of the lexicon, not
+in the package. Lexicon folders without \code{source} / \code{scope} (made with an
+earlier version) are read as before: \code{source} is empty and \code{scope} is
+\code{"global"}.
 }
 \examples{
 lex <- fm_lexicon()

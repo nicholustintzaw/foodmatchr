@@ -1,43 +1,43 @@
-word
-with
-without
-and
-or
-of
-the
-a
-in
-from
-for
-to
-salt
-local
-common
-combined
-varieties
-variety
-type
-plain
-not
-eaten
-pod
-only
-ca
-fat
-drained
-made
-other
-brand
-no
-part
-regular
-normal
-mixed
-mix
-domestic
-unidentified
-grade
-average
-industrial
-medium
-unspecified
+word,source,scope
+with,"foodmatchr authors, project experience (reviewed)",global
+without,"foodmatchr authors, project experience (reviewed)",global
+and,"foodmatchr authors, project experience (reviewed)",global
+or,"foodmatchr authors, project experience (reviewed)",global
+of,"foodmatchr authors, project experience (reviewed)",global
+the,"foodmatchr authors, project experience (reviewed)",global
+a,"foodmatchr authors, project experience (reviewed)",global
+in,"foodmatchr authors, project experience (reviewed)",global
+from,"foodmatchr authors, project experience (reviewed)",global
+for,"foodmatchr authors, project experience (reviewed)",global
+to,"foodmatchr authors, project experience (reviewed)",global
+salt,"foodmatchr authors, project experience (reviewed)",global
+local,"foodmatchr authors, project experience (reviewed)",global
+common,"foodmatchr authors, project experience (reviewed)",global
+combined,"foodmatchr authors, project experience (reviewed)",global
+varieties,"foodmatchr authors, project experience (reviewed)",global
+variety,"foodmatchr authors, project experience (reviewed)",global
+type,"foodmatchr authors, project experience (reviewed)",global
+plain,"foodmatchr authors, project experience (reviewed)",global
+not,"foodmatchr authors, project experience (reviewed)",global
+eaten,"foodmatchr authors, project experience (reviewed)",global
+pod,"foodmatchr authors, project experience (reviewed)",global
+only,"foodmatchr authors, project experience (reviewed)",global
+ca,"foodmatchr authors, project experience (reviewed)",global
+fat,"foodmatchr authors, project experience (reviewed)",global
+drained,"foodmatchr authors, project experience (reviewed)",global
+made,"foodmatchr authors, project experience (reviewed)",global
+other,"foodmatchr authors, project experience (reviewed)",global
+brand,"foodmatchr authors, project experience (reviewed)",global
+no,"foodmatchr authors, project experience (reviewed)",global
+part,"foodmatchr authors, project experience (reviewed)",global
+regular,"foodmatchr authors, project experience (reviewed)",global
+normal,"foodmatchr authors, project experience (reviewed)",global
+mixed,"foodmatchr authors, project experience (reviewed)",global
+mix,"foodmatchr authors, project experience (reviewed)",global
+domestic,"foodmatchr authors, project experience (reviewed)",global
+unidentified,"foodmatchr authors, project experience (reviewed)",global
+grade,"foodmatchr authors, project experience (reviewed)",global
+average,"foodmatchr authors, project experience (reviewed)",global
+industrial,"foodmatchr authors, project experience (reviewed)",global
+medium,"foodmatchr authors, project experience (reviewed)",global
+unspecified,"foodmatchr authors, project experience (reviewed)",global

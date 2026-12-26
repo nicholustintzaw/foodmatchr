@@ -1,3 +1,17 @@
+# foodmatchr 0.0.0.9013
+
+## 2026-12-26: lexicon tables record source and scope (#40)
+
+* Every lexicon table (`synonyms`, `facet_terms`, `implied_facets`, `descriptor_map`, `qualifier_words`, `stopwords`, `match_codes`) has two new columns: `source` (where the entry comes from) and `scope` (`global`, or a region or country code). All shipped entries are `source = "foodmatchr authors, project experience (reviewed)"`, `scope = "global"`; no entry was changed, so matching results are the same. The scope is recorded only for now; applying it in matching follows in #41.
+
+* `fm_lexicon()` returns both columns for every table. Lexicon folders made with an earlier version are read as before: `source` empty, `scope` `"global"` (an empty scope also means `"global"`).
+
+* `fm_match_codes()` still returns `code`, `label` and `definition` only.
+
+* The `fm_lexicon()` help page and the guide explain the two columns and what belongs in the shipped lexicon (general vocabulary with a source whose terms allow it) and what belongs in a project copy (names from your own food lists).
+
+* The version is raised to 0.0.0.9013.
+
 # foodmatchr 0.0.0.9012
 
 ## 2026-12-26: the decision log keeps the earlier decision (#38)

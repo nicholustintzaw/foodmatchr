@@ -1,25 +1,25 @@
-variant,canonical,context
-aubergine,eggplant,
-brinjal,eggplant,
-corn,maize,
-groundnut,peanut,
-chilli,chili,
-chile,chili,
-manioc,cassava,
-capsicum,pepper,
-prawn,shrimp,
-soya,soy,
-soybean,soy,
-ladyfinger,okra,
-yoghurt,yogurt,
-courgette,zucchini,
-tef,teff,
-injera,enjera,
-mutton,lamb,
-sheep,lamb,
-cow,beef,not_dairy
-ox,beef,not_dairy
-cattle,beef,not_dairy
-calf,veal,not_dairy
-pig,pork,not_dairy
-swine,pork,not_dairy
+variant,canonical,context,source,scope
+aubergine,eggplant,,"foodmatchr authors, project experience (reviewed)",global
+brinjal,eggplant,,"foodmatchr authors, project experience (reviewed)",global
+corn,maize,,"foodmatchr authors, project experience (reviewed)",global
+groundnut,peanut,,"foodmatchr authors, project experience (reviewed)",global
+chilli,chili,,"foodmatchr authors, project experience (reviewed)",global
+chile,chili,,"foodmatchr authors, project experience (reviewed)",global
+manioc,cassava,,"foodmatchr authors, project experience (reviewed)",global
+capsicum,pepper,,"foodmatchr authors, project experience (reviewed)",global
+prawn,shrimp,,"foodmatchr authors, project experience (reviewed)",global
+soya,soy,,"foodmatchr authors, project experience (reviewed)",global
+soybean,soy,,"foodmatchr authors, project experience (reviewed)",global
+ladyfinger,okra,,"foodmatchr authors, project experience (reviewed)",global
+yoghurt,yogurt,,"foodmatchr authors, project experience (reviewed)",global
+courgette,zucchini,,"foodmatchr authors, project experience (reviewed)",global
+tef,teff,,"foodmatchr authors, project experience (reviewed)",global
+injera,enjera,,"foodmatchr authors, project experience (reviewed)",global
+mutton,lamb,,"foodmatchr authors, project experience (reviewed)",global
+sheep,lamb,,"foodmatchr authors, project experience (reviewed)",global
+cow,beef,not_dairy,"foodmatchr authors, project experience (reviewed)",global
+ox,beef,not_dairy,"foodmatchr authors, project experience (reviewed)",global
+cattle,beef,not_dairy,"foodmatchr authors, project experience (reviewed)",global
+calf,veal,not_dairy,"foodmatchr authors, project experience (reviewed)",global
+pig,pork,not_dairy,"foodmatchr authors, project experience (reviewed)",global
+swine,pork,not_dairy,"foodmatchr authors, project experience (reviewed)",global

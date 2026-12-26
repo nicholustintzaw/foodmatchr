@@ -25,6 +25,22 @@
 #'   present ("egg", "broth"). A stated value always wins. The same rules
 #'   run on both lists.
 #'
+#' Every table also has two provenance columns:
+#' * `source`: where the entry comes from (a short reference with version or
+#'   year). The shipped entries so far are "foodmatchr authors, project
+#'   experience (reviewed)"; a public citation replaces this when one is
+#'   found.
+#' * `scope`: where the entry holds: `"global"`, or a region or ISO country
+#'   code for an entry that only holds locally. For now `scope` is recorded
+#'   only; all entries are used whatever their scope.
+#'
+#' Entries shipped with the package are general food vocabulary with a
+#' source whose terms allow it. Names that come from a project's own food
+#' lists (local names, dishes) belong in a project copy of the lexicon, not
+#' in the package. Lexicon folders without `source` / `scope` (made with an
+#' earlier version) are read as before: `source` is empty and `scope` is
+#' `"global"`.
+#'
 #' @param dir Folder holding the CSV files. `NULL` (default) uses the tables
 #'   shipped with the package. To customise, copy the shipped folder
 #'   (`system.file("extdata", "lexicon", package = "foodmatchr")`), edit the
@@ -32,7 +48,8 @@
 #'
 #' @return A named list of data frames: `facet_terms`, `synonyms`,
 #'   `stopwords`, `qualifier_words`, `descriptor_map`, `implied_facets`
-#'   (the last two are empty when their files are missing).
+#'   (the last two are empty when their files are missing), each with the
+#'   columns `source` and `scope`.
 #' @export
 #' @examples
 #' lex <- fm_lexicon()
@@ -70,6 +87,7 @@ fm_lexicon <- function(dir = NULL) {
                       na.strings = "")
     } else opt[[nm]]$empty
   }
+  out <- lapply(out, .fm_lexicon_provenance)
   out$descriptor_map$key <- tolower(gsub("\\s+", " ",
                                          trimws(out$descriptor_map$descriptor)))
   out$facet_terms$term <- tolower(trimws(out$facet_terms$term))
@@ -79,6 +97,17 @@ fm_lexicon <- function(dir = NULL) {
   out$facet_terms <- out$facet_terms[order(-nchar(out$facet_terms$term)), ]
   out$synonyms$context[is.na(out$synonyms$context)] <- ""
   structure(out, class = c("fm_lexicon", "list"))
+}
+
+# provenance columns of a lexicon table: lexicon folders made before
+# version 0.0.0.9013 have no `source` / `scope`; they get source NA and
+# scope "global" (an empty scope also means "global")
+.fm_lexicon_provenance <- function(t) {
+  if (!"source" %in% names(t)) t$source <- rep(NA_character_, nrow(t))
+  if (!"scope" %in% names(t)) t$scope <- rep("global", nrow(t))
+  t$scope <- as.character(t$scope)
+  t$scope[is.na(t$scope) | trimws(t$scope) == ""] <- "global"
+  t
 }
 
 #' @export
