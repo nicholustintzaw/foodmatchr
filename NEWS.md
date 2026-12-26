@@ -1,3 +1,15 @@
+# foodmatchr 0.0.0.9010
+
+## 2026-12-26: earlier decisions as suggestions (#14, part b)
+
+* `fm_review_export(prior_decisions = , prior_source = )` shows the final decisions of earlier work (for example the `decisions` table of `fm_review_consolidate()`, or its CSV) as suggestions. Earlier decisions are matched on the query name after cleaning and shown in a new column `prior_decision` (after the candidate flag), for example "code 2 Matched with form gap (GDQS review 2025)", plus the earlier final note. The candidate row of the earlier reference item is labelled; an earlier "unmatched" labels the manual row; an earlier reference item that is not a candidate gets an extra row (`row_type = "prior_suggestion"`, rank 98, `review_id` `<code>|prior1`). Several earlier decisions for one name are all shown. Nothing is selected for the reviewer. The default (`NULL`) writes the same review sheet as before.
+
+* Earlier decisions are linked by reference code, so they are meant for work that uses the same reference list (for example the same composition or emission database), not for country-specific lists. With `ref_list`, earlier codes that are not in it are left out, with a message.
+
+* The reviewer's `match_code` is the final decision. In the decision log, `source_row` says whether the earlier decision was taken: `"candidate = prior"`, `"manual_entry = prior"` (earlier and current decision both unmatched) or `"prior_suggestion"`.
+
+* The version is raised to 0.0.0.9010.
+
 # foodmatchr 0.0.0.9009
 
 ## 2026-12-26: one decision for items with the same name (#14, part a)

@@ -101,15 +101,13 @@
       rev$query_code
   rev <- rev[order(lead, rev$query_code, rev$rank), ]
   rev$round <- as.character(round)
-  rev$review_id <- paste(rev$query_code,
-                         ifelse(rev$row_type == "manual_entry", "manual",
-                                paste0("r", rev$rank)),
-                         sep = "|")
+  rev$review_id <- .fm_review_ids(rev)
   for (cc in setdiff(.fm_reviewer_cols, .fm_optional_off(rev)))
     rev[[cc]] <- NA_character_
   sch <- .fm_review_schema
   key_cols <- .fm_key_cols(candidate_flag)
   front <- c(key_cols,
+             .fm_schema_cols(sch$option == "prior_decisions"),
              setdiff(grep("^(query|ref)_", names(rev), value = TRUE), key_cols),
              .fm_schema_cols(sch$group == "evidence" & sch$front),
              .fm_reviewer_cols)
@@ -123,6 +121,18 @@
                    setdiff(names(rev), col_order)), drop = FALSE]
   rownames(rev) <- NULL
   rev
+}
+
+# review_id: <query code>|r<rank> for a candidate row, |manual for the
+# manual row, |prior1, |prior2, ... for the prior_suggestion rows
+.fm_review_ids <- function(rev) {
+  sfx <- paste0("r", rev$rank)
+  sfx[rev$row_type == "manual_entry"] <- "manual"
+  pr <- rev$row_type == "prior_suggestion"
+  if (any(pr))
+    sfx[pr] <- paste0("prior", stats::ave(seq_len(sum(pr)), rev$query_code[pr],
+                                          FUN = seq_along))
+  paste(rev$query_code, sfx, sep = "|")
 }
 
 # drop the columns matching the regular expressions in `drop`, except the
@@ -235,9 +245,10 @@
 }
 
 # lines of the instructions sheet; ref_list_sheet is NULL when the workbook
-# has no reference-list sheet; `repeats` adds the lines on name groups
+# has no reference-list sheet; `cols` (the review sheet columns) adds the lines
+# on name groups and on earlier decisions when those columns are present
 .fm_instruction_lines <- function(ql, rl, candidate_flag,
-                                  ref_list_sheet = NULL, repeats = FALSE) {
+                                  ref_list_sheet = NULL, cols = character()) {
   rs <- if (!is.null(ref_list_sheet)) paste0(" (pick it from the ",
                                              ref_list_sheet, " sheet)") else ""
   c(
@@ -273,14 +284,25 @@
     paste0("Leave select_final empty for items still open (e.g. waiting for ",
            "an expert response); they return in the next round."),
     "Rows with select_final = 0 or empty are not imported as decisions.",
-    if (repeats) c(
+    .fm_instruction_options(cols))
+}
+
+# instruction lines for the optional columns present in the review sheet
+.fm_instruction_options <- function(cols) {
+  c(
+    if ("name_group" %in% cols) c(
       paste0("Same name, several items (name_group filled): decide the lead ",
              "item (its code is the name_group; it comes first) and put ",
              "apply_to_repeats = 1 on its selected row(s). The other items ",
              "of the group without a selection then get the same decision ",
              "when the workbook is imported."),
       paste0("An item of a name group that needs a different decision: ",
-             "decide it on its own rows; its own decision is kept.")))
+             "decide it on its own rows; its own decision is kept.")),
+    if ("prior_decision" %in% cols)
+      paste0("prior_decision filled: an earlier decision for the same ",
+             "name, a suggestion only. To take it, select its row (the ",
+             "labelled candidate row or the prior_suggestion row) and give ",
+             "your own match_code; you may also choose another row."))
 }
 
 # one setting as text: NULL, a value, or name=value pairs

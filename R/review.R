@@ -60,6 +60,20 @@ fm_match_codes <- function(file = NULL) {
 #'     of the group that have no selection of their own. An item decided on
 #'     its own rows keeps its own decision. Without `group_repeats`, the
 #'     review sheet has neither column.
+#'   * With `prior_decisions` (an earlier final decision list), earlier
+#'     decisions for the same query name (after [fm_clean()]) are shown as
+#'     suggestions in column `prior_decision` (after the candidate flag):
+#'     "code <match code> <label> (<prior_source>)", plus the earlier final
+#'     note. The candidate row of the earlier reference item is labelled; an
+#'     earlier "unmatched" labels the manual row; an earlier reference item
+#'     that is not a candidate is added as an extra row with `row_type`
+#'     `prior_suggestion` (rank 98). Nothing is selected for the reviewer, and
+#'     the reviewer's `match_code` is the final decision. Use it only when the
+#'     earlier and the current reference lists share their codes (for
+#'     example the same food composition or emission database); a
+#'     country-specific reference list cannot take decisions made with
+#'     another country's list. With `ref_list`, earlier codes not in its
+#'     first column are left out, with a message.
 #' * **match_codes**: the code list.
 #' * **reference_list** (name set by `ref_list_sheet`), if `ref_list` is
 #'   given: the reference list to search for a manual match;
@@ -105,6 +119,13 @@ fm_match_codes <- function(file = NULL) {
 #' @param group_repeats Mark query items with the same name (see above), so
 #'   one decision can be given to all of them. Default `FALSE`: the review
 #'   sheet is unchanged.
+#' @param prior_decisions Optional earlier final decision list (data frame or
+#'   CSV path), for example the `decisions` table of [fm_review_consolidate()]
+#'   from earlier work with the same reference list. Needs `query_name`,
+#'   `ref_code` and `match_code`; `ref_name` and `final_note` are used when
+#'   present. Default `NULL`: the review sheet is unchanged.
+#' @param prior_source Short label of where the earlier decisions come from,
+#'   shown in `prior_decision` (e.g. `"GDQS review 2025"`).
 #' @param candidate_flag Name of the yes / no column that says whether the
 #'   item has any candidate.
 #' @return Invisibly, the review table that was written.
@@ -132,15 +153,17 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
                              decision_log = NULL, round = 1,
                              include_decided = FALSE, overwrite = FALSE,
                              ref_list = NULL, ref_list_sheet = "reference_list",
-                             drop = NULL,
+                             drop = NULL, prior_decisions = NULL,
                              candidate_flag = "has_candidate", col_order = NULL,
                              list_labels = c(query = "query list",
                                              ref = "reference list"),
-                             column_notes = NULL, group_repeats = FALSE) {
+                             column_notes = NULL, group_repeats = FALSE,
+                             prior_source = "earlier decisions") {
   .fm_check_export_args(x, file, overwrite, list_labels, ref_list_sheet)
   rev <- .fm_review_rows(x, candidate_flag)
   rev <- .fm_drop_decided(rev, decision_log, include_decided)
-  if (isTRUE(group_repeats)) rev <- .fm_name_groups(rev)
+  rev <- .fm_reuse_options(rev, group_repeats, prior_decisions, prior_source,
+                           ref_list, candidate_flag)
   if (!is.null(query_info))
     rev <- .fm_add_info(rev, query_info, "query_code", "query_")
   if (!is.null(ref_info)) rev <- .fm_add_info(rev, ref_info, "ref_code", "ref_")
@@ -158,10 +181,9 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
   if (nrow(rev)) .fm_write_codes_sheet(wb, rev)
   if (has_rl) .fm_write_ref_list_sheet(wb, rev, ref_list, ref_list_sheet)
   .fm_review_sheet_layout(wb, rev)
-  openxlsx::writeData(wb, "instructions", data.frame(
-    instructions = .fm_instruction_lines(ql, rl, candidate_flag,
-                                         if (has_rl) ref_list_sheet,
-                                         "name_group" %in% names(rev))))
+  ins <- .fm_instruction_lines(ql, rl, candidate_flag,
+                               if (has_rl) ref_list_sheet, names(rev))
+  openxlsx::writeData(wb, "instructions", data.frame(instructions = ins))
   openxlsx::setColWidths(wb, "instructions", cols = 1, widths = 140)
   openxlsx::writeData(wb, "settings", .fm_settings_table(
     x$settings, rev, round, ql, rl, if (has_rl) ref_list_sheet else "",
@@ -174,8 +196,7 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
   openxlsx::activeSheet(wb) <- 1
   openxlsx::saveWorkbook(wb, file, overwrite = overwrite)
   message("Review workbook written: ", file, " (",
-          length(unique(.fm_item_of_row(rev))), " items, ", nrow(rev),
-          " rows)")
+          length(unique(.fm_item_of_row(rev))), " items, ", nrow(rev), " rows)")
   invisible(rev)
 }
 
@@ -205,6 +226,14 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #' Their log rows have `source_row = "copied"` and `copied_from` = the lead's
 #' code (the column `copied_from` is in the log only for such workbooks). An
 #' item with its own selection keeps its own decision; the report says so.
+#'
+#' Earlier decisions (workbooks exported with `prior_decisions`): the
+#' reviewer's `match_code` is the final decision. `source_row` says whether
+#' the chosen row was the earlier decision: `"candidate = prior"` (the
+#' labelled candidate row, not with code 9), `"manual_entry = prior"` (the
+#' earlier decision was unmatched and the reviewer also chose code 9) or
+#' `"prior_suggestion"` (the row added for an earlier reference item that
+#' was not a candidate).
 #'
 #' Run [fm_review_qc()] first: it lists the same problems, and more, row by row.
 #'

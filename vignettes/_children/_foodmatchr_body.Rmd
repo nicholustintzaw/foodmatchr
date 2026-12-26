@@ -436,6 +436,41 @@ fm_review_export(m, "review_round1.xlsx", group_repeats = TRUE)
 
 Without `group_repeats` the review sheet has neither column.
 
+### Earlier decisions as suggestions
+
+For repeated or related work, the final decisions of earlier work can be
+shown to the reviewer as suggestions:
+
+```r
+fm_review_export(m, "review_round1.xlsx", ref_list = ref,
+                 prior_decisions = earlier$decisions,
+                 prior_source = "GDQS review 2025")
+```
+
+* `prior_decisions` is an earlier final decision list, for example the
+  `decisions` table of `fm_review_consolidate()` (or its CSV): it needs
+  `query_name`, `ref_code` and `match_code`; `ref_name` and `final_note` are
+  used when present;
+* earlier decisions are matched on the query name after cleaning and shown in
+  column `prior_decision` (after the candidate flag), e.g. "code 2 Matched
+  with form gap (GDQS review 2025)": on the candidate row of the earlier
+  reference item, on the manual row for an earlier "unmatched", or on an
+  extra row (`row_type = "prior_suggestion"`) when the earlier item is not
+  among the candidates; several earlier decisions are all shown;
+* nothing is selected for the reviewer, and the reviewer's `match_code` is
+  the final decision; in the decision log `source_row` says whether the
+  earlier decision was taken (`candidate = prior`, `manual_entry = prior` or
+  `prior_suggestion`).
+
+<div class="ok">
+**Only with the same reference list.** Earlier decisions are linked by
+reference code, so they are useful only when the earlier and the current
+work use the same reference list and codes (for example the same food
+composition or emission database). A country-specific reference list cannot
+take decisions made with another country's list. With `ref_list`, earlier
+codes that are not in it are left out, with a message.
+</div>
+
 ## Step 5: QC of each reviewed workbook
 
 Here a reviewer is simulated: four query rows are decided, one with a mistake

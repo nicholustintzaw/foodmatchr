@@ -64,6 +64,14 @@ Their log rows have \code{source_row = "copied"} and \code{copied_from} = the le
 code (the column \code{copied_from} is in the log only for such workbooks). An
 item with its own selection keeps its own decision; the report says so.
 
+Earlier decisions (workbooks exported with \code{prior_decisions}): the
+reviewer's \code{match_code} is the final decision. \code{source_row} says whether
+the chosen row was the earlier decision: \code{"candidate = prior"} (the
+labelled candidate row, not with code 9), \code{"manual_entry = prior"} (the
+earlier decision was unmatched and the reviewer also chose code 9) or
+\code{"prior_suggestion"} (the row added for an earlier reference item that
+was not a candidate).
+
 Run \code{\link[=fm_review_qc]{fm_review_qc()}} first: it lists the same problems, and more, row by row.
 
 Reviewer names and dates (\code{reviewer}, \code{review_date}, \code{final_reviewer},

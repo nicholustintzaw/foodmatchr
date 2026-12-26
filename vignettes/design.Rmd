@@ -227,7 +227,7 @@ Exported functions by step:
 | 3 | `fm_compare_facets()` | `query, ref` | five-state facet comparison |
 | 3 | `fm_rerank()` | `candidates, weights, sort, identity_band` | candidates re-scored and re-ranked |
 | 2-4 | `fm_run_match()` | `query, ref, query_code, query_name, ref_code, ref_name, out_dir, workbook` | match, result files and review workbook in one call |
-| 4 | `fm_review_export()` | `x, file, list_labels, group_repeats, ...` | review workbook |
+| 4 | `fm_review_export()` | `x, file, list_labels, group_repeats, prior_decisions, ...` | review workbook |
 | 4-6 | `fm_match_codes()` | `file` | match code list |
 | 5 | `fm_review_qc()` | `file, groups, ...` | QC checks of one reviewed workbook |
 | 5 | `fm_review_import()` | `file, decision_log, allow_multi = TRUE` | updated decision log and import report |

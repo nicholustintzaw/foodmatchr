@@ -15,7 +15,8 @@
 #   keep       never removed by `drop` in fm_review_export()
 #   front      placed in the fixed order at the front of the review sheet
 #   option     "" = always in the review sheet; "group_repeats" = only when
-#              fm_review_export(group_repeats = TRUE)
+#              fm_review_export(group_repeats = TRUE); "prior_decisions" =
+#              only when fm_review_export(prior_decisions = ...)
 #   meaning    text of the metadata sheet; NA = a known package column whose
 #              meaning comes from the name rules (see .fm_review_col_meaning)
 #              Placeholders: {query_list}, {ref_list}, {ref_list_hint}.
@@ -73,6 +74,16 @@
             "query code of their lead item (the lowest code), which comes ",
             "first. Empty when the name is not repeated.")),
   # ---- evidence (blue) ----
+  .fm_col("prior_decision", "evidence", "package", type = "text", keep = TRUE,
+          option = "prior_decisions",
+          meaning = paste0(
+            "Earlier decision for the same query name, with its match code ",
+            "and source. A suggestion only: it is never selected for you, ",
+            "and your match_code is the final decision. On a candidate row: ",
+            "the earlier reference item is this candidate; on the manual ",
+            "row: the earlier decision was unmatched. Row type ",
+            "prior_suggestion: the earlier reference item was not among the ",
+            "candidates and is added as an extra row.")),
   .fm_col("rank", "evidence", "package", front = TRUE,
           meaning = paste0(
             "Rank of the candidate for this query item (1 = best); ",
@@ -179,10 +190,12 @@
 # columns a review sheet must have (import and QC)
 .fm_required_cols <- .fm_review_schema$column[.fm_review_schema$required]
 
-# optional columns (see `option`) that are not in a review sheet `rev`
+# optional columns (see `option`) that are not in a review sheet `rev`: an
+# option is on when its marker column is in the sheet
 .fm_optional_off <- function(rev) {
-  opt <- .fm_review_schema$column[.fm_review_schema$option == "group_repeats"]
-  if ("name_group" %in% names(rev)) character(0) else opt
+  sch <- .fm_review_schema[.fm_review_schema$option != "", ]
+  marker <- c(group_repeats = "name_group", prior_decisions = "prior_decision")
+  sch$column[!marker[sch$option] %in% names(rev)]
 }
 
 # columns read and written as text
