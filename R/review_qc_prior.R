@@ -37,13 +37,12 @@
 # the table of the check: current and earlier decision(s), what differs
 .fm_qc_prior_table <- function(rev, fl, q, sel, other_item) {
   dec <- .fm_qc_decision_text(rev, fl$is_sel)
-  lab <- tapply(rev$prior_decision, rev$query_code,
-                function(v) paste(unique(v[!is.na(v)]), collapse = "; "))
+  lab <- .fm_prior_item_labels(rev)
   item_q <- unique(sel$query_code[other_item])
   data.frame(query_code = q,
              query_name = rev$query_name[match(q, rev$query_code)],
              current_decision = unname(dec[q]),
-             prior_decision = unname(as.character(lab[q])),
+             prior_decision = unname(lab[q]),
              differs = ifelse(q %in% item_q, "other item", "other code"),
              stringsAsFactors = FALSE)
 }

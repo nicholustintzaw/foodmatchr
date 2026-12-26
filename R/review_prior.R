@@ -13,6 +13,28 @@
                 candidate_flag)
 }
 
+# all earlier decisions of each query item (the prior_decision labels of its
+# rows joined by "; "), named by query_code; NA for items without one
+.fm_prior_item_labels <- function(rev) {
+  v <- ifelse(.fm_blank(rev$prior_decision), NA, rev$prior_decision)
+  lab <- tapply(v, rev$query_code,
+                function(x) paste(unique(x[!is.na(x)]), collapse = "; "))
+  lab <- stats::setNames(as.character(lab), names(lab))
+  lab[lab == ""] <- NA
+  lab
+}
+
+# decision log with the earlier decisions of each item in column
+# prior_decision, after source_row (and copied_from); unchanged for a review
+# sheet without the prior_decision column
+.fm_log_add_prior <- function(log, rev) {
+  if (!"prior_decision" %in% names(rev)) return(log)
+  pd <- unname(.fm_prior_item_labels(rev)[log$query_code])
+  k <- max(match(c("source_row", "copied_from"), names(log)), na.rm = TRUE)
+  cbind(log[, seq_len(k), drop = FALSE], prior_decision = pd,
+        log[, -seq_len(k), drop = FALSE], stringsAsFactors = FALSE)
+}
+
 # the earlier decisions: one row per cleaned query name x reference item, with
 # the label shown in `prior_decision`; reference codes not in `ref_list` are
 # left out (with a message)

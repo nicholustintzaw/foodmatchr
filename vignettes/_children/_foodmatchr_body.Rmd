@@ -460,7 +460,8 @@ fm_review_export(m, "review_round1.xlsx", ref_list = ref,
 * nothing is selected for the reviewer, and the reviewer's `match_code` is
   the final decision; in the decision log `source_row` says whether the
   earlier decision was taken (`candidate = prior`, `manual_entry = prior` or
-  `prior_suggestion`);
+  `prior_suggestion`), and column `prior_decision` keeps all earlier
+  decisions of the item, also in the consolidated decisions;
 * `fm_review_qc()` lists the items whose decision differs from the earlier
   one (check `review_prior_differs`: another reference item, or the same item
   with another match code), so the team can confirm the change and give the
