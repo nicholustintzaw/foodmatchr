@@ -35,7 +35,8 @@ test_that("descriptor columns: display text, qualifier text and facets", {
 })
 
 test_that("implied facets: ground meat, stated values, preservation", {
-  imp <- lex$implied_facets
+  # group rules expanded to word rules, as fm_facets() does
+  imp <- .fm_rule_words(lex$implied_facets, lex$food_groups)
   f <- .fm_ground_meat(list(physical = "powder"), imp, "beef", "beef")
   expect_identical(f$physical, "minced")
   f <- .fm_ground_meat(list(physical = "powder"), imp, "pepper", "pepper")

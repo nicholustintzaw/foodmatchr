@@ -1,3 +1,21 @@
+# foodmatchr 0.0.0.9015
+
+## 2026-12-26: food groups in the lexicon (#43)
+
+* New lexicon table `food_groups.csv`: food word -> food group (cereal, pulse, meat, fish, fruit, vegetable, dairy, egg, nut, oilseed, root_tuber, spice, stimulant, sugar, oil_fat, beverage); 198 words. Most words are derived from the FAOSTAT item lists (Production: Crops and livestock products; Food Balances), licence CC BY 4.0, cited in `source`; see `inst/COPYRIGHTS`. The derivation script is `data-raw/food_groups.R`; the FAO files themselves are not part of the package.
+
+* `implied_facets.csv` rules can name a food `group` instead of a word. The 42 single meat, grain and pulse words are replaced by three group rules (`meat` -> `processing = unprocessed`; `cereal` and `pulse` -> `physical = whole`); the seed and spice words keep their own rules. Every replaced word is in `food_groups.csv` with its group, so items read as before. Foods new to the groups now get the same implied facet, for example "Quinoa", "Rye", "Fonio", "Cowpeas" (`physical = whole`) and "Camel" (`processing = unprocessed`).
+
+* `fm_facets()` has a new column `food_group`, and `fm_match()` candidate tables have `q_food_group` and `r_food_group`. They help reviewers and are not used in scores; the review workbook is unchanged.
+
+* Lexicon folders without `food_groups.csv`, or with `implied_facets.csv` without a `group` column, are read as before.
+
+* On the example data all facets, candidates, scores and review workbooks are identical to version 0.0.0.9014, apart from the new columns.
+
+* The article "Developing the lexicon" has a new section on food groups; the guide and the `fm_lexicon()` and `fm_facets()` help pages describe them.
+
+* The version is raised to 0.0.0.9015.
+
 # foodmatchr 0.0.0.9014
 
 ## 2026-12-26: article "Developing the lexicon" (#45)

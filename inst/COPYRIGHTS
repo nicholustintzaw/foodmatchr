@@ -1,0 +1,26 @@
+foodmatchr: copyright of third-party content
+=============================================
+
+The package code and its own data are under the licence in the file LICENSE
+(MIT, copyright foodmatchr authors).
+
+inst/extdata/lexicon/food_groups.csv
+------------------------------------
+Most rows (food word -> food group) are derived from two FAOSTAT item lists:
+
+  FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list).
+  https://www.fao.org/faostat/en/#data/QCL. Accessed 26 December 2026.
+  Licence: CC-BY-4.0.
+
+  FAO. 2026. FAOSTAT: Food Balances (2010-) (item list).
+  https://www.fao.org/faostat/en/#data/FBS. Accessed 26 December 2026.
+  Licence: CC-BY-4.0.
+
+Each derived row names its source in the `source` column. The derived rows
+are shared under the Creative Commons Attribution 4.0 International licence
+(https://creativecommons.org/licenses/by/4.0/), with the attribution above.
+Changes made: item names were split into single food words with the
+package's own parser, each word was given the group of its item's CPC code
+(or food-balance group), and words that name no food were left out; see
+data-raw/food_groups.R in the package sources. FAO's terms of use:
+https://www.fao.org/contact-us/terms/db-terms-of-use/en/.

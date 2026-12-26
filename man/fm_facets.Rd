@@ -57,6 +57,9 @@ refined / dehulled grain; example \code{"processed"}.
 \item \code{additive}: salt, sugar, fortification; example \code{"salt"}.
 \item \code{implied}: facets filled by a rule, not stated in the name (see below);
 example \code{"processing=unprocessed"}.
+\item \code{food_group}: food groups of the identity words, from the lexicon's
+\code{food_groups} table; example \code{"meat"}, or \code{"meat; cereal"} for
+"Chicken rice". Shown for reviewers; not used in scores.
 }
 
 Several values in one facet are joined with \code{"|"} (for example
@@ -71,10 +74,12 @@ or placeholder values ("Not red", "Another color") are skipped.
 
 \strong{Implied facets.} The diet side rarely says "unprocessed" or "whole
 seeds". To keep the two sides balanced, \code{implied_facets} rules fill such
-facets from identity words on \strong{both} lists: a meat word gives
-\code{processing = unprocessed} (or \code{processed} when the name says cured,
-smoked, salted, dried, canned, fermented or pickled), and a seed, grain or
-pulse word gives \code{physical = whole}. A stated value (in the name or a
+facets from identity words on \strong{both} lists: a word of the food group
+\code{meat} gives \code{processing = unprocessed} (or \code{processed} when the name says
+cured, smoked, salted, dried, canned, fermented or pickled), and a word of
+the groups \code{cereal} or \code{pulse}, or a seed word, gives \code{physical = whole}.
+A rule names a food group or a single word; the groups come from the
+lexicon's \code{food_groups} table. A stated value (in the name or a
 descriptor) always wins. Filled values are listed in \code{implied}, so
 reviewers can tell them from stated ones.
 }
