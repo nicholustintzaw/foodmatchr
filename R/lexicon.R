@@ -50,6 +50,8 @@
 #'   `stopwords`, `qualifier_words`, `descriptor_map`, `implied_facets`
 #'   (the last two are empty when their files are missing), each with the
 #'   columns `source` and `scope`.
+#' @seealso `vignette("lexicon", package = "foodmatchr")` for adding entries
+#'   to a project copy and checking that they help.
 #' @export
 #' @examples
 #' lex <- fm_lexicon()

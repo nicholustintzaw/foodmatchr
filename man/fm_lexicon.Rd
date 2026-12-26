@@ -69,3 +69,7 @@ earlier version) are read as before: \code{source} is empty and \code{scope} is
 lex <- fm_lexicon()
 head(lex$facet_terms)
 }
+\seealso{
+\code{vignette("lexicon", package = "foodmatchr")} for adding entries
+to a project copy and checking that they help.
+}

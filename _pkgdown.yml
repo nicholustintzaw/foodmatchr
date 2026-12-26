@@ -23,6 +23,11 @@ navbar:
     right: [search, github]
 
 articles:
+  - title: Using the package
+    desc: Extending the package for your own lists.
+    contents:
+      - lexicon
+
   - title: Background
     desc: How the package was designed.
     contents:

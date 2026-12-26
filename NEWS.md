@@ -1,3 +1,15 @@
+# foodmatchr 0.0.0.9014
+
+## 2026-12-26: article "Developing the lexicon" (#45)
+
+* New article `vignette("lexicon")`: what the lexicon does, its tables and their `source` and `scope` columns, how to make a project copy and add an entry, how to check that an addition helps and harms no other match, and what belongs in the shipped lexicon versus a project copy. It uses small synthetic lists only.
+
+* The lexicon section of the guide is now a short summary that points to the article. The `fm_lexicon()` help page links to it.
+
+* No change to functions or results.
+
+* The version is raised to 0.0.0.9014.
+
 # foodmatchr 0.0.0.9013
 
 ## 2026-12-26: lexicon tables record source and scope (#40)

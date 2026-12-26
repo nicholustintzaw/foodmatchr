@@ -1,0 +1,212 @@
+---
+title: "Developing the lexicon"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{Developing the lexicon}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      message = FALSE, warning = FALSE)
+library(knitr) # nolint: library_require_linter. vignette setup
+options(knitr.kable.NA = "", width = 100)
+```
+
+<style type="text/css">
+.box  { border-left: 4px solid #2c7fb8; background: #f3f8fc; padding: 10px 14px; margin: 14px 0; }
+.ok   { border-left: 4px solid #31a354; background: #f1f9f1; padding: 10px 14px; margin: 14px 0; }
+</style>
+
+<div class="box">
+**What this article is.** How to extend the lexicon for a new pair of food
+lists, and how to check that an addition helps. All examples use small
+synthetic lists written for this article. The workflow itself is described in
+`vignette("foodmatchr")`.
+</div>
+
+# What the lexicon does
+
+foodmatchr compares two food names facet by facet. The **identity** of a food
+(what it is) comes from the words of its name. The lexicon is a set of CSV
+tables that tells the parser how to read those words:
+
+* which words are **synonyms** of each other ("brinjal" and "eggplant");
+* which words describe a **form** rather than the food ("boiled", "dried",
+  "powder");
+* which words carry **no identity** ("with", "and") or only a weak one
+  ("fruit", "curry");
+* which foods **imply** a form the name does not state (a meat word implies
+  unprocessed meat).
+
+The same lexicon runs on both lists. When a correct match is missed, the cause
+is most often a word the lexicon does not know. Most fixes are one new row in
+one table; no code changes.
+
+```{r data}
+library(foodmatchr) # nolint: library_require_linter. vignette setup
+query <- data.frame(
+  code = paste0("Q", 1:5),
+  name = c("Bhindi, boiled", "Brinjal curry", "Spinach, raw",
+           "Pumpkin, boiled", "Sweet potato, boiled")
+)
+ref <- data.frame(
+  code = paste0("R", 1:6),
+  name = c("Okra, boiled", "Eggplant, fried", "Water spinach, raw",
+           "Spinach, boiled", "Pumpkin, raw", "Sweet potato, raw")
+)
+fq <- fm_facets(query, code = "code", name = "name")
+kable(as.data.frame(fq)[, c("name", "identity", "cooking")],
+      caption = "Facets of the query list with the shipped lexicon")
+```
+
+"Brinjal" is read as eggplant because the shipped synonym table knows it.
+"Bhindi" (okra) is not known, so its identity stays "bhindi" and it cannot
+match "Okra, boiled".
+
+# The tables
+
+```{r tables}
+lx <- fm_lexicon()
+lx
+```
+
+| Table | One row says | Example |
+|---|---|---|
+| `synonyms` | this word means that word | `brinjal` → `eggplant` |
+| `facet_terms` | this term sets a facet value | `stir fried` → cooking = fried |
+| `stopwords` | this word has no identity | `with` |
+| `qualifier_words` | this word only weakly signals identity | `fruit`, `curry` |
+| `implied_facets` | this food word implies a facet value | `beef` → processing = unprocessed |
+| `descriptor_map` | this tag value (outside the name) sets a facet | "Processed meat" → processing = processed |
+| `match_codes` | the codes reviewers use | 1 = exact or close match |
+
+Every table has two more columns:
+
+* `source`: where the entry comes from, a short reference with version or
+  year. The shipped entries so far are
+  "foodmatchr authors, project experience (reviewed)";
+* `scope`: where the entry holds: `global`, or a region or country code. For
+  now the scope is recorded only; every entry is used whatever its scope.
+
+```{r syn-head}
+kable(head(lx$synonyms, 4), caption = "First rows of the synonym table")
+```
+
+# Making a project copy and adding an entry
+
+Do not edit the files inside the installed package; they are replaced at the
+next update. Copy the folder once per project and edit the copy:
+
+```{r copy}
+my_lex <- file.path(tempdir(), "my_lexicon")
+dir.create(my_lex)
+invisible(file.copy(
+  list.files(system.file("extdata", "lexicon", package = "foodmatchr"),
+             full.names = TRUE),
+  my_lex
+))
+```
+
+In a real project `my_lex` is a folder next to your scripts, kept under
+version control. Edit the CSV files in a spreadsheet program or in R. Here one
+synonym row is added in R:
+
+```{r add}
+syn <- read.csv(file.path(my_lex, "synonyms.csv"), colClasses = "character")
+syn <- rbind(syn, data.frame(
+  variant = "bhindi", canonical = "okra", context = "",
+  source = "Example project food list, 2026", scope = "IN"
+))
+write.csv(syn, file.path(my_lex, "synonyms.csv"), row.names = FALSE)
+lx_new <- fm_lexicon(dir = my_lex)
+fq_new <- fm_facets(query, code = "code", name = "name", lexicon = lx_new)
+kable(data.frame(name = fq$name, before = fq$identity,
+                 after = fq_new$identity),
+      caption = "Identity before and after the new synonym")
+```
+
+Rules for a new row:
+
+* **Write the word as the parser sees it**: lower case and singular, as shown
+  in the `identity` column of `fm_facets()`.
+* **A synonym is one word for one word.** Several words in a row are not read
+  as one variant; check the result with `fm_facets()`.
+* **Fill `source` and `scope`.** `source` says where the entry comes from (a
+  food list, a published table, a reviewer); `scope` says where it holds.
+* **Pass the same lexicon everywhere**: `fm_facets(..., lexicon = )`,
+  `fm_match(..., lexicon = )` or `fm_run_match(..., lexicon = )`.
+
+# Checking an addition
+
+A new row can fix one item and change others. After every addition, compare
+the matches made with and without it. This helper keeps the top candidate of
+each query item:
+
+```{r helper}
+top_match <- function(lex) {
+  m <- fm_match(fm_facets(query, "code", "name", lexicon = lex),
+                fm_facets(ref, "code", "name", lexicon = lex),
+                identity_min = 0.5, k = 3, lexicon = lex)
+  top <- m$candidates[m$candidates$rank == 1, c("query_code", "ref_name")]
+  out <- merge(query, top, by.x = "code", by.y = "query_code", all.x = TRUE)
+  out$ref_name[is.na(out$ref_name)] <- "(no candidate)"
+  out
+}
+compare <- function(old, new) {
+  a <- top_match(old)
+  b <- top_match(new)
+  data.frame(query = a$name, before = a$ref_name, after = b$ref_name,
+             changed = ifelse(a$ref_name == b$ref_name, "", "yes"))
+}
+kable(compare(lx, lx_new), caption = "Top candidate: shipped lexicon vs copy")
+```
+
+The synonym changes one item, and the change is correct.
+
+Now a risky addition. Someone treats "water" as a stop word, so that "water
+spinach" reads as spinach:
+
+```{r risky}
+stp <- read.csv(file.path(my_lex, "stopwords.csv"), colClasses = "character")
+stp <- rbind(stp, data.frame(word = "water", source = "test", scope = "global"))
+write.csv(stp, file.path(my_lex, "stopwords.csv"), row.names = FALSE)
+lx_risky <- fm_lexicon(dir = my_lex)
+kable(compare(lx_new, lx_risky),
+      caption = "Top candidate: after a risky stop word")
+```
+
+"Spinach, raw" now gets "Water spinach, raw", a different vegetable, because
+the raw form agrees. No item gained a correct match. Remove the row:
+
+```{r undo}
+write.csv(stp[stp$word != "water", ], file.path(my_lex, "stopwords.csv"),
+          row.names = FALSE)
+```
+
+<div class="ok">
+**Keep an addition only if** correct matches go up and nothing that was
+correct becomes wrong. With a real list, run the comparison on items whose
+match is already known (reviewed decisions), not only on the item you meant
+to fix.
+</div>
+
+# What belongs where
+
+* **The shipped lexicon** holds general food vocabulary: spelling variants,
+  regional names, cooking and form words. Each entry needs a source whose
+  terms allow it to be redistributed with the package.
+* **Your project copy** holds names that come from your own food lists: local
+  names, dishes, survey-specific spellings. Give them your own `source` and a
+  `scope`. A food list that is not public stays out of the package.
+
+To propose an entry for the shipped lexicon, open an issue on the
+[package repository](https://github.com/nicholustintzaw/foodmatchr/issues)
+with the rows, their source and the matches they change.
+
+Lexicon folders made with earlier versions of the package, without `source`
+and `scope`, are read as before: `source` is empty and `scope` is `global`.

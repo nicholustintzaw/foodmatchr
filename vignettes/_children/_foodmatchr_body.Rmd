@@ -206,26 +206,17 @@ lx
 kable(head(lx$synonyms, 5), caption = "First rows of the synonym table")
 ```
 
-A missing synonym or facet term is fixed by adding one row. To keep local
-additions apart from the package, copy the folder
+A missing synonym or facet term is fixed by adding one row. Every row
+records its `source` and its `scope` (`global`, or a region or country code).
+To keep local additions apart from the package, copy the folder
 `system.file("extdata", "lexicon", package = "foodmatchr")`, edit the copy and
 load it with `fm_lexicon(dir = "my_lexicon")`.
 
-Every lexicon table records where each entry comes from and where it holds:
-
-* `source`: a short reference with version or year. The shipped entries so
-  far come from the authors' matching work ("foodmatchr authors, project
-  experience (reviewed)"); a public citation replaces this when one is found;
-* `scope`: `global`, or a region or country code for an entry that only holds
-  locally. For now the scope is recorded only; all entries are used.
-
 <div class="ok">
-**What belongs where.** The package ships general food vocabulary (spelling
-variants, regional names, cooking and form words), each entry with a source
-whose terms allow it. Names that come from your own food lists (local names,
-dishes, survey-specific spellings) belong in your copy of the lexicon, with
-your own `source` and `scope`, not in the package. Lexicon folders made
-before these columns existed are read as before (`scope` = `global`).
+**More in the article "Developing the lexicon"**
+(`vignette("lexicon", package = "foodmatchr")`): the tables and their
+columns, how to add an entry, how to check that it helps and harms no other
+match, and what belongs in the shipped lexicon versus your own copy.
 </div>
 
 # Step 3: hierarchical matching
@@ -706,7 +697,9 @@ matching itself is done by the package.
 4. **Choose the scope.** Blocks, reference rows left out (listed in a check file),
    rows kept with a flag.
 5. **Check the lexicon** against the new names: run `fm_facets()` and look at
-   the identity column. Add synonyms and facet terms as CSV rows.
+   the identity column. Add synonyms and facet terms as CSV rows in a
+   project copy, and check each addition
+   (`vignette("lexicon", package = "foodmatchr")`).
 6. **Set the cut-offs and k** in the script, and record why.
 7. **Agree the review sheet** with the reviewers (`drop`, `col_order`,
    `ref_list`, the candidate flag name).
