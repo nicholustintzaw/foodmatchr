@@ -63,6 +63,14 @@
 #'   decision while the lead gives its decision to the group, with both
 #'   decisions; `review_repeat_copied` (info): items that get the lead's
 #'   decision on import. These items do not count as `review_no_decision`.
+#' * Only for workbooks exported with `prior_decisions`:
+#'   `review_prior_differs` (review): items whose decision differs from the
+#'   earlier decision for the same name (`prior_decision`): another reference
+#'   item (compared by final reference code; unmatched counts as one item),
+#'   or the same item with another match code. A selected row that agrees
+#'   with one of several earlier decisions is not listed. One row per item,
+#'   with the current and the earlier decision(s). The reviewer's
+#'   `match_code` stays the final decision.
 #' * `review_extra_columns` (info): columns of the review sheet that the
 #'   package did not export (added by hand); they stay in the file but are
 #'   not used by [fm_review_import()] or [fm_review_consolidate()]. The
@@ -157,7 +165,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
   checks <- c(.fm_qc_checks_entry(d), .fm_qc_checks_manual(d),
               .fm_qc_checks_notes(d, note_codes, note_cols, final_note_cols,
                                   optional_note_codes),
-              .fm_qc_checks_result(d), .fm_qc_checks_repeats(rp))
+              .fm_qc_checks_result(d), .fm_qc_checks_repeats(rp),
+              .fm_qc_checks_prior(.fm_qc_prior(rev, fl)))
   structure(list(checks = checks, selected = d$selected, status = st,
                  n_stop = .fm_qc_n_stop(checks)), class = "fm_review_qc")
 }

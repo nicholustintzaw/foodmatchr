@@ -157,3 +157,66 @@ test_that("earlier decisions combine with name groups", {
   lg <- suppressMessages(fm_review_import(f))$log
   expect_identical(lg$source_row[lg$query_code == "D009"], "candidate = prior")
 })
+
+# ---- fm_review_qc(): decisions that differ from an earlier decision (#35) ----
+
+qc_prior <- function(f) {
+  qc <- suppressMessages(fm_review_qc(f))
+  ck <- stats::setNames(qc$checks, vapply(qc$checks, `[[`, "", "name"))
+  ck[["review_prior_differs"]]
+}
+
+test_that("QC lists items whose decision differs from the earlier one", {
+  ck <- qc_prior(fill(export_prior(), decided))
+  expect_identical(ck$level, "review")
+  d <- ck$data
+  expect_named(d, c("query_code", "query_name", "current_decision",
+                    "prior_decision", "differs"))
+  expect_setequal(d$query_code, c("D010", "D004"))
+  dif <- stats::setNames(d$differs, d$query_code)
+  expect_identical(dif[["D010"]], "other code")   # same item, code 1 not 2
+  expect_identical(dif[["D004"]], "other item")   # unmatched, earlier R007
+  expect_match(d$current_decision[d$query_code == "D010"], "\\(code 1\\)$")
+  expect_match(d$prior_decision[d$query_code == "D010"], "^code 2 ")
+  expect_match(d$prior_decision[d$query_code == "D004"], "; ")  # both shown
+})
+
+test_that("QC: agreeing with one of several earlier decisions is not listed", {
+  ck <- qc_prior(fill(export_prior(), function(x) {
+    x <- decided(x)
+    x$select_final[x$review_id == "D004|r1"] <- NA
+    x$match_code[x$review_id == "D004|r1"] <- NA
+    x <- pick(x, "D004|manual", 2)
+    x$manual_ref_code[x$review_id == "D004|manual"] <- "R008"
+    x$manual_ref_name[x$review_id == "D004|manual"] <- "Amaranth leaves"
+    x
+  }))
+  expect_false("D004" %in% ck$data$query_code)
+})
+
+test_that("QC: open items and items without an earlier decision are skipped", {
+  ck <- qc_prior(fill(export_prior(), function(x) {
+    x <- decided(x)
+    x$select_final[x$query_code %in% "D010"] <- NA  # nolint: scalar_in_linter.
+    x <- pick(x, "D001|r1", 4)
+    x$comment[x$review_id == "D001|r1"] <- "x"
+    x$final_note[x$review_id == "D001|r1"] <- "x"
+    x
+  }))
+  expect_identical(ck$data$query_code, "D004")
+})
+
+test_that("QC without prior_decision column has no prior check", {
+  f <- tempfile(fileext = ".xlsx")
+  suppressMessages(fm_review_export(m, f))
+  qc <- suppressMessages(fm_review_qc(f))
+  expect_false("review_prior_differs" %in%
+                 vapply(qc$checks, `[[`, "", "name"))
+})
+
+test_that("earlier match codes are read from the labels", {
+  expect_identical(
+    .fm_prior_label_codes(c("code 1 Exact (a); code 4 Proxy (b): note",
+                            "code 9 Unmatched (a)")),
+    list(c(1L, 4L), 9L))
+})

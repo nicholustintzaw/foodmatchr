@@ -1,3 +1,11 @@
+# foodmatchr 0.0.0.9011
+
+## 2026-12-26: QC of decisions that differ from an earlier decision (#35)
+
+* `fm_review_qc()` has a new check `review_prior_differs` (level review) for workbooks exported with `prior_decisions`. It lists, one row per query item, the items whose decision differs from the earlier decision for the same name: another reference item (compared by final reference code, so a `manual_ref_code` equal to the earlier code is the same item; unmatched counts as one item) or the same item with another match code. When a name has several earlier decisions, a selected row that agrees with one of them is not listed. The table shows the current and the earlier decision(s). The check does not block consolidation: the reviewer's `match_code` stays the final decision. Workbooks without the `prior_decision` column are checked as before.
+
+* The version is raised to 0.0.0.9011.
+
 # foodmatchr 0.0.0.9010
 
 ## 2026-12-26: earlier decisions as suggestions (#14, part b)
