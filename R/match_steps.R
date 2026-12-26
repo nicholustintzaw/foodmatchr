@@ -6,7 +6,7 @@
 
 # facet objects made by an older version may lack newer facet columns
 .fm_fill_facets <- function(x) {
-  for (f in c(.fm_facet_cols, "implied"))
+  for (f in c(.fm_facet_cols, "implied", "food_group"))
     if (is.null(x[[f]])) x[[f]] <- NA_character_
   x
 }
@@ -154,6 +154,8 @@
   }
   out$q_implied <- query$implied[qi]
   out$r_implied <- ref$implied[ri]
+  out$q_food_group <- query$food_group[qi]
+  out$r_food_group <- ref$food_group[ri]
   out$r_descriptor <- if (is.null(ref$descriptor)) NA_character_ else
     ref$descriptor[ri]
   out

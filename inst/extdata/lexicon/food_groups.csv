@@ -1,0 +1,199 @@
+word,group,source,scope
+beer,beverage,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+wine,beverage,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+barley,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+buckwheat,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+fonio,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+grain,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+maize,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+millet,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+oat,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+quinoa,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+rice,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+rye,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+sorghum,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+triticale,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+wheat,cereal,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+butter,dairy,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+buttermilk,dairy,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cheese,dairy,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cream,dairy,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+ghee,dairy,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+milk,dairy,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+whey,dairy,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+yogurt,dairy,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+egg,egg,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cephalopod,fish,"FAO. 2026. FAOSTAT: Food Balances (2010-) (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+crustacean,fish,"FAO. 2026. FAOSTAT: Food Balances (2010-) (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+fish,fish,"FAO. 2026. FAOSTAT: Food Balances (2010-) (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mollusc,fish,"FAO. 2026. FAOSTAT: Food Balances (2010-) (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+apple,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+apricot,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+avocado,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+banana,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+berry,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+blueberry,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+carob,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cashewapple,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cherry,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+citrus,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+clementine,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cranberry,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+currant,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+date,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+fig,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+fruit,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+gooseberry,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+grape,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+grapefruit,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+guava,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+kiwi,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+lemon,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+lime,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mandarin,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mango,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mangosteen,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+nectarine,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+orange,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+papaya,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+peach,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+pear,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+persimmon,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+pineapple,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+plantain,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+plum,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+pomelo,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+quince,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+raspberry,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+sloe,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+strawberry,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+tangerine,fruit,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+beef,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+buffalo,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+camel,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+chicken,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+dog,meat,"foodmatchr authors, project experience (reviewed)",global
+duck,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+frog,meat,"foodmatchr authors, project experience (reviewed)",global
+giblet,meat,"foodmatchr authors, project experience (reviewed)",global
+goat,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+goose,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+hare,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+heart,meat,"foodmatchr authors, project experience (reviewed)",global
+hinny,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+hog,meat,"foodmatchr authors, project experience (reviewed)",global
+horse,meat,"foodmatchr authors, project experience (reviewed)",global
+intestine,meat,"foodmatchr authors, project experience (reviewed)",global
+kidney,meat,"foodmatchr authors, project experience (reviewed)",global
+lamb,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+liver,meat,"foodmatchr authors, project experience (reviewed)",global
+maw,meat,"foodmatchr authors, project experience (reviewed)",global
+meat,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mule,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+offal,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+oxtail,meat,"foodmatchr authors, project experience (reviewed)",global
+pigeon,meat,"foodmatchr authors, project experience (reviewed)",global
+pork,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+quail,meat,"foodmatchr authors, project experience (reviewed)",global
+rabbit,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+rodent,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+stomach,meat,"foodmatchr authors, project experience (reviewed)",global
+tongue,meat,"foodmatchr authors, project experience (reviewed)",global
+tripe,meat,"foodmatchr authors, project experience (reviewed)",global
+turkey,meat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+veal,meat,"foodmatchr authors, project experience (reviewed)",global
+venison,meat,"foodmatchr authors, project experience (reviewed)",global
+almond,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+areca,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+brazil,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cashew,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+chestnut,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+hazelnut,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+kola,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+nut,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+pistachio,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+walnut,nut,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+canola,oil_fat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cottonseed,oil_fat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+margarine,oil_fat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+rapeseed,oil_fat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+shortening,oil_fat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+tallow,oil_fat,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+coconut,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+colza,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+hempseed,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+karite,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+linseed,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+melonseed,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mustard,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+olive,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+palm,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+peanut,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+poppy,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+safflower,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+sesame,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+sheanut,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+soy,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+sunflower,oilseed,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+bambara,pulse,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+bean,pulse,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+chickpea,pulse,"foodmatchr authors, project experience (reviewed)",global
+cowpea,pulse,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+lentil,pulse,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+lupin,pulse,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+pea,pulse,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+vetch,pulse,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cassava,root_tuber,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+potato,root_tuber,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+taro,root_tuber,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+yam,root_tuber,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+yautia,root_tuber,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+anise,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+badian,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+caraway,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cardamom,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cinnamon,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+clove,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+coriander,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cumin,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+fennel,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+ginger,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+juniper,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mace,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+nutmeg,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+vanilla,spice,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cocoa,stimulant,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+coffee,stimulant,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mate,stimulant,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+tea,stimulant,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+honey,sugar,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+molasses,sugar,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+sugar,sugar,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+artichoke,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+asparagus,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+broccoli,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cabbage,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cantaloupe,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+carrot,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cauliflower,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+chicory,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+cucumber,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+eggplant,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+garlic,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+gherkin,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+gourd,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+leek,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+lettuce,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+melon,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+mushroom,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+okra,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+onion,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+pumpkin,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+shallot,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+spinach,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+squash,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+tomato,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+truffle,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+turnip,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+vegetable,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global
+watermelon,vegetable,"FAO. 2025. FAOSTAT: Production: Crops and livestock products (item list). Accessed 26 December 2026. Licence: CC-BY-4.0",global

@@ -14,9 +14,9 @@ files and point \code{dir} at your copy.}
 }
 \value{
 A named list of data frames: \code{facet_terms}, \code{synonyms},
-\code{stopwords}, \code{qualifier_words}, \code{descriptor_map}, \code{implied_facets}
-(the last two are empty when their files are missing), each with the
-columns \code{source} and \code{scope}.
+\code{stopwords}, \code{qualifier_words}, \code{descriptor_map}, \code{implied_facets},
+\code{food_groups} (the last three are empty when their files are missing),
+each with the columns \code{source} and \code{scope}.
 }
 \description{
 The lexicon is a set of plain CSV tables, so domain knowledge can be
@@ -40,19 +40,26 @@ columns such as Intake \code{tag1} / \code{tag2} -> facet and value. Facet
 \code{ignore} drops the value ("Another color", "Not red"). Values not in the
 table are parsed as bracketed qualifiers.
 \item \code{implied_facets.csv} (optional): rules that fill a facet the name does
-not state. A \code{trigger} word in the identity sets the value (any meat
-word -> \code{processing = unprocessed}; seeds, grains, pulses ->
-\code{physical = whole}) unless an \code{except} word for the same facet is
-present ("egg", "broth"). A stated value always wins. The same rules
+not state. A \code{trigger} row names a \code{word} or a food \code{group}: a word of
+the identity, or any word of that group, sets the value (group \code{meat}
+-> \code{processing = unprocessed}; groups \code{cereal} and \code{pulse} and seed
+words -> \code{physical = whole}) unless an \code{except} word for the same facet
+is present ("egg", "broth"). A stated value always wins. The same rules
 run on both lists.
+\item \code{food_groups.csv} (optional): food word -> food group (cereal, pulse,
+meat, fish, fruit, vegetable, dairy, ...). Most words are derived from
+the FAOSTAT item lists (FAO, CC BY 4.0; see \code{source}); the script is
+\code{data-raw/food_groups.R} in the package sources. The groups drive
+group rules in \code{implied_facets.csv} and the \code{food_group} column of
+\code{\link[=fm_facets]{fm_facets()}}.
 }
 
 Every table also has two provenance columns:
 \itemize{
 \item \code{source}: where the entry comes from (a short reference with version or
-year). The shipped entries so far are "foodmatchr authors, project
+year). Most shipped entries are "foodmatchr authors, project
 experience (reviewed)"; a public citation replaces this when one is
-found.
+found. Most \code{food_groups} words cite the FAOSTAT item lists.
 \item \code{scope}: where the entry holds: \code{"global"}, or a region or ISO country
 code for an entry that only holds locally. For now \code{scope} is recorded
 only; all entries are used whatever their scope.

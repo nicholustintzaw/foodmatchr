@@ -81,21 +81,50 @@ lx
 | `facet_terms` | this term sets a facet value | `stir fried` → cooking = fried |
 | `stopwords` | this word has no identity | `with` |
 | `qualifier_words` | this word only weakly signals identity | `fruit`, `curry` |
-| `implied_facets` | this food word implies a facet value | `beef` → processing = unprocessed |
+| `implied_facets` | this food word or food group implies a facet value | group `meat` → processing = unprocessed |
+| `food_groups` | this food word belongs to this food group | `lentil` → pulse |
 | `descriptor_map` | this tag value (outside the name) sets a facet | "Processed meat" → processing = processed |
 | `match_codes` | the codes reviewers use | 1 = exact or close match |
 
 Every table has two more columns:
 
 * `source`: where the entry comes from, a short reference with version or
-  year. The shipped entries so far are
-  "foodmatchr authors, project experience (reviewed)";
+  year. Most shipped entries so far are
+  "foodmatchr authors, project experience (reviewed)"; most food-group
+  words cite the FAOSTAT item lists;
 * `scope`: where the entry holds: `global`, or a region or country code. For
   now the scope is recorded only; every entry is used whatever its scope.
 
 ```{r syn-head}
 kable(head(lx$synonyms, 4), caption = "First rows of the synonym table")
 ```
+
+# Food groups
+
+`food_groups` gives each food word a group: cereal, pulse, meat, fish,
+fruit, vegetable, dairy and others. Most words are derived from the FAOSTAT
+item lists (FAO, licence CC BY 4.0; the citation is in `source`). Groups do
+two things:
+
+* they drive the **group rules** of `implied_facets`: any word of the group
+  `meat` gives `processing = unprocessed`, any word of `cereal` or `pulse`
+  gives `physical = whole`, unless the name states another value;
+* they fill the `food_group` column of `fm_facets()` and of the candidate
+  tables, so a reviewer sees at a glance whether two items are the same kind
+  of food. The column is not used in scores.
+
+```{r groups}
+kable(as.data.frame(table(group = lx$food_groups$group)),
+      caption = "Words per food group in the shipped table")
+kable(lx$implied_facets[!is.na(lx$implied_facets$group),
+                        c("group", "facet", "value", "role")],
+      caption = "Group rules in implied_facets", row.names = FALSE)
+```
+
+A food missing from the table gets no group and no group rule. Adding it
+is one row in `food_groups.csv` of your copy (next section): for example
+`teff,cereal` gives "Teff" the group `cereal` and `physical = whole`. Give
+each word one group.
 
 # Making a project copy and adding an entry
 

@@ -43,6 +43,9 @@ fm_clean <- function(x) {
 #' - `additive`: salt, sugar, fortification; example `"salt"`.
 #' - `implied`: facets filled by a rule, not stated in the name (see below);
 #'   example `"processing=unprocessed"`.
+#' - `food_group`: food groups of the identity words, from the lexicon's
+#'   `food_groups` table; example `"meat"`, or `"meat; cereal"` for
+#'   "Chicken rice". Shown for reviewers; not used in scores.
 #'
 #' Several values in one facet are joined with `"|"` (for example
 #' `"roasted|boiled"`).
@@ -56,10 +59,12 @@ fm_clean <- function(x) {
 #'
 #' **Implied facets.** The diet side rarely says "unprocessed" or "whole
 #' seeds". To keep the two sides balanced, `implied_facets` rules fill such
-#' facets from identity words on **both** lists: a meat word gives
-#' `processing = unprocessed` (or `processed` when the name says cured,
-#' smoked, salted, dried, canned, fermented or pickled), and a seed, grain or
-#' pulse word gives `physical = whole`. A stated value (in the name or a
+#' facets from identity words on **both** lists: a word of the food group
+#' `meat` gives `processing = unprocessed` (or `processed` when the name says
+#' cured, smoked, salted, dried, canned, fermented or pickled), and a word of
+#' the groups `cereal` or `pulse`, or a seed word, gives `physical = whole`.
+#' A rule names a food group or a single word; the groups come from the
+#' lexicon's `food_groups` table. A stated value (in the name or a
 #' descriptor) always wins. Filled values are listed in `implied`, so
 #' reviewers can tell them from stated ones.
 #'
@@ -98,8 +103,12 @@ fm_facets <- function(data, code, name, descriptors = NULL,
   desc <- .fm_descriptors(data, descriptors, lexicon)
   # unmapped descriptors are parsed as a bracketed qualifier: "Biscuit (Sweet)"
   to_parse <- ifelse(desc$qual == "", raw, paste0(raw, " (", desc$qual, ")"))
+  # group rules ("meat -> unprocessed") become one rule per word of the group
+  lex_p <- lexicon
+  lex_p$implied_facets <- .fm_rule_words(lexicon$implied_facets,
+                                         lexicon$food_groups)
   parsed <- Map(.fm_parse_one, to_parse, desc$facets,
-                MoreArgs = list(lexicon = lexicon))
+                MoreArgs = list(lexicon = lex_p))
   pick <- function(p, f) if (length(p$facets[[f]]))
     paste(p$facets[[f]], collapse = "|") else NA_character_
   out <- data.frame(
@@ -118,6 +127,8 @@ fm_facets <- function(data, code, name, descriptors = NULL,
   out$implied <- vapply(parsed, function(p)
     if (length(p$implied)) paste(p$implied, collapse = "; ") else
       NA_character_, "")
+  out$food_group <- vapply(parsed, function(p)
+    .fm_food_group(p$identity, lexicon$food_groups), "")
   out$identity[out$identity == ""] <- NA_character_
   rownames(out) <- NULL
   class(out) <- c("fm_facets", "data.frame")
@@ -125,6 +136,31 @@ fm_facets <- function(data, code, name, descriptors = NULL,
 }
 
 # ---- internal helpers --------------------------------------------------------
+
+# implied-facet rules with each group rule (`group` filled) replaced by one
+# word rule per word of that group in the food-group table
+.fm_rule_words <- function(imp, groups) {
+  if (!NROW(imp) || is.null(imp$group)) return(imp)
+  is_grp <- !is.na(imp$group) & imp$group != ""
+  if (!any(is_grp)) return(imp)
+  expand <- lapply(which(is_grp), function(i) {
+    w <- if (NROW(groups)) groups$word[groups$group %in% imp$group[i]] else
+      character(0)
+    r <- imp[rep(i, length(w)), , drop = FALSE]
+    r$word <- w
+    r
+  })
+  out <- do.call(rbind, c(list(imp[!is_grp, , drop = FALSE]), expand))
+  rownames(out) <- NULL
+  out
+}
+
+# food groups of the identity words, in word order ("; "-joined), or NA
+.fm_food_group <- function(tok, groups) {
+  g <- if (NROW(groups)) groups$group[match(tok, groups$word)] else NULL
+  g <- unique(g[!is.na(g)])
+  if (length(g)) paste(g, collapse = "; ") else NA_character_
+}
 
 .fm_facet_cols <- c("part", "cooking", "preservation", "physical", "processing",
                     "maturity", "fat", "additive")

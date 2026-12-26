@@ -180,7 +180,8 @@ can be compared one to one.
 fq <- fm_facets(query, code = "code", name = "name_en", source = "query")
 fr <- fm_facets(ref,   code = "code", name = "name_en", source = "reference")
 kable(as.data.frame(fq)[, c("name", "identity", "cooking", "preservation",
-                            "physical", "fat", "additive", "implied")],
+                            "physical", "fat", "additive", "implied",
+                            "food_group")],
       caption = "Facets of the query list")
 ```
 
@@ -189,9 +190,13 @@ Points to note:
 * **Identity** is what is left after facet terms, stop words and qualifiers are
   removed, with synonyms applied ("beet root" and "beetroot" both give the same
   identity).
-* **Implied facets.** Some words imply a facet (a whole grain or pulse word gives
-  `physical = whole`). Implied values are listed in `implied`, so a reviewer can
-  tell them from stated ones. A stated value always wins.
+* **Implied facets.** Some words imply a facet: a word of the food group
+  `meat` gives `processing = unprocessed`, a word of the groups `cereal` or
+  `pulse` gives `physical = whole`. Implied values are listed in `implied`, so
+  a reviewer can tell them from stated ones. A stated value always wins.
+* **Food groups.** `food_group` shows the groups of the identity words (from
+  the lexicon's food-group table, derived mostly from FAOSTAT item lists). It
+  helps reviewers; it is not used in scores.
 * **Descriptor columns.** If the reference list has tag columns outside the name
   (for example a "processed meat" tag), pass them with `descriptors =`; mapped
   values become facets through the descriptor map.
