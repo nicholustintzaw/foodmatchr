@@ -460,7 +460,11 @@ fm_review_export(m, "review_round1.xlsx", ref_list = ref,
 * nothing is selected for the reviewer, and the reviewer's `match_code` is
   the final decision; in the decision log `source_row` says whether the
   earlier decision was taken (`candidate = prior`, `manual_entry = prior` or
-  `prior_suggestion`).
+  `prior_suggestion`);
+* `fm_review_qc()` lists the items whose decision differs from the earlier
+  one (check `review_prior_differs`: another reference item, or the same item
+  with another match code), so the team can confirm the change and give the
+  reason in `final_note`.
 
 <div class="ok">
 **Only with the same reference list.** Earlier decisions are linked by
@@ -536,6 +540,7 @@ kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "missing",
 | `review_repeat_apply_misplaced` | stop | name groups only: `apply_to_repeats` other than 0 or 1, or 1 on a row that is not a selected row of a lead item |
 | `review_repeat_own_decision` | review | name groups only: items with their own decision while the lead gives its decision to the group, with both decisions |
 | `review_repeat_copied` | info | name groups only: items that get the lead's decision on import (not counted as `review_no_decision`) |
+| `review_prior_differs` | review | earlier decisions only: items whose decision differs from the earlier decision for the same name (another reference item, or another match code), with both decisions |
 
 **Groups.** When several query rows belong together, pass `groups = data.frame(code, group, level)`: a group is
 answered by its row with `level = whole_level` **or** by all its other rows.

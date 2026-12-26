@@ -118,6 +118,14 @@ or 1, or 1 on a row that is not a selected row of a lead item;
 decision while the lead gives its decision to the group, with both
 decisions; \code{review_repeat_copied} (info): items that get the lead's
 decision on import. These items do not count as \code{review_no_decision}.
+\item Only for workbooks exported with \code{prior_decisions}:
+\code{review_prior_differs} (review): items whose decision differs from the
+earlier decision for the same name (\code{prior_decision}): another reference
+item (compared by final reference code; unmatched counts as one item),
+or the same item with another match code. A selected row that agrees
+with one of several earlier decisions is not listed. One row per item,
+with the current and the earlier decision(s). The reviewer's
+\code{match_code} stays the final decision.
 \item \code{review_extra_columns} (info): columns of the review sheet that the
 package did not export (added by hand); they stay in the file but are
 not used by \code{\link[=fm_review_import]{fm_review_import()}} or \code{\link[=fm_review_consolidate]{fm_review_consolidate()}}. The
