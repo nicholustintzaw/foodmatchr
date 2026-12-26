@@ -19,7 +19,9 @@ review workbook. It follows the documentation categories of the
 Diet-vs-EI matching workflow (exact / with assumption / proxy /
 unmatched), with form gaps and multi-ingredient matches split out.
 \strong{The code list is a draft for team confirmation.} It is stored in
-\code{inst/extdata/lexicon/match_codes.csv}.
+\code{inst/extdata/lexicon/match_codes.csv}, with the provenance columns
+\code{source} and \code{scope} like the other lexicon tables (see \code{\link[=fm_lexicon]{fm_lexicon()}});
+these two columns are not returned.
 }
 \examples{
 fm_match_codes()

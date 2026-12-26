@@ -1,26 +1,26 @@
-word,role
-fruit,category
-vegetable,category
-fish,category
-meat,category
-drink,category
-beverage,category
-dish,category
-food,category
-grain,category
-alcoholic,category
-curry,dish
-salad,dish
-stew,dish
-cake,dish
-roll,dish
-toast,dish
-sandwich,dish
-pie,dish
-pudding,dish
-custard,dish
-dip,dish
-spread,dish
-chutney,dish
-snack,dish
-cookie,dish
+word,role,source,scope
+fruit,category,"foodmatchr authors, project experience (reviewed)",global
+vegetable,category,"foodmatchr authors, project experience (reviewed)",global
+fish,category,"foodmatchr authors, project experience (reviewed)",global
+meat,category,"foodmatchr authors, project experience (reviewed)",global
+drink,category,"foodmatchr authors, project experience (reviewed)",global
+beverage,category,"foodmatchr authors, project experience (reviewed)",global
+dish,category,"foodmatchr authors, project experience (reviewed)",global
+food,category,"foodmatchr authors, project experience (reviewed)",global
+grain,category,"foodmatchr authors, project experience (reviewed)",global
+alcoholic,category,"foodmatchr authors, project experience (reviewed)",global
+curry,dish,"foodmatchr authors, project experience (reviewed)",global
+salad,dish,"foodmatchr authors, project experience (reviewed)",global
+stew,dish,"foodmatchr authors, project experience (reviewed)",global
+cake,dish,"foodmatchr authors, project experience (reviewed)",global
+roll,dish,"foodmatchr authors, project experience (reviewed)",global
+toast,dish,"foodmatchr authors, project experience (reviewed)",global
+sandwich,dish,"foodmatchr authors, project experience (reviewed)",global
+pie,dish,"foodmatchr authors, project experience (reviewed)",global
+pudding,dish,"foodmatchr authors, project experience (reviewed)",global
+custard,dish,"foodmatchr authors, project experience (reviewed)",global
+dip,dish,"foodmatchr authors, project experience (reviewed)",global
+spread,dish,"foodmatchr authors, project experience (reviewed)",global
+chutney,dish,"foodmatchr authors, project experience (reviewed)",global
+snack,dish,"foodmatchr authors, project experience (reviewed)",global
+cookie,dish,"foodmatchr authors, project experience (reviewed)",global

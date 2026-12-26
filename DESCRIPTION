@@ -1,7 +1,7 @@
 Package: foodmatchr
 Type: Package
 Title: Facet-Based Food-Item Matching Between Dietary and Food Composition or Impact Databases
-Version: 0.0.0.9012
+Version: 0.0.0.9013
 Authors@R:
     person("Nicholus", "Tint Zaw", role = c("aut", "cre"),
            email = "nicholustintzaw@gmail.com",

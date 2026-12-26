@@ -1,105 +1,105 @@
-term,facet,value,keep_in_identity
-boiled drained,cooking,boiled,FALSE
-deep fried,cooking,fried,FALSE
-stir fried,cooking,fried,FALSE
-pan fried,cooking,fried,FALSE
-fresh raw,cooking,raw,FALSE
-raw,cooking,raw,FALSE
-boiled,cooking,boiled,FALSE
-simmered,cooking,boiled,FALSE
-steamed,cooking,steamed,FALSE
-fried,cooking,fried,FALSE
-stirred,cooking,fried,FALSE
-sauteed,cooking,fried,FALSE
-roasted,cooking,roasted,FALSE
-toasted,cooking,roasted,FALSE
-popped,cooking,roasted,FALSE
-grilled,cooking,grilled,FALSE
-barbecued,cooking,grilled,FALSE
-baked,cooking,baked,FALSE
-poached,cooking,poached,FALSE
-stewed,cooking,stewed,FALSE
-braised,cooking,stewed,FALSE
-mashed,cooking,mashed,FALSE
-cooked,cooking,cooked,FALSE
-sun dried,preservation,dried,FALSE
-fresh,preservation,fresh,FALSE
-dried,preservation,dried,FALSE
-dry,preservation,dried,FALSE
-salted,preservation,salted,FALSE
-smoked,preservation,smoked,FALSE
-fermented,preservation,fermented,FALSE
-pickled,preservation,pickled,FALSE
-canned,preservation,canned,FALSE
-frozen,preservation,frozen,FALSE
-cured,preservation,cured,FALSE
-sterilized,preservation,sterilized,FALSE
-pasteurized,preservation,pasteurized,FALSE
-soaked,preservation,soaked,FALSE
-instant,preservation,instant,FALSE
-flour,physical,flour,TRUE
-powder,physical,powder,TRUE
-powdered,physical,powder,FALSE
-ground,physical,powder,FALSE
-paste,physical,paste,TRUE
-juice,physical,juice,TRUE
-split,physical,split,FALSE
-spilt,physical,split,FALSE
-whole,physical,whole,FALSE
-grated,physical,grated,FALSE
-bread,physical,bread,TRUE
-porridge,physical,porridge,TRUE
-sauce,physical,sauce,TRUE
-soup,physical,soup,TRUE
-ripe,maturity,ripe,FALSE
-unripe,maturity,unripe,FALSE
-immature,maturity,unripe,FALSE
-mature,maturity,ripe,FALSE
-semi skimmed,fat,low,FALSE
-skimmed,fat,low,FALSE
-low fat,fat,low,FALSE
-lean,fat,low,FALSE
-high fat,fat,high,FALSE
-full fat,fat,high,FALSE
-fatty,fat,high,FALSE
-with salt,additive,salt,FALSE
-without salt,additive,no salt,FALSE
-with sugar,additive,sugar,FALSE
-sweetened,additive,sugar,FALSE
-unsweetened,additive,no sugar,FALSE
-fortified,additive,fortified,FALSE
-unfortified,additive,unfortified,FALSE
-leaf,part,leaf,TRUE
-leaves,part,leaf,TRUE
-root,part,root,TRUE
-stem,part,stem,TRUE
-seed,part,seed,TRUE
-kernel,part,kernel,TRUE
-flesh,part,flesh,TRUE
-yolk,part,yolk,TRUE
-wing,part,wing,TRUE
-breast,part,breast,TRUE
-thigh,part,thigh,TRUE
-liver,part,liver,TRUE
-skin,part,skin,TRUE
-sausage,processing,processed,TRUE
-salami,processing,processed,TRUE
-ham,processing,processed,TRUE
-bacon,processing,processed,TRUE
-luncheon,processing,processed,TRUE
-hot dog,processing,processed,TRUE
-corned,processing,processed,TRUE
-jerky,processing,processed,TRUE
-pate,processing,processed,TRUE
-processed,processing,processed,FALSE
-unprocessed,processing,unprocessed,FALSE
-not processed,processing,unprocessed,FALSE
-refined,processing,refined,FALSE
-dehulled,processing,dehulled,FALSE
-decorticated,processing,dehulled,FALSE
-polished,processing,refined,FALSE
-wholemeal,processing,wholegrain,FALSE
-whole grain,processing,wholegrain,FALSE
-minced,physical,minced,TRUE
-medium fat,fat,medium,FALSE
-lean and fat,fat,medium,FALSE
+term,facet,value,keep_in_identity,source,scope
+boiled drained,cooking,boiled,FALSE,"foodmatchr authors, project experience (reviewed)",global
+deep fried,cooking,fried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+stir fried,cooking,fried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+pan fried,cooking,fried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+fresh raw,cooking,raw,FALSE,"foodmatchr authors, project experience (reviewed)",global
+raw,cooking,raw,FALSE,"foodmatchr authors, project experience (reviewed)",global
+boiled,cooking,boiled,FALSE,"foodmatchr authors, project experience (reviewed)",global
+simmered,cooking,boiled,FALSE,"foodmatchr authors, project experience (reviewed)",global
+steamed,cooking,steamed,FALSE,"foodmatchr authors, project experience (reviewed)",global
+fried,cooking,fried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+stirred,cooking,fried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+sauteed,cooking,fried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+roasted,cooking,roasted,FALSE,"foodmatchr authors, project experience (reviewed)",global
+toasted,cooking,roasted,FALSE,"foodmatchr authors, project experience (reviewed)",global
+popped,cooking,roasted,FALSE,"foodmatchr authors, project experience (reviewed)",global
+grilled,cooking,grilled,FALSE,"foodmatchr authors, project experience (reviewed)",global
+barbecued,cooking,grilled,FALSE,"foodmatchr authors, project experience (reviewed)",global
+baked,cooking,baked,FALSE,"foodmatchr authors, project experience (reviewed)",global
+poached,cooking,poached,FALSE,"foodmatchr authors, project experience (reviewed)",global
+stewed,cooking,stewed,FALSE,"foodmatchr authors, project experience (reviewed)",global
+braised,cooking,stewed,FALSE,"foodmatchr authors, project experience (reviewed)",global
+mashed,cooking,mashed,FALSE,"foodmatchr authors, project experience (reviewed)",global
+cooked,cooking,cooked,FALSE,"foodmatchr authors, project experience (reviewed)",global
+sun dried,preservation,dried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+fresh,preservation,fresh,FALSE,"foodmatchr authors, project experience (reviewed)",global
+dried,preservation,dried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+dry,preservation,dried,FALSE,"foodmatchr authors, project experience (reviewed)",global
+salted,preservation,salted,FALSE,"foodmatchr authors, project experience (reviewed)",global
+smoked,preservation,smoked,FALSE,"foodmatchr authors, project experience (reviewed)",global
+fermented,preservation,fermented,FALSE,"foodmatchr authors, project experience (reviewed)",global
+pickled,preservation,pickled,FALSE,"foodmatchr authors, project experience (reviewed)",global
+canned,preservation,canned,FALSE,"foodmatchr authors, project experience (reviewed)",global
+frozen,preservation,frozen,FALSE,"foodmatchr authors, project experience (reviewed)",global
+cured,preservation,cured,FALSE,"foodmatchr authors, project experience (reviewed)",global
+sterilized,preservation,sterilized,FALSE,"foodmatchr authors, project experience (reviewed)",global
+pasteurized,preservation,pasteurized,FALSE,"foodmatchr authors, project experience (reviewed)",global
+soaked,preservation,soaked,FALSE,"foodmatchr authors, project experience (reviewed)",global
+instant,preservation,instant,FALSE,"foodmatchr authors, project experience (reviewed)",global
+flour,physical,flour,TRUE,"foodmatchr authors, project experience (reviewed)",global
+powder,physical,powder,TRUE,"foodmatchr authors, project experience (reviewed)",global
+powdered,physical,powder,FALSE,"foodmatchr authors, project experience (reviewed)",global
+ground,physical,powder,FALSE,"foodmatchr authors, project experience (reviewed)",global
+paste,physical,paste,TRUE,"foodmatchr authors, project experience (reviewed)",global
+juice,physical,juice,TRUE,"foodmatchr authors, project experience (reviewed)",global
+split,physical,split,FALSE,"foodmatchr authors, project experience (reviewed)",global
+spilt,physical,split,FALSE,"foodmatchr authors, project experience (reviewed)",global
+whole,physical,whole,FALSE,"foodmatchr authors, project experience (reviewed)",global
+grated,physical,grated,FALSE,"foodmatchr authors, project experience (reviewed)",global
+bread,physical,bread,TRUE,"foodmatchr authors, project experience (reviewed)",global
+porridge,physical,porridge,TRUE,"foodmatchr authors, project experience (reviewed)",global
+sauce,physical,sauce,TRUE,"foodmatchr authors, project experience (reviewed)",global
+soup,physical,soup,TRUE,"foodmatchr authors, project experience (reviewed)",global
+ripe,maturity,ripe,FALSE,"foodmatchr authors, project experience (reviewed)",global
+unripe,maturity,unripe,FALSE,"foodmatchr authors, project experience (reviewed)",global
+immature,maturity,unripe,FALSE,"foodmatchr authors, project experience (reviewed)",global
+mature,maturity,ripe,FALSE,"foodmatchr authors, project experience (reviewed)",global
+semi skimmed,fat,low,FALSE,"foodmatchr authors, project experience (reviewed)",global
+skimmed,fat,low,FALSE,"foodmatchr authors, project experience (reviewed)",global
+low fat,fat,low,FALSE,"foodmatchr authors, project experience (reviewed)",global
+lean,fat,low,FALSE,"foodmatchr authors, project experience (reviewed)",global
+high fat,fat,high,FALSE,"foodmatchr authors, project experience (reviewed)",global
+full fat,fat,high,FALSE,"foodmatchr authors, project experience (reviewed)",global
+fatty,fat,high,FALSE,"foodmatchr authors, project experience (reviewed)",global
+with salt,additive,salt,FALSE,"foodmatchr authors, project experience (reviewed)",global
+without salt,additive,no salt,FALSE,"foodmatchr authors, project experience (reviewed)",global
+with sugar,additive,sugar,FALSE,"foodmatchr authors, project experience (reviewed)",global
+sweetened,additive,sugar,FALSE,"foodmatchr authors, project experience (reviewed)",global
+unsweetened,additive,no sugar,FALSE,"foodmatchr authors, project experience (reviewed)",global
+fortified,additive,fortified,FALSE,"foodmatchr authors, project experience (reviewed)",global
+unfortified,additive,unfortified,FALSE,"foodmatchr authors, project experience (reviewed)",global
+leaf,part,leaf,TRUE,"foodmatchr authors, project experience (reviewed)",global
+leaves,part,leaf,TRUE,"foodmatchr authors, project experience (reviewed)",global
+root,part,root,TRUE,"foodmatchr authors, project experience (reviewed)",global
+stem,part,stem,TRUE,"foodmatchr authors, project experience (reviewed)",global
+seed,part,seed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+kernel,part,kernel,TRUE,"foodmatchr authors, project experience (reviewed)",global
+flesh,part,flesh,TRUE,"foodmatchr authors, project experience (reviewed)",global
+yolk,part,yolk,TRUE,"foodmatchr authors, project experience (reviewed)",global
+wing,part,wing,TRUE,"foodmatchr authors, project experience (reviewed)",global
+breast,part,breast,TRUE,"foodmatchr authors, project experience (reviewed)",global
+thigh,part,thigh,TRUE,"foodmatchr authors, project experience (reviewed)",global
+liver,part,liver,TRUE,"foodmatchr authors, project experience (reviewed)",global
+skin,part,skin,TRUE,"foodmatchr authors, project experience (reviewed)",global
+sausage,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+salami,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+ham,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+bacon,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+luncheon,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+hot dog,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+corned,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+jerky,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+pate,processing,processed,TRUE,"foodmatchr authors, project experience (reviewed)",global
+processed,processing,processed,FALSE,"foodmatchr authors, project experience (reviewed)",global
+unprocessed,processing,unprocessed,FALSE,"foodmatchr authors, project experience (reviewed)",global
+not processed,processing,unprocessed,FALSE,"foodmatchr authors, project experience (reviewed)",global
+refined,processing,refined,FALSE,"foodmatchr authors, project experience (reviewed)",global
+dehulled,processing,dehulled,FALSE,"foodmatchr authors, project experience (reviewed)",global
+decorticated,processing,dehulled,FALSE,"foodmatchr authors, project experience (reviewed)",global
+polished,processing,refined,FALSE,"foodmatchr authors, project experience (reviewed)",global
+wholemeal,processing,wholegrain,FALSE,"foodmatchr authors, project experience (reviewed)",global
+whole grain,processing,wholegrain,FALSE,"foodmatchr authors, project experience (reviewed)",global
+minced,physical,minced,TRUE,"foodmatchr authors, project experience (reviewed)",global
+medium fat,fat,medium,FALSE,"foodmatchr authors, project experience (reviewed)",global
+lean and fat,fat,medium,FALSE,"foodmatchr authors, project experience (reviewed)",global

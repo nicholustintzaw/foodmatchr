@@ -211,6 +211,23 @@ additions apart from the package, copy the folder
 `system.file("extdata", "lexicon", package = "foodmatchr")`, edit the copy and
 load it with `fm_lexicon(dir = "my_lexicon")`.
 
+Every lexicon table records where each entry comes from and where it holds:
+
+* `source`: a short reference with version or year. The shipped entries so
+  far come from the authors' matching work ("foodmatchr authors, project
+  experience (reviewed)"); a public citation replaces this when one is found;
+* `scope`: `global`, or a region or country code for an entry that only holds
+  locally. For now the scope is recorded only; all entries are used.
+
+<div class="ok">
+**What belongs where.** The package ships general food vocabulary (spelling
+variants, regional names, cooking and form words), each entry with a source
+whose terms allow it. Names that come from your own food lists (local names,
+dishes, survey-specific spellings) belong in your copy of the lexicon, with
+your own `source` and `scope`, not in the package. Lexicon folders made
+before these columns existed are read as before (`scope` = `global`).
+</div>
+
 # Step 3: hierarchical matching
 
 ```{r fig3, echo=FALSE, out.width="80%", fig.alt="Funnel of the matching hierarchy: reference rows in scope, candidate pool, identity gate, form ranking, other facets ranking, top-k candidates"}

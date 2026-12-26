@@ -1,27 +1,27 @@
-descriptor,facet,value,note
-Not processed meat (fresh meat),processing,unprocessed,Intake meat tag
-Processed meat,processing,processed,Intake meat tag
-Ground or powdered,physical,powder,seeds / spices / pulses
-Made from ground or powdered seeds,physical,powder,
-Whole,physical,whole,seeds / spices / pulses / whole-grain flour
-Made from whole seeds,physical,whole,
-Refined,processing,refined,flours
-Decorticated,processing,dehulled,grains
-Dehulled,processing,dehulled,grains
-High fat,fat,high,
-Low fat,fat,low,
-Ripe,maturity,ripe,
-Liquid,physical,liquid,oils
-Semi-solid,physical,semisolid,oils
-Spreadable,physical,spreadable,
-Red meat (not poultry or game meat),qualifier,red meat,keep only the positive part
-Fish meat,qualifier,fish,
-Non alcoholic (Apple cider),qualifier,apple cider,
-Another type of meat (poultry or game or red meat),ignore,,placeholder
-"Another type of meat (poultry, game, or red meat)",ignore,,placeholder
-Another color,ignore,,placeholder
-Not red,ignore,,negation
-Not sweet,ignore,,negation
-Not spreadable,ignore,,negation
-Non-alcoholic,ignore,,negation
-Vegetarian,ignore,,
+descriptor,facet,value,note,source,scope
+Not processed meat (fresh meat),processing,unprocessed,Intake meat tag,"foodmatchr authors, project experience (reviewed)",global
+Processed meat,processing,processed,Intake meat tag,"foodmatchr authors, project experience (reviewed)",global
+Ground or powdered,physical,powder,seeds / spices / pulses,"foodmatchr authors, project experience (reviewed)",global
+Made from ground or powdered seeds,physical,powder,,"foodmatchr authors, project experience (reviewed)",global
+Whole,physical,whole,seeds / spices / pulses / whole-grain flour,"foodmatchr authors, project experience (reviewed)",global
+Made from whole seeds,physical,whole,,"foodmatchr authors, project experience (reviewed)",global
+Refined,processing,refined,flours,"foodmatchr authors, project experience (reviewed)",global
+Decorticated,processing,dehulled,grains,"foodmatchr authors, project experience (reviewed)",global
+Dehulled,processing,dehulled,grains,"foodmatchr authors, project experience (reviewed)",global
+High fat,fat,high,,"foodmatchr authors, project experience (reviewed)",global
+Low fat,fat,low,,"foodmatchr authors, project experience (reviewed)",global
+Ripe,maturity,ripe,,"foodmatchr authors, project experience (reviewed)",global
+Liquid,physical,liquid,oils,"foodmatchr authors, project experience (reviewed)",global
+Semi-solid,physical,semisolid,oils,"foodmatchr authors, project experience (reviewed)",global
+Spreadable,physical,spreadable,,"foodmatchr authors, project experience (reviewed)",global
+Red meat (not poultry or game meat),qualifier,red meat,keep only the positive part,"foodmatchr authors, project experience (reviewed)",global
+Fish meat,qualifier,fish,,"foodmatchr authors, project experience (reviewed)",global
+Non alcoholic (Apple cider),qualifier,apple cider,,"foodmatchr authors, project experience (reviewed)",global
+Another type of meat (poultry or game or red meat),ignore,,placeholder,"foodmatchr authors, project experience (reviewed)",global
+"Another type of meat (poultry, game, or red meat)",ignore,,placeholder,"foodmatchr authors, project experience (reviewed)",global
+Another color,ignore,,placeholder,"foodmatchr authors, project experience (reviewed)",global
+Not red,ignore,,negation,"foodmatchr authors, project experience (reviewed)",global
+Not sweet,ignore,,negation,"foodmatchr authors, project experience (reviewed)",global
+Not spreadable,ignore,,negation,"foodmatchr authors, project experience (reviewed)",global
+Non-alcoholic,ignore,,negation,"foodmatchr authors, project experience (reviewed)",global
+Vegetarian,ignore,,,"foodmatchr authors, project experience (reviewed)",global
