@@ -50,6 +50,16 @@ fm_match_codes <- function(file = NULL) {
 #'     (`comment` or `assumption_note`) and a `final_note`.
 #'   * Columns a user adds by hand are ignored by [fm_review_import()] and
 #'     [fm_review_consolidate()] and listed by [fm_review_qc()].
+#'   * With `group_repeats = TRUE`, query items whose names are the same after
+#'     cleaning ([fm_clean()]: case, punctuation, spacing) form a name group.
+#'     Column `name_group` (after the candidate flag) holds the code of the
+#'     group's lead item (the lowest code); the other items of the group come
+#'     right after it, with all their rows. The reviewer decides the lead and
+#'     puts 1 in `apply_to_repeats` (after `match_code`) on its selected
+#'     row(s); [fm_review_import()] then gives the same decision to the items
+#'     of the group that have no selection of their own. An item decided on
+#'     its own rows keeps its own decision. Without `group_repeats`, the
+#'     review sheet has neither column.
 #' * **match_codes**: the code list.
 #' * **reference_list** (name set by `ref_list_sheet`), if `ref_list` is
 #'   given: the reference list to search for a manual match;
@@ -92,6 +102,9 @@ fm_match_codes <- function(file = NULL) {
 #' @param col_order Optional column names: these columns come first, in
 #'   this order; the other columns follow in the default order. Names not
 #'   in the sheet are ignored.
+#' @param group_repeats Mark query items with the same name (see above), so
+#'   one decision can be given to all of them. Default `FALSE`: the review
+#'   sheet is unchanged.
 #' @param candidate_flag Name of the yes / no column that says whether the
 #'   item has any candidate.
 #' @return Invisibly, the review table that was written.
@@ -123,10 +136,11 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
                              candidate_flag = "has_candidate", col_order = NULL,
                              list_labels = c(query = "query list",
                                              ref = "reference list"),
-                             column_notes = NULL) {
+                             column_notes = NULL, group_repeats = FALSE) {
   .fm_check_export_args(x, file, overwrite, list_labels, ref_list_sheet)
   rev <- .fm_review_rows(x, candidate_flag)
   rev <- .fm_drop_decided(rev, decision_log, include_decided)
+  if (isTRUE(group_repeats)) rev <- .fm_name_groups(rev)
   if (!is.null(query_info))
     rev <- .fm_add_info(rev, query_info, "query_code", "query_")
   if (!is.null(ref_info)) rev <- .fm_add_info(rev, ref_info, "ref_code", "ref_")
@@ -146,7 +160,8 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
   .fm_review_sheet_layout(wb, rev)
   openxlsx::writeData(wb, "instructions", data.frame(
     instructions = .fm_instruction_lines(ql, rl, candidate_flag,
-                                         if (has_rl) ref_list_sheet)))
+                                         if (has_rl) ref_list_sheet,
+                                         "name_group" %in% names(rev))))
   openxlsx::setColWidths(wb, "instructions", cols = 1, widths = 140)
   openxlsx::writeData(wb, "settings", .fm_settings_table(
     x$settings, rev, round, ql, rl, if (has_rl) ref_list_sheet else "",
@@ -183,6 +198,13 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #'
 #' Unmatched decisions (`match_code` 9) get an empty `ref_code` and `ref_name`,
 #' also when a candidate row was selected.
+#'
+#' Name groups (workbooks exported with `group_repeats = TRUE`): when the
+#' lead item of a group has a valid decision with `apply_to_repeats = 1`, the
+#' items of its group without a selection of their own get the same decision.
+#' Their log rows have `source_row = "copied"` and `copied_from` = the lead's
+#' code (the column `copied_from` is in the log only for such workbooks). An
+#' item with its own selection keeps its own decision; the report says so.
 #'
 #' Run [fm_review_qc()] first: it lists the same problems, and more, row by row.
 #'
@@ -257,7 +279,7 @@ fm_review_import <- function(file, decision_log = NULL,
   rev <- openxlsx::read.xlsx(file, sheet = "review", detectDates = FALSE)
   .fm_check_review_sheet(rev, file, "fm_review_import()")
   rev <- .fm_import_prepare(rev)
-  sel <- .fm_import_selected(rev, allow_multi)
+  sel <- .fm_import_copy(rev, .fm_import_selected(rev, allow_multi))
   report <- sel$report
   log_new <- .fm_import_log_rows(.fm_import_final_ref(sel$new),
                                  reference_version, file)

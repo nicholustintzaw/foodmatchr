@@ -14,15 +14,18 @@
 #   required   a review sheet without it is not a foodmatchr review sheet
 #   keep       never removed by `drop` in fm_review_export()
 #   front      placed in the fixed order at the front of the review sheet
+#   option     "" = always in the review sheet; "group_repeats" = only when
+#              fm_review_export(group_repeats = TRUE)
 #   meaning    text of the metadata sheet; NA = a known package column whose
 #              meaning comes from the name rules (see .fm_review_col_meaning)
 #              Placeholders: {query_list}, {ref_list}, {ref_list_hint}.
 
 .fm_col <- function(column, group, filled_by, meaning = NA_character_,
-                    type = "", required = FALSE, keep = FALSE, front = FALSE) {
+                    type = "", required = FALSE, keep = FALSE, front = FALSE,
+                    option = "") {
   data.frame(column = column, group = group, filled_by = filled_by,
              type = type, required = required, keep = keep, front = front,
-             meaning = meaning, stringsAsFactors = FALSE)
+             option = option, meaning = meaning, stringsAsFactors = FALSE)
 }
 
 .fm_review_schema <- do.call(rbind, list(
@@ -62,6 +65,13 @@
             "yes = the query item has at least one proposed candidate; ",
             "no = it has none: only its manual_entry row is shown ",
             "(search by hand).")),
+  .fm_col("name_group", "key", "package", type = "text", keep = TRUE,
+          front = TRUE, option = "group_repeats",
+          meaning = paste0(
+            "Items with the same name: the query items whose names are the ",
+            "same after cleaning (case, punctuation, spacing) share the ",
+            "query code of their lead item (the lowest code), which comes ",
+            "first. Empty when the name is not repeated.")),
   # ---- evidence (blue) ----
   .fm_col("rank", "evidence", "package", front = TRUE,
           meaning = paste0(
@@ -108,6 +118,12 @@
             "Type of match of the selected row: see the match_codes sheet ",
             "(1 exact, 2 form gap, 3 assumption, 4 proxy, ",
             "5 multi-ingredient, 9 unmatched).")),
+  .fm_col("apply_to_repeats", "reviewer", "reviewer", type = "integer",
+          keep = TRUE, option = "group_repeats",
+          meaning = paste0(
+            "Lead item of a name group only: 1 on its selected row(s) = the ",
+            "other items of the group without a selection of their own get ",
+            "the same decision when the workbook is imported.")),
   .fm_col("manual_ref_code", "reviewer", "reviewer", type = "text",
           required = TRUE, keep = TRUE,
           meaning = paste0("manual_entry row only: code of the reference ",
@@ -163,6 +179,12 @@
 # columns a review sheet must have (import and QC)
 .fm_required_cols <- .fm_review_schema$column[.fm_review_schema$required]
 
+# optional columns (see `option`) that are not in a review sheet `rev`
+.fm_optional_off <- function(rev) {
+  opt <- .fm_review_schema$column[.fm_review_schema$option == "group_repeats"]
+  if ("name_group" %in% names(rev)) character(0) else opt
+}
+
 # columns read and written as text
 .fm_text_cols <- .fm_review_schema$column[.fm_review_schema$type == "text"]
 
@@ -193,7 +215,7 @@
     message(fn, ": ", basename(file), " was written by foodmatchr ", v,
             ", newer than the installed ", utils::packageVersion("foodmatchr"),
             "; update foodmatchr if columns are not recognised.")
-  absent <- setdiff(.fm_reviewer_cols, names(rev))
+  absent <- setdiff(.fm_reviewer_cols, c(names(rev), .fm_optional_off(rev)))
   exported <- .fm_setting(file, "review_columns")
   if (!is.null(exported))
     absent <- intersect(absent, strsplit(exported, ",", fixed = TRUE)[[1]])

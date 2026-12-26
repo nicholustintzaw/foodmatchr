@@ -56,6 +56,13 @@
 #' * `review_selected_all` (info): every selected row with its final
 #'   reference code (`final_ref_code`: the manual code on manual rows, empty
 #'   for unmatched codes) and rationale.
+#' * Only for workbooks exported with `group_repeats = TRUE`:
+#'   `review_repeat_apply_misplaced` (stop): `apply_to_repeats` other than 0
+#'   or 1, or 1 on a row that is not a selected row of a lead item;
+#'   `review_repeat_own_decision` (review): items of a group with their own
+#'   decision while the lead gives its decision to the group, with both
+#'   decisions; `review_repeat_copied` (info): items that get the lead's
+#'   decision on import. These items do not count as `review_no_decision`.
 #' * `review_extra_columns` (info): columns of the review sheet that the
 #'   package did not export (added by hand); they stay in the file but are
 #'   not used by [fm_review_import()] or [fm_review_consolidate()]. The
@@ -141,6 +148,8 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
 
   # query and group status, rows flagged by each check, tables
   qs <- .fm_qc_query_status(rev, fl$is_sel)
+  rp <- .fm_qc_repeats(rev, fl)
+  qs$answered[qs$query_code %in% rp$copied] <- TRUE   # get the lead's decision
   st <- .fm_group_status(qs, whole_level)
   k <- .fm_qc_masks(rev, fl, st, ref_codes, note_codes, optional_note_codes)
   d <- .fm_qc_tables(rev, fl, qs, st, k, extra)
@@ -148,7 +157,7 @@ fm_review_qc <- function(file, groups = NULL, ref_codes = NULL,
   checks <- c(.fm_qc_checks_entry(d), .fm_qc_checks_manual(d),
               .fm_qc_checks_notes(d, note_codes, note_cols, final_note_cols,
                                   optional_note_codes),
-              .fm_qc_checks_result(d))
+              .fm_qc_checks_result(d), .fm_qc_checks_repeats(rp))
   structure(list(checks = checks, selected = d$selected, status = st,
                  n_stop = .fm_qc_n_stop(checks)), class = "fm_review_qc")
 }

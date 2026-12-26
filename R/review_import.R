@@ -3,14 +3,16 @@
 # combine the rounds.
 
 # query_code (also when dropped), absent reviewer columns as empty, text
-# columns as character and select_final / match_code as integer
+# columns as character and select_final / match_code / apply_to_repeats as
+# integer
 .fm_import_prepare <- function(rev) {
   if (!"query_code" %in% names(rev))
     rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
   for (cc in setdiff(.fm_reviewer_cols, names(rev))) rev[[cc]] <- NA
-  for (cc in .fm_text_cols) rev[[cc]] <- as.character(rev[[cc]])
-  rev$select_final <- suppressWarnings(as.integer(rev$select_final))
-  rev$match_code <- suppressWarnings(as.integer(rev$match_code))
+  for (cc in intersect(.fm_text_cols, names(rev)))
+    rev[[cc]] <- as.character(rev[[cc]])
+  for (cc in c("select_final", "match_code", "apply_to_repeats"))
+    rev[[cc]] <- suppressWarnings(as.integer(rev[[cc]]))
   rev
 }
 
@@ -56,6 +58,48 @@
        new = if (length(ok_rows)) do.call(rbind, ok_rows) else sel[0, ])
 }
 
+# name groups: the leads that apply their decision to repeats, and the
+# imported rows of each lead copied to the items of its group without a
+# selection of their own (an item with its own decision keeps it)
+.fm_import_copy <- function(rev, sel) {
+  if (!"name_group" %in% names(rev)) return(sel)
+  new <- sel$new
+  new$copied_from <- rep(NA_character_, nrow(new))
+  is_lead <- !is.na(new$name_group) & new$query_code == new$name_group
+  marked <- new$apply_to_repeats %in% 1 # nolint: scalar_in_linter. NA-safe
+  leads <- unique(new$query_code[is_lead & marked])
+  rep <- sel$report
+  add <- list()
+  for (ld in leads) {
+    res <- .fm_copy_to_group(rev, new[new$query_code == ld, ], rep, ld)
+    rep <- res$report
+    add <- c(add, list(res$rows))
+  }
+  list(report = rep, new = do.call(rbind, c(list(new), add)))
+}
+
+# copies of the lead rows `lr` for the open items of the lead's group, and
+# the import report with the reason for each item of the group
+.fm_copy_to_group <- function(rev, lr, rep, ld) {
+  members <- setdiff(unique(rev$query_code[rev$name_group %in% ld]), ld)
+  status <- rep$status[match(members, rep$query_code)]
+  open <- members[status == "open"]
+  i <- rep$query_code %in% open
+  rep$status[i] <- "imported"
+  rep$reason[i] <- paste0("copied from ", ld)
+  j <- rep$query_code %in% members[status == "imported"]
+  rep$reason[j] <- paste0("own decision kept; lead ", ld,
+                          " applies to repeats")
+  rows <- lapply(open, function(m) {
+    cp <- lr
+    cp$query_code <- m
+    cp$query_name <- rev$query_name[match(m, rev$query_code)]
+    cp$copied_from <- ld
+    cp
+  })
+  list(report = rep, rows = do.call(rbind, rows))
+}
+
 # final reference item: the manual code on manual rows, none for unmatched
 .fm_import_final_ref <- function(new) {
   if (!nrow(new)) return(new)
@@ -68,10 +112,13 @@
   new
 }
 
-# decision-log rows of the imported rows
+# decision-log rows of the imported rows; rows copied from a lead item have
+# source_row "copied" and the column copied_from (only with name groups)
 .fm_import_log_rows <- function(new, reference_version, file) {
   codes <- fm_match_codes()
-  data.frame(
+  copied <- "copied_from" %in% names(new)
+  if (copied) new$row_type[!is.na(new$copied_from)] <- "copied"
+  log <- data.frame(
     query_code = new$query_code, query_name = new$query_name,
     ref_code = new$ref_code, ref_name = new$ref_name,
     match_code = new$match_code,
@@ -87,6 +134,10 @@
     reference_version = reference_version,
     imported_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
     source_file = basename(file), stringsAsFactors = FALSE)
+  if (!copied) return(log)
+  k <- match("source_row", names(log))
+  cbind(log[, seq_len(k)], copied_from = new$copied_from,
+        log[, -seq_len(k)], stringsAsFactors = FALSE)
 }
 
 # consolidation: stop when the QC of a workbook has stop-level rows (other

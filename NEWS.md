@@ -1,3 +1,15 @@
+# foodmatchr 0.0.0.9009
+
+## 2026-12-26: one decision for items with the same name (#14, part a)
+
+* `fm_review_export(group_repeats = TRUE)` marks query items whose names are the same after cleaning (`fm_clean()`: case, punctuation, spacing), for example several codes that carry one name. Two columns are added to the review sheet: `name_group` (grey, after the candidate flag), the code of the group's lead item (the lowest code), and `apply_to_repeats` (orange, after `match_code`). The items of a group follow their lead. The default (`FALSE`) writes the same review sheet as before.
+
+* The reviewer decides the lead item and puts 1 in `apply_to_repeats` on its selected row(s). `fm_review_import()` and `fm_review_consolidate()` then give the same decision to the items of the group without a selection of their own: in the decision log they have `source_row = "copied"` and a new column `copied_from` (the lead's code; only in logs of such workbooks, and older logs still combine with them). An item decided on its own rows keeps its own decision. The reviewer's `match_code` stays the final say.
+
+* `fm_review_qc()` has three checks for such workbooks: `review_repeat_apply_misplaced` (stop: `apply_to_repeats` not 0 or 1, or on a row that is not a selected row of a lead), `review_repeat_own_decision` (review: own decisions in a group, next to the lead's) and `review_repeat_copied` (info: items that get the lead's decision; they no longer count as `review_no_decision`).
+
+* The version is raised to 0.0.0.9009, so a workbook with the new columns opened with an older foodmatchr gives the "update foodmatchr" message.
+
 # foodmatchr 0.0.0.9008
 
 ## 2026-12-25: matching only, no list-preparation helpers (#32)

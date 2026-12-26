@@ -55,6 +55,19 @@
   rev
 }
 
+# name groups (group_repeats): query items whose names are the same after
+# fm_clean() get the code of their lead item (the lowest code) in
+# `name_group`; empty (NA) for a name that is not repeated
+.fm_name_groups <- function(rev) {
+  it <- rev[!duplicated(rev$query_code), c("query_code", "query_name")]
+  key <- fm_clean(it$query_name)
+  n <- as.integer(stats::ave(seq_along(key), key, FUN = length))
+  lead <- stats::ave(it$query_code, key, FUN = function(v) sort(v)[1])
+  i <- match(rev$query_code, it$query_code)
+  rev$name_group <- ifelse(n[i] > 1, lead[i], NA_character_)
+  rev
+}
+
 # drop the query items already decided in the decision log
 .fm_drop_decided <- function(rev, decision_log, include_decided) {
   if (is.null(decision_log) || include_decided) return(rev)
@@ -79,22 +92,28 @@
   .fm_schema_cols(sch$group == "key" & sch$front, candidate_flag)
 }
 
-# sort, add round, review_id and the empty reviewer columns, then put the
-# columns in schema order (and apply `drop` and `col_order`)
+# sort (the items of a name group right after their lead), add round,
+# review_id and the empty reviewer columns, then put the columns in schema
+# order (and apply `drop` and `col_order`)
 .fm_arrange_review <- function(rev, round, candidate_flag, drop, col_order) {
-  rev <- rev[order(rev$query_code, rev$rank), ]
+  lead <- if ("name_group" %in% names(rev))
+    ifelse(is.na(rev$name_group), rev$query_code, rev$name_group) else
+      rev$query_code
+  rev <- rev[order(lead, rev$query_code, rev$rank), ]
   rev$round <- as.character(round)
   rev$review_id <- paste(rev$query_code,
                          ifelse(rev$row_type == "manual_entry", "manual",
                                 paste0("r", rev$rank)),
                          sep = "|")
-  for (cc in .fm_reviewer_cols) rev[[cc]] <- NA_character_
+  for (cc in setdiff(.fm_reviewer_cols, .fm_optional_off(rev)))
+    rev[[cc]] <- NA_character_
   sch <- .fm_review_schema
   key_cols <- .fm_key_cols(candidate_flag)
   front <- c(key_cols,
              setdiff(grep("^(query|ref)_", names(rev), value = TRUE), key_cols),
              .fm_schema_cols(sch$group == "evidence" & sch$front),
              .fm_reviewer_cols)
+  front <- intersect(front, names(rev))
   rev <- rev[, c(front, setdiff(names(rev), front))]
   for (cc in intersect(.fm_text_cols, names(rev)))
     rev[[cc]] <- as.character(rev[[cc]])
@@ -216,9 +235,9 @@
 }
 
 # lines of the instructions sheet; ref_list_sheet is NULL when the workbook
-# has no reference-list sheet
+# has no reference-list sheet; `repeats` adds the lines on name groups
 .fm_instruction_lines <- function(ql, rl, candidate_flag,
-                                  ref_list_sheet = NULL) {
+                                  ref_list_sheet = NULL, repeats = FALSE) {
   rs <- if (!is.null(ref_list_sheet)) paste0(" (pick it from the ",
                                              ref_list_sheet, " sheet)") else ""
   c(
@@ -253,7 +272,15 @@
            "the decisions are consolidated."),
     paste0("Leave select_final empty for items still open (e.g. waiting for ",
            "an expert response); they return in the next round."),
-    "Rows with select_final = 0 or empty are not imported as decisions.")
+    "Rows with select_final = 0 or empty are not imported as decisions.",
+    if (repeats) c(
+      paste0("Same name, several items (name_group filled): decide the lead ",
+             "item (its code is the name_group; it comes first) and put ",
+             "apply_to_repeats = 1 on its selected row(s). The other items ",
+             "of the group without a selection then get the same decision ",
+             "when the workbook is imported."),
+      paste0("An item of a name group that needs a different decision: ",
+             "decide it on its own rows; its own decision is kept.")))
 }
 
 # one setting as text: NULL, a value, or name=value pairs

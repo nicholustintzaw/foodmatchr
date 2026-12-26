@@ -412,6 +412,30 @@ How to fill in the sheet:
 * leave `select_final` empty for a query that is still open (e.g. waiting for
   an expert); it comes back in the next round.
 
+### Same name within one list
+
+A query list can hold several items with the same name, for example when
+several codes carry one name. With `group_repeats = TRUE` such items are
+decided once:
+
+```r
+fm_review_export(m, "review_round1.xlsx", group_repeats = TRUE)
+```
+
+* items whose names are the same after cleaning (`fm_clean()`: case,
+  punctuation, spacing) form a **name group**; column `name_group` (grey, after
+  the candidate flag) holds the code of the group's **lead item** (the lowest
+  code), which comes first, followed by the other items with all their rows;
+* the reviewer decides the lead item and puts **1** in `apply_to_repeats`
+  (after `match_code`) on its selected row(s);
+* `fm_review_import()` and `fm_review_consolidate()` give that decision to the
+  items of the group that have no selection of their own; in the decision log
+  they have `source_row = "copied"` and `copied_from` = the lead's code;
+* an item that needs a different decision is decided on its own rows: its own
+  decision is kept, and the QC lists it.
+
+Without `group_repeats` the review sheet has neither column.
+
 ## Step 5: QC of each reviewed workbook
 
 Here a reviewer is simulated: four query rows are decided, one with a mistake
@@ -474,6 +498,9 @@ kable(ck$review_rationale_missing$data[, c("row_no", "review_id", "missing",
 | `review_multi_selected` | review | queries with more than one selected row, for a team decision: keep one, or keep several |
 | `review_summary`, `review_unmatched_no_rationale`, `review_selected_all` | info | counts; code 9 without a reason; every selected row with its final reference code |
 | `review_extra_columns` | info | columns added by hand: kept in the file, not consolidated |
+| `review_repeat_apply_misplaced` | stop | name groups only: `apply_to_repeats` other than 0 or 1, or 1 on a row that is not a selected row of a lead item |
+| `review_repeat_own_decision` | review | name groups only: items with their own decision while the lead gives its decision to the group, with both decisions |
+| `review_repeat_copied` | info | name groups only: items that get the lead's decision on import (not counted as `review_no_decision`) |
 
 **Groups.** When several query rows belong together, pass `groups = data.frame(code, group, level)`: a group is
 answered by its row with `level = whole_level` **or** by all its other rows.

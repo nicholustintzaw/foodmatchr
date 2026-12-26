@@ -19,7 +19,8 @@ fm_review_export(
   candidate_flag = "has_candidate",
   col_order = NULL,
   list_labels = c(query = "query list", ref = "reference list"),
-  column_notes = NULL
+  column_notes = NULL,
+  group_repeats = FALSE
 )
 }
 \arguments{
@@ -72,6 +73,10 @@ instructions sheets (e.g. \code{c(query = "diet food items, Vietnam", ref = "foo
 columns added through \code{query_info}, \code{ref_info} or \code{ref_list} (names =
 column names as they appear in the workbook), shown in the metadata
 sheet. Other columns get a generic description.}
+
+\item{group_repeats}{Mark query items with the same name (see above), so
+one decision can be given to all of them. Default \code{FALSE}: the review
+sheet is unchanged.}
 }
 \value{
 Invisibly, the review table that was written.
@@ -108,6 +113,16 @@ note on the review and the expert answer: \code{final_note},
 (\code{comment} or \code{assumption_note}) and a \code{final_note}.
 \item Columns a user adds by hand are ignored by \code{\link[=fm_review_import]{fm_review_import()}} and
 \code{\link[=fm_review_consolidate]{fm_review_consolidate()}} and listed by \code{\link[=fm_review_qc]{fm_review_qc()}}.
+\item With \code{group_repeats = TRUE}, query items whose names are the same after
+cleaning (\code{\link[=fm_clean]{fm_clean()}}: case, punctuation, spacing) form a name group.
+Column \code{name_group} (after the candidate flag) holds the code of the
+group's lead item (the lowest code); the other items of the group come
+right after it, with all their rows. The reviewer decides the lead and
+puts 1 in \code{apply_to_repeats} (after \code{match_code}) on its selected
+row(s); \code{\link[=fm_review_import]{fm_review_import()}} then gives the same decision to the items
+of the group that have no selection of their own. An item decided on
+its own rows keeps its own decision. Without \code{group_repeats}, the
+review sheet has neither column.
 }
 \item \strong{match_codes}: the code list.
 \item \strong{reference_list} (name set by \code{ref_list_sheet}), if \code{ref_list} is
