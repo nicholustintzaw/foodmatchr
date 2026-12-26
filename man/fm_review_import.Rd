@@ -70,7 +70,11 @@ the chosen row was the earlier decision: \code{"candidate = prior"} (the
 labelled candidate row, not with code 9), \code{"manual_entry = prior"} (the
 earlier decision was unmatched and the reviewer also chose code 9) or
 \code{"prior_suggestion"} (the row added for an earlier reference item that
-was not a candidate).
+was not a candidate). The log (and the decisions of
+\code{\link[=fm_review_consolidate]{fm_review_consolidate()}}) has a column \code{prior_decision} after
+\code{source_row}: all earlier decisions of the item, joined by "; ", empty for
+items without one, so a different item or code stays visible after
+consolidation (the column is in the log only for such workbooks).
 
 Run \code{\link[=fm_review_qc]{fm_review_qc()}} first: it lists the same problems, and more, row by row.
 

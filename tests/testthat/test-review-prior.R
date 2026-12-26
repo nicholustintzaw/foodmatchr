@@ -220,3 +220,37 @@ test_that("earlier match codes are read from the labels", {
                             "code 9 Unmatched (a)")),
     list(c(1L, 4L), 9L))
 })
+
+# ---- decision log keeps the earlier decision (#38) ----
+
+test_that("the log keeps all earlier decisions of each item", {
+  lg <- suppressMessages(fm_review_import(fill(export_prior(), decided)))$log
+  nm <- names(lg)
+  expect_identical(match("prior_decision", nm), match("source_row", nm) + 1L)
+  pd <- stats::setNames(lg$prior_decision, lg$query_code)
+  expect_match(pd[["D010"]], "^code 2 ")             # code changed to 1
+  expect_match(pd[["D004"]], "^code 1 .*; code 2 ")  # both earlier items
+  expect_match(pd[["D003"]], "^code 9 ")
+  expect_true(is.na(pd[["D002"]]))                   # no earlier decision
+  expect_true(is.na(pd[["D001"]]))                   # R999 left out
+})
+
+test_that("consolidated decisions carry prior_decision", {
+  d <- suppressMessages(fm_review_consolidate(fill(export_prior(),
+                                                   decided)))$decisions
+  expect_match(d$prior_decision[d$query_code == "D010"], "^code 2 ")
+})
+
+test_that("prior_decision comes after copied_from with name groups", {
+  f <- fill(export_prior(group_repeats = TRUE), decided)
+  nm <- names(suppressMessages(fm_review_import(f))$log)
+  expect_identical(match("prior_decision", nm), match("copied_from", nm) + 1L)
+})
+
+test_that("log without prior_decision column is unchanged", {
+  f <- tempfile(fileext = ".xlsx")
+  suppressMessages(fm_review_export(m, f))
+  f <- fill(f, function(x) pick(x, "D009|r1", 1))
+  lg <- suppressMessages(fm_review_import(f))$log
+  expect_false("prior_decision" %in% names(lg))
+})

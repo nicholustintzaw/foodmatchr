@@ -233,7 +233,11 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #' labelled candidate row, not with code 9), `"manual_entry = prior"` (the
 #' earlier decision was unmatched and the reviewer also chose code 9) or
 #' `"prior_suggestion"` (the row added for an earlier reference item that
-#' was not a candidate).
+#' was not a candidate). The log (and the decisions of
+#' [fm_review_consolidate()]) has a column `prior_decision` after
+#' `source_row`: all earlier decisions of the item, joined by "; ", empty for
+#' items without one, so a different item or code stays visible after
+#' consolidation (the column is in the log only for such workbooks).
 #'
 #' Run [fm_review_qc()] first: it lists the same problems, and more, row by row.
 #'
@@ -310,8 +314,9 @@ fm_review_import <- function(file, decision_log = NULL,
   rev <- .fm_import_prepare(rev)
   sel <- .fm_import_copy(rev, .fm_import_selected(rev, allow_multi))
   report <- sel$report
-  log_new <- .fm_import_log_rows(.fm_import_final_ref(sel$new),
-                                 reference_version, file)
+  log_new <- .fm_log_add_prior(
+    .fm_import_log_rows(.fm_import_final_ref(sel$new), reference_version,
+                        file), rev)
 
   old <- .fm_read_log(decision_log)
   log <- if (is.null(old)) log_new else .fm_bind_fill(old, log_new)

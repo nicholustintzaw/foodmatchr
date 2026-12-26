@@ -1,3 +1,11 @@
+# foodmatchr 0.0.0.9012
+
+## 2026-12-26: the decision log keeps the earlier decision (#38)
+
+* For workbooks exported with `prior_decisions`, the decision log of `fm_review_import()` and the decisions of `fm_review_consolidate()` have a column `prior_decision` after `source_row` (after `copied_from` with name groups): all earlier decisions of the item, joined by "; ", empty for items without one. A different item or match code (as listed by the QC check `review_prior_differs`) stays visible after consolidation. `source_row` is unchanged. Workbooks without the `prior_decision` column give the same log as before.
+
+* The version is raised to 0.0.0.9012.
+
 # foodmatchr 0.0.0.9011
 
 ## 2026-12-26: QC of decisions that differ from an earlier decision (#35)
