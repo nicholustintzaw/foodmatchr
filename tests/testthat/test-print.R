@@ -48,11 +48,12 @@ test_that("print.fm_review_import: counts and the items with errors", {
 test_that("schema rows have every field, with defaults", {
   r <- .fm_col("x", "reviewer", "reviewer")
   expect_named(r, c("column", "group", "filled_by", "type", "required",
-                    "keep", "front", "meaning"))
+                    "keep", "front", "option", "meaning"))
   expect_identical(r$type, "")
   expect_false(r$required)
   expect_false(r$keep)
   expect_false(r$front)
+  expect_identical(r$option, "")
   expect_true(is.na(r$meaning))
   expect_named(.fm_review_schema, names(r))
 })

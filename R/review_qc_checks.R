@@ -16,9 +16,12 @@
 .fm_qc_prepare <- function(rev) {
   if (!"query_code" %in% names(rev))
     rev$query_code <- sub("[|][^|]*$", "", as.character(rev$review_id))
-  for (cc in setdiff(c(.fm_reviewer_cols, "round"), names(rev))) rev[[cc]] <- NA
+  absent <- setdiff(c(.fm_reviewer_cols, "round"),
+                    c(names(rev), .fm_optional_off(rev)))
+  for (cc in absent) rev[[cc]] <- NA
   for (cc in names(rev)) if (!is.numeric(rev[[cc]]) ||
-                             cc %in% c("select_final", "match_code"))
+                             cc %in% c("select_final", "match_code",
+                                       "apply_to_repeats"))
     rev[[cc]] <- as.character(rev[[cc]])
   for (cc in names(rev))
     if (is.character(rev[[cc]])) rev[[cc]][.fm_blank(rev[[cc]])] <- NA

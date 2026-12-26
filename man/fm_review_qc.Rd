@@ -111,6 +111,13 @@ several).
 \item \code{review_selected_all} (info): every selected row with its final
 reference code (\code{final_ref_code}: the manual code on manual rows, empty
 for unmatched codes) and rationale.
+\item Only for workbooks exported with \code{group_repeats = TRUE}:
+\code{review_repeat_apply_misplaced} (stop): \code{apply_to_repeats} other than 0
+or 1, or 1 on a row that is not a selected row of a lead item;
+\code{review_repeat_own_decision} (review): items of a group with their own
+decision while the lead gives its decision to the group, with both
+decisions; \code{review_repeat_copied} (info): items that get the lead's
+decision on import. These items do not count as \code{review_no_decision}.
 \item \code{review_extra_columns} (info): columns of the review sheet that the
 package did not export (added by hand); they stay in the file but are
 not used by \code{\link[=fm_review_import]{fm_review_import()}} or \code{\link[=fm_review_consolidate]{fm_review_consolidate()}}. The

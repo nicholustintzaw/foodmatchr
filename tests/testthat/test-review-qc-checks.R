@@ -28,7 +28,9 @@ test_that("blank and filled cells", {
 test_that("prepare: query_code, absent columns, text and row numbers", {
   rev <- .fm_qc_prepare(sheet())
   expect_identical(rev$query_code, c("A", "A", "B", "B", "C"))
-  expect_true(all(c(.fm_reviewer_cols, "round") %in% names(rev)))
+  cols <- c(setdiff(.fm_reviewer_cols, "apply_to_repeats"), "round")
+  expect_true(all(cols %in% names(rev)))
+  expect_false("apply_to_repeats" %in% names(rev))   # no name groups
   expect_type(rev$select_final, "character")
   expect_type(rev$match_code, "character")
   expect_true(is.na(rev$manual_ref_code[4]))

@@ -61,7 +61,9 @@ test_that("arranged rows: sorted, keys first, reviewer columns empty", {
   expect_identical(names(out)[1:2], c("query_name", "review_id"))
   expect_true(all(out$round == "2"))
   expect_false(is.unsorted(out$query_code))
-  expect_true(all(.fm_reviewer_cols %in% names(out)))
+  expect_true(all(setdiff(.fm_reviewer_cols, "apply_to_repeats") %in%
+                    names(out)))
+  expect_false(any(c("name_group", "apply_to_repeats") %in% names(out)))
   expect_true(all(is.na(out$select_final)))
   expect_identical(out$review_id[out$row_type == "manual_entry"][1],
                    paste0(out$query_code[1], "|manual"))

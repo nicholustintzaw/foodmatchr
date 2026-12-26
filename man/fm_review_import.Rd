@@ -57,6 +57,13 @@ selected rows, because the review may still be in progress;
 Unmatched decisions (\code{match_code} 9) get an empty \code{ref_code} and \code{ref_name},
 also when a candidate row was selected.
 
+Name groups (workbooks exported with \code{group_repeats = TRUE}): when the
+lead item of a group has a valid decision with \code{apply_to_repeats = 1}, the
+items of its group without a selection of their own get the same decision.
+Their log rows have \code{source_row = "copied"} and \code{copied_from} = the lead's
+code (the column \code{copied_from} is in the log only for such workbooks). An
+item with its own selection keeps its own decision; the report says so.
+
 Run \code{\link[=fm_review_qc]{fm_review_qc()}} first: it lists the same problems, and more, row by row.
 
 Reviewer names and dates (\code{reviewer}, \code{review_date}, \code{final_reviewer},
