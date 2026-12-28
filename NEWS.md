@@ -1,3 +1,23 @@
+# foodmatchr 0.0.0.9016
+
+## 2026-12-27: lexicon scope and lexicon record (#41)
+
+* `fm_lexicon()` has a new argument `scope`. Lexicon rows hold everywhere (`scope` "global") or in one country, written as a three-letter ISO 3166-1 alpha-3 code ("VNM", "ETH"). By default only the global rows are used; country rows are used only when their country is named, for example `fm_lexicon(dir, scope = "VNM")`. Several codes can be given, for example `scope = c("LAO", "THA")` to borrow Thai rows as a proxy for a list from Laos. A message says how many country rows were left out, names countries asked for that have no rows, and names scope values that are not three-letter codes. Country codes in the files are read in upper case. All shipped rows are global, so results with the shipped lexicon do not change.
+
+* New function `fm_lexicon_scopes()`: lists the scopes of a lexicon folder (global and each country code), the rows and tables of each, and whether they are used always, only when named, or never (a value that is not a three-letter code). Its help page explains the scopes, lists example country codes and links to the full UN M49 and ISO code lists.
+
+* Every lexicon carries a record "name | scope | fingerprint", for example "shipped 0.0.0.9016 | scope: global | 1a2b3c4d" or "project copy: my_lexicon | scope: global, VNM | ...": the package version or the folder name (never the full path), the scope used, and a checksum of the CSV contents. It is the attribute `lexicon_id` of `fm_lexicon()` and `fm_facets()` output, and `fm_lexicon()` prints it with the number of rows per scope.
+
+* `fm_match()` records the lexicon in `settings$lexicon`, so the review workbook shows it in its `settings` sheet, and `print()` shows it. `fm_match()` warns when the query facets, the reference facets and its `lexicon` argument come from different lexicons (the same name can then be read differently on each side) and records all three. `fm_run_match()` always uses one lexicon.
+
+* `fm_review_import()` adds the column `lexicon` to the decision log (after `reference_version`), read from the workbook's `settings` sheet; it is empty for workbooks exported by an older version.
+
+* The article "Developing the lexicon" has new sections on scope and the lexicon record, on what the shipped lexicon covers (global rows only so far, not complete, especially for local food names of Asia and Africa), and on contributing entries. A new "Lexicon entry" issue template collects proposed rows with their source, scope and terms of use. The guide, the README and the contributing guide are updated.
+
+* On the example data, facets, candidates, scores and review sheets are identical to version 0.0.0.9015, apart from the new `lexicon` setting and log column.
+
+* The version is raised to 0.0.0.9016.
+
 # foodmatchr 0.0.0.9015
 
 ## 2026-12-26: food groups in the lexicon (#43)

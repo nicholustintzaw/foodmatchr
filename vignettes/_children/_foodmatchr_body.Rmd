@@ -212,10 +212,15 @@ kable(head(lx$synonyms, 5), caption = "First rows of the synonym table")
 ```
 
 A missing synonym or facet term is fixed by adding one row. Every row
-records its `source` and its `scope` (`global`, or a region or country code).
-To keep local additions apart from the package, copy the folder
-`system.file("extdata", "lexicon", package = "foodmatchr")`, edit the copy and
-load it with `fm_lexicon(dir = "my_lexicon")`.
+records its `source` and its `scope`: `global`, or a three-letter country
+code (`VNM`). Only global rows are used unless you name the country, as in
+`fm_lexicon(scope = "VNM")`; `fm_lexicon_scopes()` lists the scopes a
+lexicon holds, and its help page explains the country codes. To keep local
+additions apart from the package, copy the folder
+`system.file("extdata", "lexicon", package = "foodmatchr")`, edit the copy
+and load it with `fm_lexicon(dir = "my_lexicon")`. The lexicon used is
+recorded (name, scope and a fingerprint of its contents) in the
+matching settings and the decision log.
 
 <div class="ok">
 **More in the article "Developing the lexicon"**

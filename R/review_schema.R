@@ -210,6 +210,13 @@
   if (length(v) != 1 || is.na(v) || v == "") NULL else v
 }
 
+# the same, NA when not there (older workbooks have no lexicon record)
+.fm_setting_or_na <- function(file, setting) {
+  if (!file.exists(file)) return(NA_character_)
+  v <- .fm_setting(file, setting)
+  if (is.null(v) || identical(v, "NULL")) NA_character_ else v
+}
+
 # checks a review sheet read by fm_review_import() or fm_review_qc():
 # * stops when a required column is missing (not a review sheet);
 # * a message when the workbook was written by a newer foodmatchr;

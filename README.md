@@ -107,7 +107,7 @@ own scripts; the package starts from the prepared lists.
 
 ## Knowledge tables
 
-Domain knowledge lives in editable CSV files under `inst/extdata/lexicon/`: facet terms, synonyms, stop words, qualifier and dish words, the reference-tag map (`descriptor_map.csv`), implied-facet rules (`implied_facets.csv`), and match codes. Copy the folder, edit the files, and pass your copy with `fm_lexicon(dir = ...)`.
+Domain knowledge lives in editable CSV files under `inst/extdata/lexicon/`: facet terms, synonyms, stop words, qualifier and dish words, the reference-tag map (`descriptor_map.csv`), implied-facet rules (`implied_facets.csv`), food groups (`food_groups.csv`), and match codes. Copy the folder, edit the files, and pass your copy with `fm_lexicon(dir = ...)`. Rows hold everywhere (`scope` "global") or in one country (a three-letter code such as "VNM"); country rows are used only when named, as in `fm_lexicon(scope = "VNM")`.
 
 ## Data policy
 

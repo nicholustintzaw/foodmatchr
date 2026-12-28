@@ -81,7 +81,9 @@ fm_clean <- function(x) {
 #'
 #' @return A data frame with one row per input row: `source`, `code`,
 #'   `name`, `descriptor`, `name_clean` and the columns above. It has class
-#'   `fm_facets`.
+#'   `fm_facets` and the attribute `lexicon_id`, the record of the lexicon
+#'   used (see [fm_lexicon()]); [fm_match()] warns when the two lists were
+#'   read with different lexicons.
 #' @export
 #' @examples
 #' fm_facets(c("Fish, Salmon, grilled", "Salmon (fish)",
@@ -132,6 +134,7 @@ fm_facets <- function(data, code, name, descriptors = NULL,
   out$identity[out$identity == ""] <- NA_character_
   rownames(out) <- NULL
   class(out) <- c("fm_facets", "data.frame")
+  attr(out, "lexicon_id") <- attr(lexicon, "lexicon_id")
   out
 }
 

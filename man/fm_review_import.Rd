@@ -78,6 +78,11 @@ consolidation (the column is in the log only for such workbooks).
 
 Run \code{\link[=fm_review_qc]{fm_review_qc()}} first: it lists the same problems, and more, row by row.
 
+The log column \code{lexicon} is the record of the lexicon the candidates were
+made with ("name | scope | fingerprint", see \code{\link[=fm_lexicon]{fm_lexicon()}}), read from
+the workbook's \code{settings} sheet; it is empty for workbooks exported by an
+older version.
+
 Reviewer names and dates (\code{reviewer}, \code{review_date}, \code{final_reviewer},
 \code{final_date}) are optional and kept as text in any form; they are never
 checked.

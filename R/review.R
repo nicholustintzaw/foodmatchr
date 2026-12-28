@@ -244,6 +244,11 @@ fm_review_export <- function(x, file, query_info = NULL, ref_info = NULL,
 #'
 #' Run [fm_review_qc()] first: it lists the same problems, and more, row by row.
 #'
+#' The log column `lexicon` is the record of the lexicon the candidates were
+#' made with ("name | scope | fingerprint", see [fm_lexicon()]), read from
+#' the workbook's `settings` sheet; it is empty for workbooks exported by an
+#' older version.
+#'
 #' Reviewer names and dates (`reviewer`, `review_date`, `final_reviewer`,
 #' `final_date`) are optional and kept as text in any form; they are never
 #' checked.

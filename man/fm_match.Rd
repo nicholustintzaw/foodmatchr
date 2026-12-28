@@ -47,7 +47,10 @@ the whole reference list. This catches typos. Those rows get
 \code{channel = "string_fallback"}.}
 
 \item{lexicon}{An \code{\link[=fm_lexicon]{fm_lexicon()}} object (needed for qualifier and dish
-words).}
+words). Use the same lexicon that made \code{query} and \code{ref}: a warning is
+given when the records of the three differ (see "Lexicon record" in
+\code{\link[=fm_lexicon]{fm_lexicon()}}), because the same name can then be read differently on
+each side. \code{\link[=fm_run_match]{fm_run_match()}} always uses one lexicon.}
 }
 \value{
 An object of class \code{fm_candidates}, a list with:
@@ -56,7 +59,8 @@ An object of class \code{fm_candidates}, a list with:
 both sides, rank, component scores, the state of every facet and both
 sides' facet values;
 \item \code{no_identity_match}: query items that failed stage (a);
-\item \code{settings}: the arguments used.
+\item \code{settings}: the arguments used, and \code{lexicon}, the record of the
+lexicon used (all three records when they differ).
 }
 }
 \description{

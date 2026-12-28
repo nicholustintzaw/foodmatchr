@@ -40,14 +40,18 @@
 #'   the whole reference list. This catches typos. Those rows get
 #'   `channel = "string_fallback"`.
 #' @param lexicon An [fm_lexicon()] object (needed for qualifier and dish
-#'   words).
+#'   words). Use the same lexicon that made `query` and `ref`: a warning is
+#'   given when the records of the three differ (see "Lexicon record" in
+#'   [fm_lexicon()]), because the same name can then be read differently on
+#'   each side. [fm_run_match()] always uses one lexicon.
 #'
 #' @return An object of class `fm_candidates`, a list with:
 #'   * `candidates`: one row per query x candidate, with codes and names of
 #'     both sides, rank, component scores, the state of every facet and both
 #'     sides' facet values;
 #'   * `no_identity_match`: query items that failed stage (a);
-#'   * `settings`: the arguments used.
+#'   * `settings`: the arguments used, and `lexicon`, the record of the
+#'     lexicon used (all three records when they differ).
 #' @export
 #' @examples
 #' ex <- function(f) read.csv(system.file("extdata", "examples", f,
@@ -73,6 +77,7 @@ fm_match <- function(query, ref, identity_min, form_min = NULL,
   stopifnot(inherits(query, "fm_facets"), inherits(ref, "fm_facets"),
             identity_min >= 0, identity_min <= 1, string_weight >= 0,
             string_weight <= 1)
+  lex_id <- .fm_match_lexicon(query, ref, lexicon)
   query <- .fm_fill_facets(query); ref <- .fm_fill_facets(ref)
 
   # stage (a): identity; stages (b) and (c): facets and filters
@@ -96,7 +101,8 @@ fm_match <- function(query, ref, identity_min, form_min = NULL,
                     sort = sort,
                     identity_band = identity_band,
                     string_weight = string_weight,
-                    string_fallback = string_fallback, n_query = nrow(query),
+                    string_fallback = string_fallback, lexicon = lex_id,
+                    n_query = nrow(query),
                     n_reference = nrow(ref),
                     run_at = format(Sys.time(), "%Y-%m-%d %H:%M"))),
     class = "fm_candidates")
@@ -190,10 +196,29 @@ print.fm_candidates <- function(x, ...) {
       "| other >=", if (is.null(s$other_min)) "rank only" else s$other_min,
       "| drop conflict:", s$drop_conflict, "\n")
   cat("  sorting           :", s$sort, "\n")
+  if (!is.null(s$lexicon)) cat("  lexicon           :", s$lexicon, "\n")
   invisible(x)
 }
 
 # ---- internal ----------------------------------------------------------------
+
+# the lexicon record of a match. The query facets, the reference facets and
+# `lexicon` (qualifier words) should come from one lexicon; when they do not,
+# a warning names them and all three are recorded. Facets without a record
+# (made by hand or by an older version) are not compared.
+.fm_match_lexicon <- function(query, ref, lexicon) {
+  ids <- c(query = attr(query, "lexicon_id"), reference = attr(ref,
+                                                                "lexicon_id"),
+           matching = attr(lexicon, "lexicon_id"))
+  if (!length(ids)) return(NULL)
+  if (length(unique(ids)) == 1) return(unname(ids[1]))
+  rec <- paste0(names(ids), ": ", ids, collapse = "; ")
+  warning("The lists were read with different lexicons (", rec, "). ",
+          "The same name can then be read differently on each side. ",
+          "Pass the same `lexicon` to fm_facets() for both lists and to ",
+          "fm_match(), or use fm_run_match().", call. = FALSE)
+  rec
+}
 
 .fm_glue <- function(t, vocab) {
   if (length(t) < 2) return(t)

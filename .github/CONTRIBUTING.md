@@ -65,9 +65,13 @@ Every change is traceable from an issue to a commit:
   `vignettes/foodmatchr.Rmd`. Its figures are drawn by
   `Rscript data-raw/vignette_figures.R`; do not edit the image files by hand.
 * **Knowledge tables (lexicon):** CSV files in `inst/extdata/lexicon/` (facet
-  terms, synonyms, stop words, descriptor map, implied facets, match codes).
-  Explain each new row in the issue or pull request: where the term comes from
-  and which food culture or data set it serves.
+  terms, synonyms, stop words, qualifier words, descriptor map, implied
+  facets, food groups, match codes). Propose new rows with the **"Lexicon
+  entry"** issue template: the rows with their `source` and `scope`
+  (`global`, or a three-letter ISO 3166-1 alpha-3 country code), example
+  food names, and where the words come from and under which terms they may
+  be shared. See "Contributing to the lexicon" in
+  `vignette("lexicon", package = "foodmatchr")`.
 * **Synthetic examples:** `inst/extdata/examples/`.
 * **Website:** built by `pkgdown` from `_pkgdown.yml`; GitHub Actions publishes
   it on every push to `main`.
