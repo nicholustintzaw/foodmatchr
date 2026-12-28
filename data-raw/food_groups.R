@@ -75,11 +75,8 @@ drop_words <- c(
   "castor", "tung", "jojoba", "kapok", "kapokseed", "tallowtree",
   # group names that would set a facet for any dish ("breakfast cereal")
   "cereal", "pulse",
-  # parser artefacts of plural names (fm_facets() reads "Olives" as "olif");
-  # the natural word is added in `extra` below
-  "olif", "clof", "peache", "vetche", "asse", "molasse", "geese",
-  # "Cow peas" is read as "beef pea" (cow -> beef); cowpea is added below
-  "beef_pea")
+  # "Asses" (live animals)
+  "ass")
 
 # word in two groups -> group kept
 resolve <- c(bean = "pulse", pea = "pulse", maize = "cereal",
@@ -93,15 +90,11 @@ resolve <- c(bean = "pulse", pea = "pulse", maize = "cereal",
              barley = "cereal", cassava = "root_tuber", fruit = "fruit",
              meat = "meat", nut = "nut")
 
-# natural forms of names the parser splits or changes (see drop_words)
-extra <- data.frame(
-  word = c("olive", "clove", "peach", "vetch", "molasses", "goose",
-           "cowpea"),
-  group = c("oilseed", "spice", "fruit", "pulse", "sugar", "meat", "pulse"),
-  fao_item = c("Olives", "Cloves (whole stems); raw",
-               "Peaches and nectarines", "Vetches", "Molasses", "Geese",
-               "Cow peas; dry"),
-  src = c("qcl", "qcl", "qcl", "qcl", "qcl", "qcl", "qcl"))
+# "Cow peas" is read as "cowpea" only when "cowpea" is already a word of the
+# food-group table (two words are joined into a known food word), so the
+# word is added here and the table can be rebuilt from scratch
+extra <- data.frame(word = "cowpea", group = "pulse",
+                    fao_item = "Cow peas; dry", src = "qcl")
 
 read_items <- function(f, code_col) {
   x <- utils::read.csv(file.path(in_dir, f), colClasses = "character",
@@ -131,7 +124,6 @@ items$identity <- fc$identity
 long <- do.call(rbind, lapply(seq_len(nrow(items)), function(i) {
   w <- if (is.na(items$identity[i])) character(0) else
     strsplit(items$identity[i], " ", fixed = TRUE)[[1]]
-  if (identical(items$identity[i], "beef pea")) w <- "beef_pea"
   if (!length(w) || is.na(items$group[i])) return(NULL)
   data.frame(word = w, group = items$group[i], fao_item = items$item[i],
              src = items$src[i])

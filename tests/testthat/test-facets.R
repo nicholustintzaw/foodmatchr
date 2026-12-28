@@ -132,3 +132,47 @@ test_that("a fat level does not block the meat default", {
   expect_identical(f$fat[1], "medium")
   expect_true(grepl("minced", f$identity[2], fixed = TRUE))
 })
+
+# ---- plurals and two-word foods (#48) ----------------------------------------
+
+test_that("plural rule keeps -ve, -ch, -sh, -x and -ss words whole", {
+  expect_identical(
+    .fm_singular(c("olives", "cloves", "chives", "peaches", "vetches",
+                   "radishes", "boxes", "glasses", "tomatoes", "cherries",
+                   "lentils", "asparagus", "couscous")),
+    c("olive", "clove", "chive", "peach", "vetch", "radish", "box", "glass",
+      "tomato", "cherry", "lentil", "asparagus", "couscous"))
+})
+
+test_that("irregular plurals and words that only look plural", {
+  expect_identical(
+    .fm_singular(c("leaves", "loaves", "halves", "calves", "geese",
+                   "quiches", "molasses", "species")),
+    c("leaf", "loaf", "half", "calf", "goose", "quiche", "molasses",
+      "species"))
+})
+
+test_that("two words that form a known food word are joined", {
+  f <- fm_facets(c("Cow peas, dry", "Cowpeas", "Chick peas", "Pea nuts"))
+  expect_identical(f$identity, c("cowpea", "cowpea", "chickpea", "peanut"))
+  expect_identical(f$food_group, c("pulse", "pulse", "pulse", "oilseed"))
+  # "cow" alone is still beef, and "cow milk" stays milk
+  expect_identical(fm_facets(c("Cow meat", "Cow milk"))$identity,
+                   c("beef meat", "cow milk"))
+  expect_identical(.fm_join_foods(c("cow", "pea"), data.frame(word = "x")),
+                   c("cow", "pea"))
+  expect_identical(.fm_join_foods("pea", data.frame(word = "pea")), "pea")
+})
+
+test_that("the words of a joined food word still trigger implied facets", {
+  f <- fm_facets(c("Hemp seeds", "Melon seeds", "Cow peas, dried"))
+  expect_identical(f$identity, c("hempseed", "melonseed", "cowpea"))
+  expect_identical(f$physical, rep("whole", 3))
+  # cowpea is a pulse, not processed meat
+  expect_true(is.na(f$processing[3]))
+  expect_identical(.fm_join_parts(c("hemp", "seed", "oil"),
+                                  data.frame(word = "hempseed")),
+                   c("hemp", "seed"))
+  expect_identical(.fm_join_parts("seed", data.frame(word = "seed")),
+                   character(0))
+})

@@ -29,7 +29,11 @@ fm_clean <- function(x) {
 #' Facet columns (`NA` = not stated in the name):
 #'
 #' - `identity`: main-food tokens (commodity, species, variety);
-#'   example `"beef meat"`.
+#'   example `"beef meat"`. Words are made singular ("peaches" -> peach,
+#'   "olives" -> olive, "leaves" -> leaf), and two neighbouring words that
+#'   together are a word of the lexicon's `food_groups` table are joined
+#'   ("Cow peas" -> cowpea, "Chick peas" -> chickpea) before synonyms are
+#'   applied.
 #' - `identity_qualifier`: identity tokens that appeared only in brackets;
 #'   example `"fish"` from "Salmon (fish)".
 #' - `part`: part of plant or animal; example `"leaf"`, `"yolk"`.
@@ -260,10 +264,51 @@ fm_facets <- function(data, code, name, descriptors = NULL,
 
 
 .fm_singular <- function(w) {
-  w <- sub("ies$", "y", w)
-  w <- sub("(tomato|potato|mango)es$", "\\1", w)
-  w <- sub("ves$", "f", w)                              # leaves -> leaf
-  ifelse(nchar(w) > 3 & grepl("[^su]s$", w), sub("s$", "", w), w)
+  irr <- match(w, names(.fm_plural_words))
+  done <- !is.na(irr)
+  w[done] <- .fm_plural_words[irr[done]]
+  x <- w[!done]
+  x <- sub("ies$", "y", x)
+  x <- sub("(tomato|potato|mango)es$", "\\1", x)
+  x <- sub("(ch|sh|x|ss)es$", "\\1", x)                 # peaches -> peach
+  x <- sub("ves$", "ve", x)                             # olives -> olive
+  w[!done] <- ifelse(nchar(x) > 3 & grepl("[^su]s$", x), sub("s$", "", x), x)
+  w
+}
+
+# plurals the rules above would get wrong, and words that look plural but
+# are not
+.fm_plural_words <- c(
+  leaves = "leaf", loaves = "loaf", halves = "half", calves = "calf",
+  shelves = "shelf", knives = "knife", geese = "goose",
+  quiches = "quiche", brioches = "brioche", ceviches = "ceviche",
+  molasses = "molasses", species = "species")
+
+# two neighbouring words that together are a food word of the lexicon's
+# food-group table are joined: "cow pea" -> "cowpea", "chick pea" ->
+# "chickpea". This runs before synonyms, so "cow" is not read as beef.
+.fm_join_foods <- function(tok, groups) {
+  if (length(tok) < 2 || !NROW(groups)) return(tok)
+  out <- character(0)
+  i <- 1L
+  while (i <= length(tok)) {
+    two <- if (i < length(tok)) paste0(tok[i], tok[i + 1L]) else NA
+    if (!is.na(two) && two %in% groups$word) {
+      out <- c(out, two)
+      i <- i + 2L
+    } else {
+      out <- c(out, tok[i])
+      i <- i + 1L
+    }
+  }
+  out
+}
+
+# the words that .fm_join_foods() joins ("hemp", "seed" for "hempseed")
+.fm_join_parts <- function(w, groups) {
+  if (length(w) < 2 || !NROW(groups)) return(character(0))
+  i <- which(paste0(w[-length(w)], w[-1]) %in% groups$word)
+  unique(c(w[i], w[i + 1L]))
 }
 
 .fm_tokens <- function(s, lexicon) {
@@ -271,7 +316,7 @@ fm_facets <- function(data, code, name, descriptors = NULL,
   tok <- strsplit(trimws(s), " +")[[1]]
   tok <- tok[nchar(tok) > 1 & !tok %in% stop_w]
   if (!length(tok)) return(character(0))
-  tok <- .fm_singular(tok)
+  tok <- .fm_join_foods(.fm_singular(tok), lexicon$food_groups)
   syn <- lexicon$synonyms[lexicon$synonyms$context == "", ]
   hit <- match(tok, syn$variant)
   tok[!is.na(hit)] <- syn$canonical[hit[!is.na(hit)]]
@@ -300,9 +345,12 @@ print.fm_facets <- function(x, ...) {
   tok <- .fm_tokens(s, lexicon)
   facets <- .fm_dairy_whole(tok, facets)
   tok <- .fm_context_synonyms(tok, lexicon)
-  # facets implied by identity words (meat -> unprocessed, seeds -> whole, ...)
-  imp <- .fm_implied(tok, facets, lexicon,
-                     words = .fm_singular(strsplit(trimws(s), " +")[[1]]))
+  # facets implied by identity words (meat -> unprocessed, seeds -> whole, ...);
+  # the two words of a joined food word trigger too ("hemp seed" ->
+  # "hempseed" keeps the rule of "seed")
+  words <- .fm_singular(strsplit(trimws(s), " +")[[1]])
+  imp <- .fm_implied(unique(c(tok, .fm_join_parts(words, lexicon$food_groups))),
+                     facets, lexicon, words = words)
   list(identity = tok, qualifier = .fm_bracket_qualifiers(raw, tok, lexicon),
        facets = imp$facets, implied = imp$implied)
 }
