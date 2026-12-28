@@ -111,6 +111,7 @@ attr(lex, "lexicon_id")
 fm_lexicon(scope = c("LAO", "THA"))
 }
 \seealso{
-\code{vignette("lexicon", package = "foodmatchr")} for adding entries
+\code{\link[=fm_lexicon_scopes]{fm_lexicon_scopes()}} for the scopes of a lexicon and country
+codes; \code{vignette("lexicon", package = "foodmatchr")} for adding entries
 to a project copy and checking that they help.
 }

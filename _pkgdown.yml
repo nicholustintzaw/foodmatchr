@@ -50,6 +50,7 @@ reference:
     desc: The same parser and lexicon on both lists.
     contents:
       - fm_lexicon
+      - fm_lexicon_scopes
       - fm_clean
       - fm_facets
 

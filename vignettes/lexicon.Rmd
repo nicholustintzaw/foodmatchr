@@ -193,6 +193,15 @@ country's code in `scope`, and `fm_lexicon()` uses them only when you ask:
   Laos, when the names are known to mean the same food there. The borrowing
   is your choice and is recorded.
 
+To see which scopes a lexicon holds, use `fm_lexicon_scopes()`. Its help
+page, `?fm_lexicon_scopes`, explains the codes, lists examples (BGD, ETH,
+IND, KEN, LAO, MMR, NGA, THA, VNM, ...) and links to the full UN and ISO code
+lists.
+
+```{r scopes-list}
+kable(fm_lexicon_scopes(my_lex), caption = "Scopes in the project copy")
+```
+
 ```{r scope, message = TRUE}
 lx_global <- fm_lexicon(dir = my_lex)   # the "bhindi" row is left out
 "bhindi" %in% lx_global$synonyms$variant
@@ -282,7 +291,7 @@ to fix.
 # What the shipped lexicon covers
 
 ```{r coverage}
-attr(lx, "scopes")
+kable(fm_lexicon_scopes(), caption = "Scopes in the shipped lexicon")
 ```
 
 All shipped rows are `global`: general vocabulary from the projects the

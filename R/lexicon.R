@@ -83,7 +83,8 @@
 #'   each with the columns `source` and `scope`, holding only the rows in
 #'   scope. Attributes: `lexicon_id` (the record above) and `scopes` (rows
 #'   per scope in the folder, used or not).
-#' @seealso `vignette("lexicon", package = "foodmatchr")` for adding entries
+#' @seealso [fm_lexicon_scopes()] for the scopes of a lexicon and country
+#'   codes; `vignette("lexicon", package = "foodmatchr")` for adding entries
 #'   to a project copy and checking that they help.
 #' @export
 #' @examples
@@ -96,6 +97,27 @@ fm_lexicon <- function(dir = NULL, scope = NULL) {
   scope <- .fm_scope_arg(scope)
   shipped <- system.file("extdata", "lexicon", package = "foodmatchr")
   if (is.null(dir)) dir <- shipped
+  out <- .fm_lexicon_read(dir)
+  scopes <- .fm_scope_counts(out)
+  out <- .fm_lexicon_in_scope(out, scope, scopes)
+  # implied-facet rules name a word or a food group (folders made before
+  # version 0.0.0.9015 have no `group` column)
+  if (!"group" %in% names(out$implied_facets))
+    out$implied_facets$group <- rep(NA_character_, nrow(out$implied_facets))
+  out$descriptor_map$key <- tolower(gsub("\\s+", " ",
+                                         trimws(out$descriptor_map$descriptor)))
+  out$facet_terms$term <- tolower(trimws(out$facet_terms$term))
+  out$facet_terms$keep_in_identity <-
+    as.logical(out$facet_terms$keep_in_identity)
+  # longest terms first so "boiled drained" wins over "boiled"
+  out$facet_terms <- out$facet_terms[order(-nchar(out$facet_terms$term)), ]
+  out$synonyms$context[is.na(out$synonyms$context)] <- ""
+  structure(out, class = c("fm_lexicon", "list"), scopes = scopes,
+            lexicon_id = .fm_lexicon_id(dir, shipped, scope))
+}
+
+# all tables of a lexicon folder, every row, with the provenance columns
+.fm_lexicon_read <- function(dir) {
   files <- c(facet_terms = "facet_terms.csv", synonyms = "synonyms.csv",
              stopwords = "stopwords.csv",
              qualifier_words = "qualifier_words.csv")
@@ -115,23 +137,95 @@ fm_lexicon <- function(dir = NULL, scope = NULL) {
                       na.strings = "")
     } else .fm_lexicon_optional[[nm]]$empty
   }
-  out <- lapply(out, .fm_lexicon_provenance)
-  scopes <- .fm_scope_counts(out)
-  out <- .fm_lexicon_in_scope(out, scope, scopes)
-  # implied-facet rules name a word or a food group (folders made before
-  # version 0.0.0.9015 have no `group` column)
-  if (!"group" %in% names(out$implied_facets))
-    out$implied_facets$group <- rep(NA_character_, nrow(out$implied_facets))
-  out$descriptor_map$key <- tolower(gsub("\\s+", " ",
-                                         trimws(out$descriptor_map$descriptor)))
-  out$facet_terms$term <- tolower(trimws(out$facet_terms$term))
-  out$facet_terms$keep_in_identity <-
-    as.logical(out$facet_terms$keep_in_identity)
-  # longest terms first so "boiled drained" wins over "boiled"
-  out$facet_terms <- out$facet_terms[order(-nchar(out$facet_terms$term)), ]
-  out$synonyms$context[is.na(out$synonyms$context)] <- ""
-  structure(out, class = c("fm_lexicon", "list"), scopes = scopes,
-            lexicon_id = .fm_lexicon_id(dir, shipped, scope))
+  lapply(out, .fm_lexicon_provenance)
+}
+
+#' Scopes available in a lexicon
+#'
+#' Lists the scopes of a lexicon folder and how many rows each has, so you
+#' can see which countries have their own entries before choosing `scope` in
+#' [fm_lexicon()].
+#'
+#' @section What a scope is:
+#' Every lexicon row has a `scope`:
+#' * `"global"`: the entry holds everywhere. Global rows are **always** used.
+#' * a **three-letter country code** (ISO 3166-1 alpha-3): the entry holds
+#'   only in that country. These rows are used only when the country is
+#'   named, for example `fm_lexicon(scope = "VNM")`. Several codes can be
+#'   named, to borrow a neighbouring country's rows as a proxy:
+#'   `fm_lexicon(scope = c("LAO", "THA"))` for a list from Laos.
+#'
+#' The lexicon shipped with the package has global rows only. Country rows
+#' come from a project copy of the lexicon (see
+#' `vignette("lexicon", package = "foodmatchr")`).
+#'
+#' @section Finding a country's code:
+#' The codes are the ISO 3166-1 alpha-3 codes, also used by the United
+#' Nations (M49 standard), the World Bank and most survey programmes. Some
+#' examples:
+#'
+#' | Code | Country |
+#' |---|---|
+#' | BGD | Bangladesh |
+#' | ETH | Ethiopia |
+#' | GHA | Ghana |
+#' | IND | India |
+#' | KEN | Kenya |
+#' | KHM | Cambodia |
+#' | LAO | Lao People's Democratic Republic |
+#' | MMR | Myanmar |
+#' | MOZ | Mozambique |
+#' | MWI | Malawi |
+#' | NGA | Nigeria |
+#' | NPL | Nepal |
+#' | PAK | Pakistan |
+#' | THA | Thailand |
+#' | TZA | United Republic of Tanzania |
+#' | VNM | Viet Nam |
+#'
+#' The full list is in the UN Statistics Division's M49 table
+#' (<https://unstats.un.org/unsd/methodology/m49/>, column
+#' "ISO-alpha3 Code") and on the ISO Online Browsing Platform
+#' (<https://www.iso.org/obp/ui/#search>). foodmatchr checks that a code has
+#' three letters, not that it is an existing country, so check the spelling.
+#'
+#' @param dir Folder holding the lexicon CSV files; `NULL` (default) for the
+#'   tables shipped with the package.
+#' @return A data frame with one row per scope, global first:
+#'   * `scope`: `"global"` or the country code;
+#'   * `rows`: number of rows with that scope, over all tables;
+#'   * `tables`: the tables holding them, with their row counts;
+#'   * `used`: `"always"` for global, `"when named in scope"` for a
+#'     three-letter code, and `"never: not a three-letter code"` for any
+#'     other value (fix it in the CSV file).
+#' @seealso [fm_lexicon()] to load a lexicon with a scope.
+#' @export
+#' @examples
+#' fm_lexicon_scopes()
+#'
+#' # a project copy with one Indian synonym
+#' my_lex <- file.path(tempdir(), "my_lexicon_scopes")
+#' dir.create(my_lex, showWarnings = FALSE)
+#' invisible(file.copy(list.files(system.file("extdata", "lexicon",
+#'                                            package = "foodmatchr"),
+#'                                full.names = TRUE), my_lex))
+#' cat("bhindi,okra,,example list 2026,IND\n",
+#'     file = file.path(my_lex, "synonyms.csv"), append = TRUE)
+#' fm_lexicon_scopes(my_lex)
+fm_lexicon_scopes <- function(dir = NULL) {
+  if (is.null(dir)) dir <- system.file("extdata", "lexicon",
+                                       package = "foodmatchr")
+  tabs <- .fm_lexicon_read(dir)
+  n <- .fm_scope_counts(tabs)
+  where <- vapply(names(n), function(s) {
+    k <- vapply(tabs, function(t) sum(t$scope == s), 1L)
+    toString(paste0(names(k)[k > 0], " (", k[k > 0], ")"))
+  }, "")
+  used <- rep("never: not a three-letter code", length(n))
+  used[grepl("^[A-Z]{3}$", names(n))] <- "when named in scope"
+  used[names(n) == "global"] <- "always"
+  data.frame(scope = names(n), rows = unname(n), tables = unname(where),
+             used = used, stringsAsFactors = FALSE)
 }
 
 # ---- scope and lexicon record ------------------------------------------------
@@ -165,7 +259,8 @@ fm_lexicon <- function(dir = NULL, scope = NULL) {
   if (length(left))
     message("fm_lexicon(): ", sum(left), " country rows not used (",
             paste0(names(left), ": ", left, collapse = ", "),
-            "). Add their codes to `scope` to use them.")
+            "). Add their codes to `scope` to use them; see ",
+            "fm_lexicon_scopes().")
   odd <- names(left)[!grepl("^[A-Z]{3}$", names(left))]
   if (length(odd))
     message("fm_lexicon(): scope values that are not three-letter country ",

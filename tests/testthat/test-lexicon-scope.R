@@ -153,3 +153,24 @@ test_that("the review workbook and the decision log keep the record", {
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   expect_true(all(is.na(suppressMessages(fm_review_import(f))$log$lexicon)))
 })
+
+test_that("fm_lexicon_scopes() lists the scopes and where they are used", {
+  s <- fm_lexicon_scopes()
+  expect_named(s, c("scope", "rows", "tables", "used"))
+  expect_identical(s$scope, "global")
+  expect_identical(s$used, "always")
+  expect_identical(s$rows, sum(attr(fm_lexicon(), "scopes")))
+
+  d <- scoped_copy()
+  syn <- utils::read.csv(file.path(d, "synonyms.csv"),
+                         stringsAsFactors = FALSE, na.strings = "")
+  syn$scope[syn$variant == "kolo"] <- "Ethiopia"
+  utils::write.csv(syn, file.path(d, "synonyms.csv"), row.names = FALSE,
+                   na = "")
+  s <- fm_lexicon_scopes(d)
+  expect_identical(s$scope[1], "global")
+  expect_identical(s$used[s$scope == "IND"], "when named in scope")
+  expect_identical(s$tables[s$scope == "THA"], "synonyms (1)")
+  expect_identical(s$used[s$scope == "ETHIOPIA"],
+                   "never: not a three-letter code")
+})
