@@ -4,19 +4,25 @@
 \alias{fm_lexicon}
 \title{Load the matching lexicon (knowledge tables)}
 \usage{
-fm_lexicon(dir = NULL)
+fm_lexicon(dir = NULL, scope = NULL)
 }
 \arguments{
 \item{dir}{Folder holding the CSV files. \code{NULL} (default) uses the tables
 shipped with the package. To customise, copy the shipped folder
 (\code{system.file("extdata", "lexicon", package = "foodmatchr")}), edit the
 files and point \code{dir} at your copy.}
+
+\item{scope}{\code{NULL} (default) for the global rows only, or one or more
+three-letter country codes (ISO 3166-1 alpha-3, for example \code{"VNM"} or
+\code{c("LAO", "THA")}) whose rows are used as well as the global rows.}
 }
 \value{
 A named list of data frames: \code{facet_terms}, \code{synonyms},
 \code{stopwords}, \code{qualifier_words}, \code{descriptor_map}, \code{implied_facets},
 \code{food_groups} (the last three are empty when their files are missing),
-each with the columns \code{source} and \code{scope}.
+each with the columns \code{source} and \code{scope}, holding only the rows in
+scope. Attributes: \code{lexicon_id} (the record above) and \code{scopes} (rows
+per scope in the folder, used or not).
 }
 \description{
 The lexicon is a set of plain CSV tables, so domain knowledge can be
@@ -60,10 +66,34 @@ Every table also has two provenance columns:
 year). Most shipped entries are "foodmatchr authors, project
 experience (reviewed)"; a public citation replaces this when one is
 found. Most \code{food_groups} words cite the FAOSTAT item lists.
-\item \code{scope}: where the entry holds: \code{"global"}, or a region or ISO country
-code for an entry that only holds locally. For now \code{scope} is recorded
-only; all entries are used whatever their scope.
+\item \code{scope}: where the entry holds: \code{"global"} (everywhere), or the
+three-letter ISO 3166-1 alpha-3 code of the one country where it holds
+(\code{"VNM"}, \code{"ETH"}). An empty scope means \code{"global"}.
 }
+}
+\section{Scope}{
+
+By default only the \code{"global"} rows are used. Rows tagged with a country
+are used only when that country is named in \code{scope}, so a local name from
+one country never reaches a match in another by accident. The global rows
+are always used. \code{scope} takes several codes, which lets you borrow the
+rows of a neighbouring country as a proxy: a Lao list with Thai rows is
+\code{scope = c("LAO", "THA")}. A message tells you how many country rows were
+left out. The shipped tables have global rows only; country rows come from
+a project copy (see \code{vignette("lexicon", package = "foodmatchr")}).
+}
+
+\section{Lexicon record}{
+
+Each lexicon carries a short record, \code{"name | scope | fingerprint"}, for
+example \code{"shipped 0.0.0.9016 | scope: global | 1a2b3c4d"} or
+\code{"project copy: my_lexicon | scope: global, VNM | 5e6f7a8b"}. The name is
+the package version or the folder name (never the full path). The
+fingerprint is a checksum of the CSV contents, so two copies with the same
+folder name but different entries can be told apart. \code{\link[=fm_facets]{fm_facets()}} and
+\code{\link[=fm_match]{fm_match()}} keep this record, the review workbook shows it in its
+\code{settings} sheet and \code{\link[=fm_review_import]{fm_review_import()}} writes it to the decision log
+(column \code{lexicon}). Get it with \code{attr(lex, "lexicon_id")}.
 
 Entries shipped with the package are general food vocabulary with a
 source whose terms allow it. Names that come from a project's own food
@@ -72,9 +102,13 @@ in the package. Lexicon folders without \code{source} / \code{scope} (made with 
 earlier version) are read as before: \code{source} is empty and \code{scope} is
 \code{"global"}.
 }
+
 \examples{
 lex <- fm_lexicon()
 head(lex$facet_terms)
+attr(lex, "lexicon_id")
+# global rows plus the rows of two countries (none in the shipped tables)
+fm_lexicon(scope = c("LAO", "THA"))
 }
 \seealso{
 \code{vignette("lexicon", package = "foodmatchr")} for adding entries

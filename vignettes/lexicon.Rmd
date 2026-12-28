@@ -92,8 +92,11 @@ Every table has two more columns:
   year. Most shipped entries so far are
   "foodmatchr authors, project experience (reviewed)"; most food-group
   words cite the FAOSTAT item lists;
-* `scope`: where the entry holds: `global`, or a region or country code. For
-  now the scope is recorded only; every entry is used whatever its scope.
+* `scope`: where the entry holds: `global` (everywhere), or the three-letter
+  code of the one country where it holds (ISO 3166-1 alpha-3: `VNM`, `ETH`,
+  `IND`). Only global rows are used unless you name the country; see
+  [Scope](#scope-entries-for-one-country) below. Every shipped entry is
+  global.
 
 ```{r syn-head}
 kable(head(lx$synonyms, 4), caption = "First rows of the synonym table")
@@ -149,10 +152,10 @@ synonym row is added in R:
 syn <- read.csv(file.path(my_lex, "synonyms.csv"), colClasses = "character")
 syn <- rbind(syn, data.frame(
   variant = "bhindi", canonical = "okra", context = "",
-  source = "Example project food list, 2026", scope = "IN"
+  source = "Example project food list, 2026", scope = "IND"
 ))
 write.csv(syn, file.path(my_lex, "synonyms.csv"), row.names = FALSE)
-lx_new <- fm_lexicon(dir = my_lex)
+lx_new <- fm_lexicon(dir = my_lex, scope = "IND")
 fq_new <- fm_facets(query, code = "code", name = "name", lexicon = lx_new)
 kable(data.frame(name = fq$name, before = fq$identity,
                  after = fq_new$identity),
@@ -166,9 +169,52 @@ Rules for a new row:
 * **A synonym is one word for one word.** Several words in a row are not read
   as one variant; check the result with `fm_facets()`.
 * **Fill `source` and `scope`.** `source` says where the entry comes from (a
-  food list, a published table, a reviewer); `scope` says where it holds.
+  food list, a published table, a reviewer); `scope` says where it holds:
+  `global`, or one three-letter country code. "Bhindi" is a Hindi name, so
+  the row above has `scope = "IND"`, and the copy is loaded with
+  `scope = "IND"`.
 * **Pass the same lexicon everywhere**: `fm_facets(..., lexicon = )`,
   `fm_match(..., lexicon = )` or `fm_run_match(..., lexicon = )`.
+  `fm_run_match()` does this for you; `fm_match()` warns when the two lists
+  were read with different lexicons.
+
+# Scope: entries for one country
+
+Some names hold only in one country. "Biscuit" is a cookie in the United
+Kingdom and a soft bread roll in the United States; a local name from one
+country may mean another food, or nothing, elsewhere. Such rows carry the
+country's code in `scope`, and `fm_lexicon()` uses them only when you ask:
+
+* **No `scope` (default):** only the `global` rows. A message says how many
+  country rows were left out.
+* **`scope = "IND"`:** the global rows **plus** the rows for India.
+* **Several codes:** `scope = c("LAO", "THA")`. Use this to borrow the rows of
+  a neighbouring country as a proxy, for example Thai names for a list from
+  Laos, when the names are known to mean the same food there. The borrowing
+  is your choice and is recorded.
+
+```{r scope, message = TRUE}
+lx_global <- fm_lexicon(dir = my_lex)   # the "bhindi" row is left out
+"bhindi" %in% lx_global$synonyms$variant
+"bhindi" %in% lx_new$synonyms$variant   # loaded with scope = "IND"
+```
+
+Country rows are never used by default, so a local name from one country
+cannot reach a match in another country by accident. A missing candidate is
+easy to see in review; a plausible wrong one is not.
+
+**The lexicon record.** Every lexicon carries a short record of what was
+used: its name (the package version, or the folder name of a project copy),
+its scope and a fingerprint, a checksum of the CSV contents.
+
+```{r record}
+attr(lx_new, "lexicon_id")
+```
+
+`fm_facets()` and `fm_match()` keep this record, the review workbook shows it
+in its `settings` sheet, and `fm_review_import()` writes it to the decision
+log (column `lexicon`), so each decision can be traced to the lexicon that
+proposed its candidates.
 
 # Checking an addition
 
@@ -204,7 +250,7 @@ spinach" reads as spinach:
 stp <- read.csv(file.path(my_lex, "stopwords.csv"), colClasses = "character")
 stp <- rbind(stp, data.frame(word = "water", source = "test", scope = "global"))
 write.csv(stp, file.path(my_lex, "stopwords.csv"), row.names = FALSE)
-lx_risky <- fm_lexicon(dir = my_lex)
+lx_risky <- fm_lexicon(dir = my_lex, scope = "IND")
 kable(compare(lx_new, lx_risky),
       caption = "Top candidate: after a risky stop word")
 ```
@@ -233,9 +279,40 @@ to fix.
   names, dishes, survey-specific spellings. Give them your own `source` and a
   `scope`. A food list that is not public stays out of the package.
 
-To propose an entry for the shipped lexicon, open an issue on the
-[package repository](https://github.com/nicholustintzaw/foodmatchr/issues)
-with the rows, their source and the matches they change.
+# What the shipped lexicon covers
+
+```{r coverage}
+attr(lx, "scopes")
+```
+
+All shipped rows are `global`: general vocabulary from the projects the
+package was built on, and food-group words from the FAOSTAT item lists. There
+are **no country rows yet**. The lexicon is not complete. It is likely to miss
+local food names, dishes and spellings, especially for foods of Asia and
+Africa, and some entries may need correction. Check the identities that
+`fm_facets()` gives for your own lists, and expect to add entries in a
+project copy.
+
+# Contributing to the lexicon
+
+The lexicon improves as users share what they add. To propose entries for
+the shipped lexicon:
+
+1. Add them to your project copy first and check them as in
+   [Checking an addition](#checking-an-addition): correct matches go up and
+   nothing correct becomes wrong.
+2. Open a **"Lexicon entry"** issue on the
+   [package repository](https://github.com/nicholustintzaw/foodmatchr/issues/new/choose).
+   Give the rows as they appear in the CSV file, with `source` and `scope`,
+   an example food name for each, and the matches the rows changed.
+3. Give a source that others can check: a published food composition table,
+   a dictionary, a public food list. Say under which terms it can be shared.
+   Entries known only from one project's food list need the agreement of that
+   project's data owner before they are shared, and are best kept with their
+   country `scope`.
+
+Never paste real project records into an issue: only the food words and
+their source.
 
 Lexicon folders made with earlier versions of the package, without `source`
 and `scope`, are read as before: `source` is empty and `scope` is `global`.

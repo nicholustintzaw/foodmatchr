@@ -32,7 +32,9 @@ facet information outside the name, for example the Intake \code{tag1} /
 \value{
 A data frame with one row per input row: \code{source}, \code{code},
 \code{name}, \code{descriptor}, \code{name_clean} and the columns above. It has class
-\code{fm_facets}.
+\code{fm_facets} and the attribute \code{lexicon_id}, the record of the lexicon
+used (see \code{\link[=fm_lexicon]{fm_lexicon()}}); \code{\link[=fm_match]{fm_match()}} warns when the two lists were
+read with different lexicons.
 }
 \description{
 Applies \strong{the same parser and the same lexicon} to any food list: the

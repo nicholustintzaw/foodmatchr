@@ -146,6 +146,7 @@
     final_reviewer = new$final_reviewer, final_date = new$final_date,
     round = as.character(new$round),
     reference_version = reference_version,
+    lexicon = .fm_setting_or_na(file, "lexicon"),
     imported_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
     source_file = basename(file), stringsAsFactors = FALSE)
   if (!copied) return(log)
