@@ -1,3 +1,17 @@
+# foodmatchr 0.0.0.9017
+
+## 2026-12-27: parser fixes for plurals and two-word foods (#48)
+
+* Plural rule: names ending in "-ves" now keep the "e" ("Olives" -> olive, "Cloves" -> clove, "Chives" -> chive), with a short list for "-f" (leaf, loaf, half, calf, shelf, knife); "-ches", "-shes", "-xes" and "-sses" lose "es" ("Peaches" -> peach, "Vetches" -> vetch, "Radishes" -> radish, "Fishes" -> fish, "Mosses" -> moss). "Geese" -> goose; "molasses" and "species" stay as they are; quiche, brioche and ceviche keep their "e". Before, these were read as "olif", "peache", "geese", "molasse" and similar, and could not match their singular forms.
+
+* Two neighbouring words that together are a word of the `food_groups` table are joined before synonyms are applied: "Cow peas" -> cowpea (a pulse; before it was read as "beef pea", a processed meat when dried), "Chick peas" -> chickpea, "Egg plant" -> eggplant (before grouped as egg), "Grape fruit" -> grapefruit, "Hemp seeds" -> hempseed. The two words still trigger implied facets, so "Hemp seeds" keeps `physical = whole`.
+
+* `food_groups.csv` is rebuilt with `data-raw/food_groups.R`: the workarounds for the old parser are removed; olive, clove, peach, vetch, molasses and goose now come from the FAO names directly. "cottonseed" is now in the group oilseed (FAO "Cotton seed"), following the script's rule for words in two groups.
+
+* On the example data, facets, candidates, scores and review sheets are identical to version 0.0.0.9016 apart from the lexicon fingerprint. On larger lists a few names change, all of the kinds above.
+
+* The version is raised to 0.0.0.9017.
+
 # foodmatchr 0.0.0.9016
 
 ## 2026-12-27: lexicon scope and lexicon record (#41)

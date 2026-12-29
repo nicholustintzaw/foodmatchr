@@ -45,7 +45,11 @@ identically, so their facets can be compared one by one.
 Facet columns (\code{NA} = not stated in the name):
 \itemize{
 \item \code{identity}: main-food tokens (commodity, species, variety);
-example \code{"beef meat"}.
+example \code{"beef meat"}. Words are made singular ("peaches" -> peach,
+"olives" -> olive, "leaves" -> leaf), and two neighbouring words that
+together are a word of the lexicon's \code{food_groups} table are joined
+("Cow peas" -> cowpea, "Chick peas" -> chickpea) before synonyms are
+applied.
 \item \code{identity_qualifier}: identity tokens that appeared only in brackets;
 example \code{"fish"} from "Salmon (fish)".
 \item \code{part}: part of plant or animal; example \code{"leaf"}, \code{"yolk"}.
