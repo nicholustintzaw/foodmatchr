@@ -51,6 +51,8 @@ reference:
     contents:
       - fm_lexicon
       - fm_lexicon_scopes
+      - fm_lexicon_harvest
+      - fm_lexicon_evaluate
       - fm_clean
       - fm_facets
 
