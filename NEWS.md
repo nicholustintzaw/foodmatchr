@@ -1,3 +1,17 @@
+# foodmatchr 0.0.0.9018
+
+## 2026-12-30: harvest lexicon entries from decisions and test them (#42)
+
+* New function `fm_lexicon_harvest()`: reads reviewed decisions (a decision log or current decisions) and lists suggested lexicon entries: `synonym` rows (a decided pair whose names differ by one word, such as "bhindi" -> okra), `multi_word` rows (names that differ by more than one word, decided by hand) and `unknown_word` rows (words of decided names that no reference name has). Each row has the number of items, match codes, example names and a note; rows marked CAUTION (the word is itself a food of the reference list) or CONFLICT (one word, two meanings) need a close look. Nothing is written to a lexicon; empty `keep`, `source` and `scope` columns are for the reviewer. With `file`, the rows are written to a workbook with an instructions sheet.
+
+* New function `fm_lexicon_evaluate()`: matches a list whose answers are known (reviewed decisions) with a current and a new lexicon and gives each item a status: GAINED, LOST, NEW WRONG CANDIDATE, correct in both or wrong in both. The verdict is REVIEW FIRST when any item is lost or has a new wrong candidate, ADOPT when items are gained and none lost, and NO CHANGE otherwise. With `file`, the report is written to a workbook with the statuses coloured.
+
+* The article "Developing the lexicon" has a new section "Harvesting entries from decisions and testing them", with two synthetic countries: entries harvested from one country and tested on the other, where one entry ("saag" -> spinach) holds in the first but not in the second.
+
+* Existing functions and results are unchanged.
+
+* The version is raised to 0.0.0.9018.
+
 # foodmatchr 0.0.0.9017
 
 ## 2026-12-27: parser fixes for plurals and two-word foods (#48)

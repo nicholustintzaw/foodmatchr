@@ -276,7 +276,147 @@ write.csv(stp[stp$word != "water", ], file.path(my_lex, "stopwords.csv"),
 **Keep an addition only if** correct matches go up and nothing that was
 correct becomes wrong. With a real list, run the comparison on items whose
 match is already known (reviewed decisions), not only on the item you meant
-to fix.
+to fix. `fm_lexicon_evaluate()` does this; see the next section.
+</div>
+
+# Harvesting entries from decisions and testing them
+
+Reviewers already find the missing words: each time they match "Bhindi" to
+"Okra" by hand, the decision log records it. When you match several countries
+or survey rounds, `fm_lexicon_harvest()` turns those decisions into suggested
+lexicon entries, so that the next list needs less manual work.
+`fm_lexicon_evaluate()` then tests the entries on a list that was **not** used
+to find them. This is optional: a single list matched once does not need it.
+
+The example has a reference list and two synthetic countries. Country A has
+been reviewed; its decisions give the entries. Country B has been reviewed as
+well; its decisions are the answers for the test.
+
+```{r harvest-data}
+ref2 <- data.frame(
+  code = paste0("R", 1:8),
+  name = c("Okra, boiled", "Okra, fried", "Fenugreek leaves, raw",
+           "Spinach, boiled", "Saag, boiled", "Rice, white, boiled",
+           "Taro leaves, boiled", "Colocasia, boiled")
+)
+dec_a <- data.frame(
+  query_code = paste0("A", 1:6),
+  query_name = c("Bhindi, boiled", "Bhindi, fried", "Methi leaves, raw",
+                 "Saag, cooked", "Chawal, boiled", "Kachu, boiled"),
+  ref_code = c("R1", "R2", "R3", "R4", "R6", NA),
+  ref_name = c("Okra, boiled", "Okra, fried", "Fenugreek leaves, raw",
+               "Spinach, boiled", "Rice, white, boiled", NA),
+  match_code = c(1, 1, 1, 2, 1, 9)
+)
+```
+
+In a real project, `decisions` is the decision log written by
+`fm_review_import()` or `fm_review_consolidate()` (a data frame or the CSV
+path); only each item's latest decision is used.
+
+## Harvest
+
+```{r harvest}
+h <- fm_lexicon_harvest(dec_a, fm_facets(ref2, code = "code", name = "name"))
+kable(h[, c("type", "word", "canonical", "n_items", "match_codes", "note")],
+      caption = "Suggested entries from the decisions of country A")
+```
+
+Three types of row are returned:
+
+* **synonym**: a decided pair whose names differ by one word ("bhindi" vs
+  "okra").
+* **multi_word**: the names differ by more than one word ("chawal" vs "rice
+  white"). A synonym maps one word to one word, so you decide by hand; here
+  `chawal -> rice` is the useful entry.
+* **unknown_word**: a word that no reference name has ("kachu", whose item was
+  left unmatched). It may be a local food name, a word without identity or a
+  form word.
+
+Nothing is added to any lexicon. Pass `file = "harvest.xlsx"` to get the rows
+in a workbook with an instructions sheet; fill in `keep`, `table`, `source`
+and `scope` there. Look closely at rows marked **CAUTION**: "saag" is itself
+a food of the reference list ("Saag, boiled"), so mapping it to spinach makes
+that item look like spinach.
+
+## Test on another list
+
+Suppose a reviewer keeps all three synonyms and `chawal -> rice`, and adds
+them to a project copy:
+
+```{r harvest-keep}
+keep_rows <- data.frame(
+  variant = c("bhindi", "methi", "saag", "chawal"),
+  canonical = c("okra", "fenugreek", "spinach", "rice"),
+  context = "", source = "Country A food list, reviewed decisions",
+  scope = "IND"
+)
+lex_a <- file.path(tempdir(), "lexicon_country_a")
+dir.create(lex_a)
+invisible(file.copy(
+  list.files(system.file("extdata", "lexicon", package = "foodmatchr"),
+             full.names = TRUE),
+  lex_a
+))
+syn <- read.csv(file.path(lex_a, "synonyms.csv"), colClasses = "character")
+write.csv(rbind(syn, keep_rows), file.path(lex_a, "synonyms.csv"),
+          row.names = FALSE)
+```
+
+Test them on country B, whose answers are known:
+
+```{r evaluate}
+query_b <- data.frame(
+  code = paste0("B", 1:4),
+  name = c("Bhindi, fried", "Saag, boiled", "Chawal, boiled",
+           "Methi, raw")
+)
+dec_b <- data.frame(
+  query_code = query_b$code, query_name = query_b$name,
+  ref_code = c("R2", "R5", "R6", "R3"),
+  ref_name = ref2$name[c(2, 5, 6, 3)], match_code = 1
+)
+ev <- fm_lexicon_evaluate(query_b, ref2, "code", "name", "code", "name",
+                          decisions = dec_b, current = fm_lexicon(),
+                          new = fm_lexicon(lex_a, scope = "IND"),
+                          identity_min = 0.3)
+ev$verdict
+kable(ev$items[, c("query_name", "top1_current", "top1_new", "status")],
+      caption = "Country B: top candidate with each lexicon")
+```
+
+Three items are gained, but "Saag, boiled" is **lost**: in country B saag is
+its own reference item, not spinach. The verdict is REVIEW FIRST. Drop the
+saag row and test again:
+
+```{r evaluate-again}
+syn <- read.csv(file.path(lex_a, "synonyms.csv"), colClasses = "character")
+write.csv(syn[syn$variant != "saag", ], file.path(lex_a, "synonyms.csv"),
+          row.names = FALSE)
+ev2 <- fm_lexicon_evaluate(query_b, ref2, "code", "name", "code", "name",
+                           decisions = dec_b, current = fm_lexicon(),
+                           new = fm_lexicon(lex_a, scope = "IND"),
+                           identity_min = 0.3)
+ev2$verdict
+```
+
+Each item of the test list gets a status:
+
+* `GAINED`: wrong with the current lexicon, correct with the new one.
+* `LOST`: correct before, wrong now.
+* `NEW WRONG CANDIDATE`: no candidate before, a wrong one now. A plausible
+  wrong candidate is easy to miss in review, so it counts as a problem.
+* `correct in both`, `wrong in both`.
+
+The verdict is **REVIEW FIRST** when any item is lost or has a new wrong
+candidate, **ADOPT** when items are gained and none lost, and **NO CHANGE**
+otherwise. Pass `file = "evaluation.xlsx"` for the report as a workbook.
+
+<div class="ok">
+**Use a list the entries did not come from.** Tested on country A itself, the
+saag entry looks right. Only a second list shows that it holds in one place
+and not in another. Without a second list, give such entries the country's
+code in `scope`.
 </div>
 
 # What belongs where
@@ -308,8 +448,10 @@ The lexicon improves as users share what they add. To propose entries for
 the shipped lexicon:
 
 1. Add them to your project copy first and check them as in
-   [Checking an addition](#checking-an-addition): correct matches go up and
-   nothing correct becomes wrong.
+   [Checking an addition](#checking-an-addition), or with
+   `fm_lexicon_evaluate()` on a reviewed list
+   ([Harvesting entries](#harvesting-entries-from-decisions-and-testing-them)):
+   correct matches go up and nothing correct becomes wrong.
 2. Open a **"Lexicon entry"** issue on the
    [package repository](https://github.com/nicholustintzaw/foodmatchr/issues/new/choose).
    Give the rows as they appear in the CSV file, with `source` and `scope`,
