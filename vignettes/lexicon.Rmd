@@ -132,29 +132,29 @@ each word one group.
 # Making a project copy and adding an entry
 
 Do not edit the files inside the installed package; they are replaced at the
-next update. Copy the folder once per project and edit the copy:
+next update. Make a copy once per project with `fm_lexicon_copy()`:
 
-```{r copy}
+```{r copy, message = TRUE}
 my_lex <- file.path(tempdir(), "my_lexicon")
-dir.create(my_lex)
-invisible(file.copy(
-  list.files(system.file("extdata", "lexicon", package = "foodmatchr"),
-             full.names = TRUE),
-  my_lex
-))
+fm_lexicon_copy(my_lex)
 ```
 
 In a real project `my_lex` is a folder next to your scripts, kept under
-version control. Edit the CSV files in a spreadsheet program or in R. Here one
-synonym row is added in R:
+version control. The copy also holds `lexicon_info.txt`, which records the
+package version it was copied from.
+
+Add entries with `fm_lexicon_add()`. It checks each row (a `source` is given,
+the `scope` is valid, the row is not a duplicate and does not conflict with
+an existing row), writes the rows that pass, lists the others with the
+reason, and saves the old table to `backup/` first. Here one synonym is
+added:
 
 ```{r add}
-syn <- read.csv(file.path(my_lex, "synonyms.csv"), colClasses = "character")
-syn <- rbind(syn, data.frame(
-  variant = "bhindi", canonical = "okra", context = "",
+res <- fm_lexicon_add(my_lex, data.frame(
+  variant = "bhindi", canonical = "okra",
   source = "Example project food list, 2026", scope = "IND"
-))
-write.csv(syn, file.path(my_lex, "synonyms.csv"), row.names = FALSE)
+), table = "synonyms")
+res
 lx_new <- fm_lexicon(dir = my_lex, scope = "IND")
 fq_new <- fm_facets(query, code = "code", name = "name", lexicon = lx_new)
 kable(data.frame(name = fq$name, before = fq$identity,
@@ -164,8 +164,9 @@ kable(data.frame(name = fq$name, before = fq$identity,
 
 Rules for a new row:
 
-* **Write the word as the parser sees it**: lower case and singular, as shown
-  in the `identity` column of `fm_facets()`.
+* **Write the word as the parser sees it**: singular, as shown in the
+  `identity` column of `fm_facets()`. `fm_lexicon_add()` writes words in
+  lower case.
 * **A synonym is one word for one word.** Several words in a row are not read
   as one variant; check the result with `fm_facets()`.
 * **Fill `source` and `scope`.** `source` says where the entry comes from (a
@@ -341,26 +342,21 @@ that item look like spinach.
 
 ## Test on another list
 
-Suppose a reviewer keeps all three synonyms and `chawal -> rice`, and adds
-them to a project copy:
+Suppose a reviewer keeps all three synonyms and, from the multi-word row,
+`chawal -> rice` (written by hand in `canonical`). They fill in `keep`,
+`table`, `source` and `scope`, here in R, usually in the workbook. The kept
+rows go straight into a project copy with `fm_lexicon_add()`:
 
 ```{r harvest-keep}
-keep_rows <- data.frame(
-  variant = c("bhindi", "methi", "saag", "chawal"),
-  canonical = c("okra", "fenugreek", "spinach", "rice"),
-  context = "", source = "Country A food list, reviewed decisions",
-  scope = "IND"
-)
+h$keep[h$type %in% c("synonym", "multi_word")] <- "yes"
+h$canonical[h$word == "chawal"] <- "rice"
+h$table[h$word == "chawal"] <- "synonyms"
+h$source <- "Country A food list, reviewed decisions"
+h$scope <- "IND"
 lex_a <- file.path(tempdir(), "lexicon_country_a")
-dir.create(lex_a)
-invisible(file.copy(
-  list.files(system.file("extdata", "lexicon", package = "foodmatchr"),
-             full.names = TRUE),
-  lex_a
-))
-syn <- read.csv(file.path(lex_a, "synonyms.csv"), colClasses = "character")
-write.csv(rbind(syn, keep_rows), file.path(lex_a, "synonyms.csv"),
-          row.names = FALSE)
+fm_lexicon_copy(lex_a)
+res_a <- fm_lexicon_add(lex_a, h)
+res_a
 ```
 
 Test them on country B, whose answers are known:
@@ -387,7 +383,8 @@ kable(ev$items[, c("query_name", "top1_current", "top1_new", "status")],
 
 Three items are gained, but "Saag, boiled" is **lost**: in country B saag is
 its own reference item, not spinach. The verdict is REVIEW FIRST. Drop the
-saag row and test again:
+saag row and test again (`fm_lexicon_add()` never removes rows; edit the CSV
+file, or test in a draft copy before adding to the project copy):
 
 ```{r evaluate-again}
 syn <- read.csv(file.path(lex_a, "synonyms.csv"), colClasses = "character")
@@ -418,6 +415,23 @@ saag entry looks right. Only a second list shows that it holds in one place
 and not in another. Without a second list, give such entries the country's
 code in `scope`.
 </div>
+
+# Keeping a project copy up to date
+
+A project copy does not change when the package is updated, so results stay
+reproducible. To bring in entries added to the package since the copy was
+made, use `fm_lexicon_update()`. It lists the package rows the copy does not
+have and the rows where the two differ; with `apply = TRUE` it adds the new
+rows (after a backup). Rows of your copy are never changed or removed.
+
+```{r update, message = TRUE}
+fm_lexicon_update(my_lex)
+```
+
+Here the copy is already up to date: it has one row of its own ("bhindi")
+and nothing is missing. A new lexicon can change matches, so before using an
+updated copy, compare the old and new copy with `fm_lexicon_evaluate()` on a
+list whose matches are known.
 
 # What belongs where
 
