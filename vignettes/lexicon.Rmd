@@ -458,26 +458,22 @@ project copy.
 
 # Contributing to the lexicon
 
-The lexicon improves as users share what they add. To propose entries for
-the shipped lexicon:
+The lexicon improves as users share what they add. Add entries to your
+project copy first and test them with `fm_lexicon_evaluate()` on a reviewed
+list ([Harvesting entries](#harvesting-entries-from-decisions-and-testing-them)).
+Then `fm_lexicon_contribution()` writes the text of a **"Lexicon entry"**
+issue for the
+[package repository](https://github.com/nicholustintzaw/foodmatchr/issues/new/choose):
+the rows of your copy that the package does not have, and the test result.
+Food names from your lists are left out unless you ask for them. See
+"Sharing your entries with the package" in `vignette("rounds")`.
 
-1. Add them to your project copy first and check them as in
-   [Checking an addition](#checking-an-addition), or with
-   `fm_lexicon_evaluate()` on a reviewed list
-   ([Harvesting entries](#harvesting-entries-from-decisions-and-testing-them)):
-   correct matches go up and nothing correct becomes wrong.
-2. Open a **"Lexicon entry"** issue on the
-   [package repository](https://github.com/nicholustintzaw/foodmatchr/issues/new/choose).
-   Give the rows as they appear in the CSV file, with `source` and `scope`,
-   an example food name for each, and the matches the rows changed.
-3. Give a source that others can check: a published food composition table,
-   a dictionary, a public food list. Say under which terms it can be shared.
-   Entries known only from one project's food list need the agreement of that
-   project's data owner before they are shared, and are best kept with their
-   country `scope`.
-
-Never paste real project records into an issue: only the food words and
-their source.
+Give a source that others can check (a published food composition table, a
+dictionary, a public food list) and say under which terms it can be shared.
+Entries known only from one project's food list need the agreement of that
+project's data owner before they are shared, and are best kept with their
+country `scope`. Never paste real project records into an issue: only the
+food words and their source.
 
 Lexicon folders made with earlier versions of the package, without `source`
 and `scope`, are read as before: `source` is empty and `scope` is `global`.

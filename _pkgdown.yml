@@ -27,6 +27,7 @@ articles:
     desc: Extending the package for your own lists.
     contents:
       - lexicon
+      - rounds
 
   - title: Background
     desc: How the package was designed.
@@ -56,6 +57,7 @@ reference:
       - fm_lexicon_copy
       - fm_lexicon_add
       - fm_lexicon_update
+      - fm_lexicon_contribution
       - fm_clean
       - fm_facets
 

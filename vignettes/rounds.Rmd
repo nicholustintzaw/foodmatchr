@@ -1,0 +1,243 @@
+---
+title: "Improving matching round by round"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{Improving matching round by round}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
+                      message = FALSE, warning = FALSE)
+library(knitr) # nolint: library_require_linter. vignette setup
+options(knitr.kable.NA = "", width = 100)
+```
+
+<style type="text/css">
+.box  { border-left: 4px solid #2c7fb8; background: #f3f8fc; padding: 10px 14px; margin: 14px 0; }
+.ok   { border-left: 4px solid #31a354; background: #f1f9f1; padding: 10px 14px; margin: 14px 0; }
+</style>
+
+<div class="box">
+**What this article is.** When you match lists for the same country round
+after round, or for several countries, the reviewers' decisions can teach the
+lexicon the local food words, so that each round needs less manual work. This
+article shows that loop on small synthetic lists, then how to share entries
+with the package and how to get the package's lexicon updates. The tables
+and functions are described in `vignette("lexicon")`; the matching workflow
+in `vignette("foodmatchr")`.
+</div>
+
+```{r library}
+library(foodmatchr) # nolint: library_require_linter. vignette setup
+```
+
+# The loop
+
+Each round adds what the last one taught:
+
+1. **Match** the new list with your project copy of the lexicon.
+2. **Review** the candidates; the decisions go to the decision log.
+3. **Harvest** suggested entries from the decisions
+   (`fm_lexicon_harvest()`) and keep the good ones.
+4. **Test** them on a list they did not come from
+   (`fm_lexicon_evaluate()`).
+5. **Add** them to the project copy (`fm_lexicon_add()`). The next round
+   starts from the improved copy.
+
+Entries that hold beyond one list can then be **shared** with the package
+(`fm_lexicon_contribution()`), and the copy can take in the package's own
+updates (`fm_lexicon_update()`).
+
+# Setting up: a project copy
+
+All entries go into a project copy, never into the installed package. Make
+it once per project:
+
+```{r copy, message = TRUE}
+lex <- file.path(tempdir(), "lexicon_project")
+fm_lexicon_copy(lex)
+```
+
+The reference list is the same in every round:
+
+```{r ref}
+ref <- data.frame(
+  code = paste0("R", 1:10),
+  name = c("Okra, boiled", "Okra, fried", "Fenugreek leaves, raw",
+           "Fenugreek leaves, boiled", "Rice, white, boiled",
+           "Potato, boiled", "Potato, fried", "Spinach, boiled",
+           "Lentils, red, boiled", "Eggplant, fried")
+)
+ref_f <- fm_facets(ref, code = "code", name = "name")
+```
+
+# Round 1: learning from the decisions
+
+Country A (scope `"IND"` in this example) has been matched and reviewed once.
+In a real project the decisions are the log written by `fm_review_import()`
+or `fm_review_consolidate()`:
+
+```{r round1}
+dec_1 <- data.frame(
+  query_code = paste0("A1-", 1:6),
+  query_name = c("Bhindi, boiled", "Methi leaves, raw", "Chawal, boiled",
+                 "Aloo, boiled", "Palak, boiled", "Masoor dal, boiled"),
+  ref_code = c("R1", "R3", "R5", "R6", "R8", "R9"),
+  ref_name = ref$name[c(1, 3, 5, 6, 8, 9)],
+  match_code = 1
+)
+h1 <- fm_lexicon_harvest(dec_1, ref_f)
+kable(h1[, c("type", "word", "canonical", "n_items", "note")],
+      caption = "Suggested entries from round 1")
+```
+
+The reviewer keeps the four synonyms and, from the multi-word row, writes
+`chawal -> rice` by hand. "masoor dal" is left out: it is two words, and a
+synonym maps one word to one word. Usually this is done in the workbook
+(`file = "harvest.xlsx"`); here in R:
+
+```{r round1-keep, message = TRUE}
+h1$keep[h1$type == "synonym"] <- "yes"
+h1$keep[h1$word == "chawal"] <- "yes"
+h1$canonical[h1$word == "chawal"] <- "rice"
+h1$table[h1$word == "chawal"] <- "synonyms"
+h1$source <- "Country A food list, round 1 decisions"
+h1$scope <- "IND"
+fm_lexicon_add(lex, h1)
+```
+
+The rows have the scope `"IND"`: they were seen in one country only, so they
+are used only when matching for that country.
+
+# Round 2: the same country again
+
+Round 2 brings a new list with the same local words in other dishes, and one
+new word. Once it is reviewed, compare the shipped lexicon with the project
+copy on it. Round 2 did not give the entries, so it is a fair test:
+
+```{r round2}
+query_2 <- data.frame(
+  code = paste0("A2-", 1:5),
+  name = c("Bhindi, fried", "Methi leaves, boiled", "Aloo, fried",
+           "Chawal, boiled", "Baingan, fried")
+)
+dec_2 <- data.frame(
+  query_code = query_2$code, query_name = query_2$name,
+  ref_code = c("R2", "R4", "R7", "R5", "R10"),
+  ref_name = ref$name[c(2, 4, 7, 5, 10)], match_code = 1
+)
+ev_2 <- fm_lexicon_evaluate(query_2, ref, "code", "name", "code", "name",
+                            decisions = dec_2, current = fm_lexicon(),
+                            new = fm_lexicon(lex, scope = "IND"),
+                            identity_min = 0.3)
+ev_2$summary
+kable(ev_2$items[, c("query_name", "top1_current", "top1_new", "status")],
+      caption = "Round 2: top candidate with the shipped lexicon and the copy")
+```
+
+With the copy, three more items get the right top candidate ("methi" was
+already matched through "fenugreek leaves"). "Baingan" is new; round 2's
+decisions teach it:
+
+```{r round2-add, message = TRUE}
+h2 <- fm_lexicon_harvest(dec_2, ref_f, lexicon = fm_lexicon(lex,
+                                                             scope = "IND"))
+h2[, c("type", "word", "canonical", "note")]
+h2$keep[h2$word == "baingan"] <- "yes"
+h2$source <- "Country A food list, round 2 decisions"
+h2$scope <- "IND"
+fm_lexicon_add(lex, h2)
+```
+
+Harvesting with the project copy (`lexicon = `) leaves out the words it
+already knows, so each round suggests only what is new.
+
+# A second country
+
+Country B shares some words with country A. Before using A's entries for B,
+test them on B's reviewed list:
+
+```{r country-b}
+query_b <- data.frame(
+  code = paste0("B-", 1:4),
+  name = c("Aloo, boiled", "Palak, boiled", "Bhindi, fried",
+           "Chawal, boiled")
+)
+dec_b <- data.frame(
+  query_code = query_b$code, query_name = query_b$name,
+  ref_code = c("R6", "R8", "R2", "R5"),
+  ref_name = ref$name[c(6, 8, 2, 5)], match_code = 1
+)
+ev_b <- fm_lexicon_evaluate(query_b, ref, "code", "name", "code", "name",
+                            decisions = dec_b, current = fm_lexicon(),
+                            new = fm_lexicon(lex, scope = "IND"),
+                            identity_min = 0.3)
+ev_b$verdict
+```
+
+Nothing is lost, so the words hold in country B too. You can add the same
+rows with B's code to use them there, or, since they hold in two countries,
+propose them to the package as global entries (next section). When an entry
+is lost in the second country, keep it with the first country's scope only.
+
+<div class="ok">
+**Test on a list the entries did not come from**: the next round, or another
+country. A list tested on itself always looks good.
+</div>
+
+# Sharing your entries with the package
+
+Entries that help in your project may help others. `fm_lexicon_contribution()`
+writes the text of a **"Lexicon entry"** issue: the rows of your copy that the
+package does not have, and the test result as evidence.
+
+```{r contribution}
+txt <- fm_lexicon_contribution(lex, evaluation = ev_b)
+```
+
+Open a new issue at
+<https://github.com/nicholustintzaw/foodmatchr/issues/new/choose>, choose
+"Lexicon entry" and paste the text (or pass `file = "contribution.md"` and
+paste the file). Then:
+
+* **Say under which terms the words may be shared**, under "Source and
+  terms". Words known only from a project's own food list need the agreement
+  of that project's data owner.
+* **Food names stay out by default.** `examples = TRUE` adds up to three
+  names per row from the test list (items gained, lost or with a new wrong
+  candidate). Add them only if you may share them. Codes and file names are
+  never included.
+* Say if you propose a country row as global, as for the rows above.
+
+Nothing is sent by the function. A maintainer reviews the issue, tests the
+rows, adds the ones that hold to the shipped lexicon and lists them in the
+package NEWS under "Lexicon changes", with credit. The issue is closed with
+the version that includes them.
+
+# Getting lexicon updates
+
+The shipped lexicon changes only with a package release. Lexicon updates are
+released at most about twice a year (at least six months apart), or sooner
+when a meaningful set of entries is ready. To hear about them:
+
+* **Watch the repository's releases** on GitHub ("Watch" -> "Custom" ->
+  "Releases"), or
+* read the package NEWS (`news(package = "foodmatchr")`): each release lists
+  its **Lexicon changes**; contributors are told in their closed issue.
+
+The package does not check for updates by itself. After updating the
+package, bring your project copy up to date. Your own rows are never
+changed:
+
+```{r update, message = TRUE}
+res <- fm_lexicon_update(lex)
+```
+
+When it lists new rows, add them with `fm_lexicon_update(lex, apply = TRUE)`
+and, before the next round, test the updated copy against the old one with
+`fm_lexicon_evaluate()` on a reviewed list: a new lexicon can change matches.

@@ -1,3 +1,21 @@
+# foodmatchr 0.0.0.9020
+
+## 2026-12-31: sharing lexicon entries with the package (#52)
+
+* New function `fm_lexicon_contribution()`: writes the text of a "Lexicon entry" issue from a project copy of the lexicon: the rows the shipped lexicon does not have (by table, with `source` and `scope`; a row that changes a shipped row is marked), and, when an `fm_lexicon_evaluate()` result is given, its counts and verdict. Food names from the user's lists are added only with `examples = TRUE`; codes and the name of the copy folder are never included. The text is printed, returned invisibly and optionally written to a file; nothing is sent.
+
+* New article "Improving matching round by round" (`vignette("rounds")`): two rounds for one country and a second country on synthetic lists (harvest, test, add to the project copy, match again), then "Sharing your entries with the package" and "Getting lexicon updates".
+
+* The "Lexicon entry" issue template matches the text of `fm_lexicon_contribution()`. CONTRIBUTING has a new section "Reviewing lexicon entries (maintainers)": checks, scope, testing, adding with `fm_lexicon_add()`, recording under "Lexicon changes" in NEWS with credit, and releases at least six months apart. The README says how to hear about lexicon updates; the lexicon article's "Contributing" section is shorter and points to the new article.
+
+* From this version, each release lists its changes to the shipped lexicon under **Lexicon changes**. No lexicon table changed in this version.
+
+* `backup/` folders made by `fm_lexicon_add()` inside `inst/extdata/lexicon` are ignored by git and by the package build.
+
+* Existing functions and results are unchanged.
+
+* The version is raised to 0.0.0.9020.
+
 # foodmatchr 0.0.0.9019
 
 ## 2026-12-31: helpers for project copies of the lexicon (#51)

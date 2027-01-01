@@ -6,10 +6,18 @@ labels: lexicon
 ---
 
 <!--
-Thank you for helping to improve the lexicon. See "Contributing to the
-lexicon" in vignette("lexicon", package = "foodmatchr").
+Thank you for helping to improve the lexicon.
 
-Do not paste real project records: only food words and their source.
+Easiest: make the text of this issue with
+
+  fm_lexicon_contribution(my_lex, evaluation = ev, file = "contribution.md")
+
+and paste the file here in place of this template. See
+vignette("rounds", package = "foodmatchr"), "Sharing your entries with the
+package".
+
+Do not paste real project records: only food words and their source. Food
+names from your own lists only if you may share them.
 -->
 
 ## Rows
@@ -27,10 +35,11 @@ variant,canonical,context,source,scope
 
 ## Example food names
 
-<!-- For each row, a food name it helps to read, and the identity / facets
-that fm_facets() gives before and after. -->
+<!-- Optional. For each row, a food name it helps to read and what changed
+(GAINED / LOST / NEW WRONG CANDIDATE in fm_lexicon_evaluate()). Only names
+you may share. -->
 
-| Food name | Before | After |
+| Row | Food name | Result |
 |---|---|---|
 |  |  |  |
 
@@ -43,9 +52,9 @@ agreed to share them? -->
 
 ## Check
 
-<!-- Matches the rows changed on lists with known decisions: correct matches
-gained, and any correct match lost. -->
+<!-- fm_lexicon_evaluate() of the shipped lexicon (current) against your
+copy (new) on a list with reviewed matches: correct matches gained, lost and
+new wrong candidates, and the verdict. -->
 
-- [ ] I checked the rows in a project copy (see "Checking an addition" in the
-      lexicon article).
+- [ ] I checked the rows in a project copy.
 - [ ] The issue holds no personal or confidential data.

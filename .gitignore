@@ -22,3 +22,6 @@ docs/
 vignettes/*.R
 vignettes/*.html
 vignettes/.build.timestamp
+
+# Lexicon copies: backups made by fm_lexicon_add() / fm_lexicon_update()
+inst/extdata/lexicon/backup/
