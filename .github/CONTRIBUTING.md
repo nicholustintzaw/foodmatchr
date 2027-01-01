@@ -68,13 +68,50 @@ Every change is traceable from an issue to a commit:
   terms, synonyms, stop words, qualifier words, descriptor map, implied
   facets, food groups, match codes). Propose new rows with the **"Lexicon
   entry"** issue template: the rows with their `source` and `scope`
-  (`global`, or a three-letter ISO 3166-1 alpha-3 country code), example
-  food names, and where the words come from and under which terms they may
-  be shared. See "Contributing to the lexicon" in
-  `vignette("lexicon", package = "foodmatchr")`.
+  (`global`, or a three-letter ISO 3166-1 alpha-3 country code), the test
+  result, and where the words come from and under which terms they may be
+  shared. `fm_lexicon_contribution()` writes this text from a project copy.
+  See "Sharing your entries with the package" in
+  `vignette("rounds", package = "foodmatchr")`.
 * **Synthetic examples:** `inst/extdata/examples/`.
 * **Website:** built by `pkgdown` from `_pkgdown.yml`; GitHub Actions publishes
   it on every push to `main`.
+
+## Reviewing lexicon entries (maintainers)
+
+For each "Lexicon entry" issue:
+
+1. **Read the issue.** Each row has a `source` and a `scope`; the terms of
+   the source allow the words to be shipped with the package (MIT); no
+   personal or confidential data is in the issue. Words known only from a
+   project's food list need the data owner's agreement. Ask in the issue
+   when something is missing.
+2. **Decide the scope.** A row seen in one country keeps that country's
+   code. A row becomes `global` only when it holds in more than one country
+   or comes from a general source (a dictionary, an international food list).
+3. **Test the rows.** On a branch `lexicon/<issue number>-<short name>`, add
+   the rows to a copy of `inst/extdata/lexicon` with `fm_lexicon_add()` and
+   compare it with the current lexicon with `fm_lexicon_evaluate()` on the
+   reviewed lists you have, as well as the evidence in the issue. Rows that
+   lose correct matches or give new wrong candidates are discussed in the
+   issue, not added.
+4. **Add them.** `fm_lexicon_add(dir = "inst/extdata/lexicon", rows, table =
+   ...)`: it checks each row and reports the rows it skips (duplicates,
+   conflicts with rows that apply together). Delete the `backup/` folder it
+   makes before committing. Run the tests and `R CMD check`: the lexicon
+   fingerprint changes, and outputs on the example data may change; say so
+   in the commit.
+5. **Record them** in `NEWS.md` under the development version, in a
+   subsection **"Lexicon changes"**: one line per table, with the number of
+   rows, the scope, the issue and the contributor, e.g.
+   `* synonyms: 6 rows (IND) from @user (#60).`
+6. **Close the issue** with the version that includes the rows.
+
+**Releases.** Lexicon changes reach users only with a package release.
+Release them together, at least six months apart, or sooner when a
+meaningful set of entries is ready. The GitHub release notes repeat the
+"Lexicon changes" of `NEWS.md`. The package has no startup message and no
+online check for updates.
 
 ## Scope
 
