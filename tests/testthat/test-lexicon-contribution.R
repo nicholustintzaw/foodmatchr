@@ -122,7 +122,8 @@ test_that("the text can be written to a file", {
   unlink(f)
   expect_message(utils::capture.output(fm_lexicon_contribution(d, file = f)),
                  "Wrote")
-  expect_identical(readLines(f, encoding = "UTF-8"), quiet_contrib(d))
+  expect_identical(readLines(f, encoding = "UTF-8"),
+                   unclass(quiet_contrib(d)))
   expect_error(quiet_contrib(d, file = f), "overwrite = TRUE")
   expect_no_error(quiet_contrib(d, file = f, overwrite = TRUE))
 })
@@ -135,4 +136,12 @@ test_that("wrong inputs are refused", {
   expect_error(fm_lexicon_contribution(d, evaluation = list()),
                "result of fm_lexicon_evaluate")
   expect_error(fm_lexicon_contribution(d, table = "nonsense"))
+})
+
+test_that("the result prints as plain text", {
+  d <- contrib_add(contrib_copy())
+  txt <- suppressMessages(fm_lexicon_contribution(d))
+  expect_s3_class(txt, "fm_lexicon_contribution")
+  out <- utils::capture.output(print(txt))
+  expect_identical(out, unclass(txt))
 })

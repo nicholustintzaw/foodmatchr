@@ -198,6 +198,7 @@ package does not have, and the test result as evidence.
 
 ```{r contribution}
 txt <- fm_lexicon_contribution(lex, evaluation = ev_b)
+txt
 ```
 
 Open a new issue at
@@ -222,8 +223,8 @@ the version that includes them.
 # Getting lexicon updates
 
 The shipped lexicon changes only with a package release. Lexicon updates are
-released at most about twice a year (at least six months apart), or sooner
-when a meaningful set of entries is ready. To hear about them:
+released usually at least six months apart, earlier only when a meaningful
+set of entries is ready. To hear about them:
 
 * **Watch the repository's releases** on GitHub ("Watch" -> "Custom" ->
   "Releases"), or

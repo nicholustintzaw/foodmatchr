@@ -1,3 +1,21 @@
+# foodmatchr 0.0.0.9021
+
+## 2026-12-31: documentation and metadata for the rOpenSci submission (#56)
+
+* The Get started guide describes the lexicon helpers: a project copy is made with `fm_lexicon_copy()` and extended with `fm_lexicon_add()` (no longer by copying the folder by hand), `fm_lexicon_update()` brings in package updates, and harvest, evaluate and contribution are introduced with a link to `vignette("rounds")`. The workflow table, the steps for a new pair of lists and the function reference include them. The limit on repeated query names now reflects `group_repeats`.
+
+* The package help page (`?foodmatchr`) shows the full workflow, including review QC, consolidation and the lexicon functions, and links the articles. The design record lists the lexicon functions in its interface table and notes that `fm_benchmark()` was considered but not built.
+
+* One step numbering everywhere (0 prepare, 1 matching unit and scope, 2 facets and lexicon, 3 match, 4 review workbook, 5 review QC, 6 consolidate), as in the guide and the website menu. One wording for lexicon releases (usually at least six months apart, earlier only for a meaningful set of entries).
+
+* README: current status, general wording for reference tag columns, a section on related tools (stringdist, fuzzyjoin), a citation section; project status badge "Active".
+
+* New `inst/CITATION` (`citation("foodmatchr")`) and `codemeta.json`.
+
+* `fm_lexicon_contribution()` returns its text as an object of class `fm_lexicon_contribution`, printed by a print method, instead of printing inside the function. Assigning the result no longer prints it.
+
+* The version is raised to 0.0.0.9021.
+
 # foodmatchr 0.0.0.9020
 
 ## 2026-12-31: sharing lexicon entries with the package (#52)

@@ -108,8 +108,8 @@ For each "Lexicon entry" issue:
 6. **Close the issue** with the version that includes the rows.
 
 **Releases.** Lexicon changes reach users only with a package release.
-Release them together, at least six months apart, or sooner when a
-meaningful set of entries is ready. The GitHub release notes repeat the
+Release them together, usually at least six months apart, earlier only when
+a meaningful set of entries is ready. The GitHub release notes repeat the
 "Lexicon changes" of `NEWS.md`. The package has no startup message and no
 online check for updates.
 
