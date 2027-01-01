@@ -1,3 +1,19 @@
+# foodmatchr 0.0.0.9019
+
+## 2026-12-31: helpers for project copies of the lexicon (#51)
+
+* New function `fm_lexicon_copy()`: copies the shipped lexicon tables into a project folder and writes `lexicon_info.txt` with the package version and date of the copy. The file is not a CSV file, so the lexicon fingerprint is unchanged. A folder that already holds lexicon tables is not overwritten.
+
+* New function `fm_lexicon_add()`: adds rows to a lexicon folder after checking each one: a `source` is given, the `scope` is "global" or a three-letter code, the required columns are filled in, a synonym is one word for one word, the row is not already in the folder, it does not conflict with an existing row that applies together with it (same scope, or either row global; rows of two different countries do not conflict; an existing row is never changed), and it is not repeated. Rows that fail are skipped and listed with the reason; the others are added. The old table is saved to `<dir>/backup/<table>_<date-time>.csv` first. It takes rows in a table's own columns (`table = "synonyms"`, ...) or reviewed `fm_lexicon_harvest()` output (rows with `keep = "yes"` for synonyms and stopwords). Words are written in lower case. The folder of an installed package is refused.
+
+* New function `fm_lexicon_update()`: lists the rows of the shipped lexicon that a project copy does not have and the rows where they differ, and says which version the copy was made from. With `apply = TRUE` the new rows are added (with a backup). Rows of the copy are never changed or removed.
+
+* The article "Developing the lexicon" uses the new functions for making a copy and adding entries, and has a new section "Keeping a project copy up to date". The README is updated.
+
+* Existing functions and results are unchanged.
+
+* The version is raised to 0.0.0.9019.
+
 # foodmatchr 0.0.0.9018
 
 ## 2026-12-30: harvest lexicon entries from decisions and test them (#42)
