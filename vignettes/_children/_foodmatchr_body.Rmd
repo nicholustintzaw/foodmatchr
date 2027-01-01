@@ -62,6 +62,7 @@ fig("pkg_fig1_workflow.png")
 | 5 | QC of each reviewed workbook, after every round; fix until the stop-level checks are empty | package; fixes by reviewers | `fm_review_qc()`, `fm_write_qc()` |
 | — | Next round for open queries | package | `fm_review_import()`, `fm_review_export(decision_log =)` |
 | 6 | Consolidate all rounds: decision log and final decisions | package | `fm_review_consolidate()` (`fm_review_import()`, `fm_current_decisions()`) |
+| — | Between rounds or countries: learn lexicon entries from the decisions, test and add them | analyst | `fm_lexicon_harvest()`, `fm_lexicon_evaluate()`, `fm_lexicon_add()` |
 
 # Installation and example data
 
@@ -216,9 +217,10 @@ records its `source` and its `scope`: `global`, or a three-letter country
 code (`VNM`). Only global rows are used unless you name the country, as in
 `fm_lexicon(scope = "VNM")`; `fm_lexicon_scopes()` lists the scopes a
 lexicon holds, and its help page explains the country codes. To keep local
-additions apart from the package, copy the folder
-`system.file("extdata", "lexicon", package = "foodmatchr")`, edit the copy
-and load it with `fm_lexicon(dir = "my_lexicon")`. The lexicon used is
+additions apart from the package, make a project copy with
+`fm_lexicon_copy("my_lexicon")`, add checked rows with `fm_lexicon_add()`
+and load it with `fm_lexicon(dir = "my_lexicon")`; after a package update,
+`fm_lexicon_update()` brings in the new shipped rows. The lexicon used is
 recorded (name, scope and a fingerprint of its contents) in the
 matching settings and the decision log.
 
@@ -227,6 +229,12 @@ matching settings and the decision log.
 (`vignette("lexicon", package = "foodmatchr")`): the tables and their
 columns, how to add an entry, how to check that it helps and harms no other
 match, and what belongs in the shipped lexicon versus your own copy.
+When you match several rounds or countries, the article **"Improving
+matching round by round"** (`vignette("rounds", package = "foodmatchr")`)
+shows how reviewed decisions become lexicon entries
+(`fm_lexicon_harvest()`), how to test them on another list
+(`fm_lexicon_evaluate()`) and how to share them with the package
+(`fm_lexicon_contribution()`).
 </div>
 
 # Step 3: hierarchical matching
@@ -707,8 +715,8 @@ matching itself is done by the package.
 4. **Choose the scope.** Blocks, reference rows left out (listed in a check file),
    rows kept with a flag.
 5. **Check the lexicon** against the new names: run `fm_facets()` and look at
-   the identity column. Add synonyms and facet terms as CSV rows in a
-   project copy, and check each addition
+   the identity column. Add synonyms and facet terms to a project copy
+   (`fm_lexicon_copy()`, `fm_lexicon_add()`), and check each addition
    (`vignette("lexicon", package = "foodmatchr")`).
 6. **Set the cut-offs and k** in the script, and record why.
 7. **Agree the review sheet** with the reviewers (`drop`, `col_order`,
@@ -718,6 +726,9 @@ matching itself is done by the package.
    round for open queries.
 9. **Consolidate** all rounds with `fm_review_consolidate()` once nothing is open;
    the team decides on queries with several selected reference items.
+10. **In later rounds or countries,** harvest lexicon entries from the
+    decisions, test them on another reviewed list and add the ones that hold
+    (`vignette("rounds", package = "foodmatchr")`).
 
 # Limits
 
@@ -738,8 +749,9 @@ What it does not establish:
 * **Language and food culture.** The lexicon was built and tested on English names
   from a small number of food lists. Other languages and food cultures will
   need lexicon rows, and the parser has not been tested on them.
-* **Repeated query names.** A name that appears in many query rows is reviewed
-  once per row; there is no shared-decision feature yet.
+* **Repeated query names.** Items with the same name after cleaning can be
+  decided once (`group_repeats = TRUE`); names that differ only in spelling
+  or word order are still reviewed one by one.
 
 # Function reference
 
@@ -748,6 +760,8 @@ What it does not establish:
 | `fm_check_input()` | 0 | report input problems (no changes) |
 | `fm_qc_check()`, `fm_write_qc()` | 0-5 | QC checks with all observed rows; QC workbook |
 | `fm_lexicon()` | 2 | load the lexicon tables (package copy or own folder) |
+| `fm_lexicon_scopes()` | 2 | the scopes (global, country codes) a lexicon holds |
+| `fm_lexicon_copy()`, `fm_lexicon_add()`, `fm_lexicon_update()` | 2 | make a project copy of the lexicon, add checked rows, bring in package updates |
 | `fm_clean()` | 2 | the cleaning used inside `fm_facets()` |
 | `fm_facets()` | 2 | facets for a list (`descriptors =` for tag columns) |
 | `fm_compare_facets()` | 3 | five-state facet comparison |
@@ -760,5 +774,7 @@ What it does not establish:
 | `fm_review_import()` | 5-6 | read, validate, append one round to the decision log |
 | `fm_review_consolidate()` | 6 | all rounds → decision log and final decisions |
 | `fm_current_decisions()` | 6 | latest decision per query row from a log |
+| `fm_lexicon_harvest()`, `fm_lexicon_evaluate()` | after 6 | suggest lexicon entries from decisions; test them on another reviewed list |
+| `fm_lexicon_contribution()` | after 6 | text of a "Lexicon entry" issue to share entries with the package |
 
 <div class="cap">Figures drawn by `data-raw/vignette_figures.R` in the package source. All examples run on the package's synthetic lists.</div>

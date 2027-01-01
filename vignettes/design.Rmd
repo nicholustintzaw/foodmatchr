@@ -161,9 +161,10 @@ is whether part should instead be weighed only at stage (c).
 
 The draft proposal is **C**, with all three components and the facet states
 shown in the review sheet, so reviewers can see *why* a candidate ranks where
-it does. Weights, band width and cut-offs would be calibrated with
-`fm_benchmark()` on past decisions (for example the three-country master
-file). They would be reported, not hidden.
+it does. Weights, band width and cut-offs would be calibrated with a
+benchmark function on past decisions (for example the three-country master
+file; such a function, `fm_benchmark()`, was considered but not built). They
+would be reported, not hidden.
 
 ### 6.3 Knowledge overrides
 
@@ -220,7 +221,9 @@ Exported functions by step:
 |---|---|---|---|
 | 0 | `fm_check_input()` | `data, code, name, name_local` | issues (data frame) |
 | 0 | `fm_qc_check()`, `fm_write_qc()` | `name, description, data, level`; `checks, file` | one QC check; QC workbook |
-| 2 | `fm_lexicon()` | `dir` | lexicon tables |
+| 2 | `fm_lexicon()` | `dir, scope` | lexicon tables |
+| 2 | `fm_lexicon_scopes()` | `dir` | scopes a lexicon holds |
+| 2 | `fm_lexicon_copy()`, `fm_lexicon_add()`, `fm_lexicon_update()` | `dir`; `dir, rows, table`; `dir, apply` | project copy; report of added / skipped rows; report of package rows new to the copy |
 | 2 | `fm_clean()` | `x` | cleaned names |
 | 2 | `fm_facets()` | `data, code, name, descriptors, lexicon, source` | facets, one row per item |
 | 3 | `fm_match()` | `query, ref, identity_min, ...` | candidates and items without an identity match |
@@ -233,6 +236,12 @@ Exported functions by step:
 | 5 | `fm_review_import()` | `file, decision_log, allow_multi = TRUE` | updated decision log and import report |
 | 6 | `fm_review_consolidate()` | `files, groups, allow_multi = FALSE, ...` | final decisions, log and status of all rounds |
 | 6 | `fm_current_decisions()` | `decision_log` | latest decision per query |
+| after 6 | `fm_lexicon_harvest()` | `decisions, ref, lexicon, codes` | suggested lexicon entries |
+| after 6 | `fm_lexicon_evaluate()` | `query, ref, ..., decisions, current, new, identity_min` | test of a new lexicon on a reviewed list, with a verdict |
+| after 6 | `fm_lexicon_contribution()` | `dir, evaluation, examples` | text of a "Lexicon entry" issue |
+
+The lexicon functions were added after this interface was agreed (issues
+#41, #42, #51 and #52, December 2026).
 
 Preparing the two lists and step 1 (matching unit and scope) are done in the
 user's own scripts. The package starts from the prepared lists.

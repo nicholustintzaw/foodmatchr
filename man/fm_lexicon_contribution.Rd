@@ -36,8 +36,9 @@ or \code{"global"}).}
 \item{overwrite}{Overwrite \code{file} if it exists.}
 }
 \value{
-The text (a character vector of lines), invisibly. It is also
-printed. With no rows to share: a message and \code{character(0)}.
+The text: a character vector of lines of class
+\code{fm_lexicon_contribution}, printed as plain text. With no rows to share:
+a message and \code{character(0)}, invisibly.
 }
 \description{
 Writes the text of a \strong{"Lexicon entry"} issue for the package repository.

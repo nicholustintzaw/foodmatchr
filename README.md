@@ -1,7 +1,7 @@
 # foodmatchr
 
 <!-- badges: start -->
-[![Project Status: WIP](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
+[![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![R-CMD-check](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/nicholustintzaw/foodmatchr/actions/workflows/pkgdown.yaml)
@@ -11,7 +11,7 @@
 
 **Facet-based food-item matching between dietary data and reference databases, with managed manual review.**
 
-> Status: early development (0.0.0.9008). All steps work in a first version: input check, facet parser, hierarchical matching and scoring, and review export, QC after every round and consolidation into a decision log. They have been tested on one real food list (Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Website: <https://nicholustintzaw.github.io/foodmatchr/>. Start with the guide `vignette("foodmatchr")` (concept and workflow, on synthetic data); the December 2026 design record is `vignette("design")`.
+> Status: in development (0.0.0.9021), usable. All steps work: input check, facet parser, hierarchical matching and scoring, review export, QC after every round, consolidation into a decision log, and a lexicon that can learn from reviewed decisions between rounds and countries. The steps have been tested on real food lists (for example Vietnam, 943 items vs 5,905 reference items, about 35 seconds). Website: <https://nicholustintzaw.github.io/foodmatchr/>. Start with the guide `vignette("foodmatchr")` (concept and workflow, on synthetic data); the December 2026 design record is `vignette("design")`.
 
 ## Why
 
@@ -30,25 +30,29 @@ foodmatchr first breaks every name, on **both** sides, into the same facets, and
 | cooking | raw, boiled, steamed, fried, roasted, grilled, poached |
 | preservation | fresh, dried, salted, fermented, smoked, canned |
 | physical form | flour, powder, paste, split, whole, juice, minced |
-| processing | processed / unprocessed meat (sausage, ham; Intake tag "Processed meat"), refined, dehulled |
+| processing | processed / unprocessed meat (sausage, ham; a reference tag such as "Processed meat"), refined, dehulled |
 | maturity / fat / additive | ripe, unripe · lean, skimmed · with salt, sugar |
 
-Reference **tag columns** (Intake `tag1` / `tag2`) are read into the same facets (`fm_facets(descriptors = )`), and **implied rules** fill facets that diet names rarely state (a meat word ⇒ unprocessed; a seed or grain word ⇒ whole). This keeps the two sides balanced.
+Reference **tag columns** (for example `tag1` / `tag2`) are read into the same facets (`fm_facets(descriptors = )`), and **implied rules** fill facets that diet names rarely state (a meat word ⇒ unprocessed; a seed or grain word ⇒ whole). This keeps the two sides balanced.
 
 ## Workflow
 
 ```
 0. Prepare input      English name + separate local name      fm_check_input()
-1. Facets             same parser on diet AND reference        fm_facets()
-2. Match (hierarchy)  (a) identity   -> fail = stop here       fm_match()
+1. Matching unit      what one query row is; the scope         (your script)
+2. Facets             same parser on diet AND reference        fm_facets()
+                      knowledge in lexicon tables              fm_lexicon()
+3. Match (hierarchy)  (a) identity   -> fail = stop here       fm_match()
                       (b) cooking / preservation / physical / processing
                       (c) other facets
                       cut-offs at each level set by the user
-3. Score and rank     identity, form, other scores, sorted     fm_rerank()
+                      identity, form, other scores, ranked     fm_rerank()
 4. Review             export -> select, code, comment          fm_review_export()
-5. Review QC          check each reviewed workbook, fix,       fm_review_qc()
+5. Review QC          check each reviewed workbook, fix        fm_review_qc()
                       open queries -> next round               fm_review_import()
 6. Consolidate        all rounds -> decision log, final list   fm_review_consolidate()
+Between rounds        harvest, test and add lexicon entries    fm_lexicon_harvest()
+                                                               fm_lexicon_evaluate()
 ```
 
 The package **does not try to make final decisions automatically**. Manual and expert review, often over several rounds, stays in the loop. foodmatchr makes that review faster (better candidates, explained scores, automatic form-gap flags) and reproducible (a decision log instead of a hand-edited master spreadsheet).
@@ -75,7 +79,7 @@ ref <- read.csv(system.file("extdata", "examples", "example_reference.csv", pack
                 colClasses = "character")
 
 fd <- fm_facets(diet, code = "code", name = "name_en", source = "diet")
-fr <- fm_facets(ref, code = "code", name = "name_en", source = "reference")   # descriptors = c("tag1", "tag2") for Intake data
+fr <- fm_facets(ref, code = "code", name = "name_en", source = "reference")   # descriptors = c("tag1", "tag2") for tag columns
 
 m <- fm_match(fd, fr, identity_min = 0.35, k = 10)   # cut-offs are your choice
 head(m$candidates[, c("query_name", "ref_code", "ref_name", "rank", "total", "form_gap")])
@@ -109,7 +113,16 @@ own scripts; the package starts from the prepared lists.
 
 Domain knowledge lives in editable CSV files under `inst/extdata/lexicon/`: facet terms, synonyms, stop words, qualifier and dish words, the reference-tag map (`descriptor_map.csv`), implied-facet rules (`implied_facets.csv`), food groups (`food_groups.csv`), and match codes. Make a project copy with `fm_lexicon_copy()`, add checked entries with `fm_lexicon_add()` (the old table is kept in `backup/`), bring the copy up to date after a package update with `fm_lexicon_update()`, and pass it with `fm_lexicon(dir = ...)`. Rows hold everywhere (`scope` "global") or in one country (a three-letter code such as "VNM"); country rows are used only when named, as in `fm_lexicon(scope = "VNM")`. When you match several countries or rounds, `fm_lexicon_harvest()` suggests entries from reviewed decisions, `fm_lexicon_evaluate()` tests them on another reviewed list, and `fm_lexicon_contribution()` writes the text of a "Lexicon entry" issue to share them with the package; see `vignette("rounds")` and `vignette("lexicon")`.
 
-The shipped lexicon is updated only with package releases, at least six months apart. Each release lists its **Lexicon changes** in the NEWS. To hear about them, watch the repository's releases on GitHub ("Watch" -> "Custom" -> "Releases").
+The shipped lexicon is updated only with package releases: usually at least six months apart, earlier only when a meaningful set of entries is ready. Each release lists its **Lexicon changes** in the NEWS. To hear about them, watch the repository's releases on GitHub ("Watch" -> "Custom" -> "Releases").
+
+## Related tools
+
+* [stringdist](https://CRAN.R-project.org/package=stringdist) computes string distances between names; foodmatchr uses it inside the identity comparison, but adds the food knowledge (facets, synonyms, food groups) that plain string distance lacks.
+* [fuzzyjoin](https://CRAN.R-project.org/package=fuzzyjoin) joins two tables on approximate string matches. It returns matches by distance; foodmatchr instead ranks candidates by facets in a fixed hierarchy and records the manual review of each choice.
+
+## Citation
+
+Run `citation("foodmatchr")` for the reference to cite.
 
 ## Data policy
 
@@ -131,3 +144,4 @@ to abide by its terms.
 * Vignette: the text of the guide is `vignettes/_children/_foodmatchr_body.Rmd` (included by `vignettes/foodmatchr.Rmd`); its figures are drawn by `Rscript data-raw/vignette_figures.R`.
 * Website: `pkgdown::build_site()` locally; on GitHub, `.github/workflows/pkgdown.yaml` builds and publishes it to GitHub Pages on every push to `main`.
 * Tests: `devtools::test()` or `testthat::test_local()`.
+* Metadata: `codemeta.json` is made from `DESCRIPTION` with `codemetar::write_codemeta()`; run it again when `DESCRIPTION` changes. The citation is in `inst/CITATION`.

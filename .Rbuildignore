@@ -12,3 +12,4 @@
 ^pkgdown$
 ^\.lintr$
 ^inst/extdata/lexicon/backup$
+^codemeta\.json$

@@ -30,8 +30,9 @@
 #' @param file Optional path of a text file (for example
 #'   `"lexicon_contribution.md"`) to write the text to.
 #' @param overwrite Overwrite `file` if it exists.
-#' @return The text (a character vector of lines), invisibly. It is also
-#'   printed. With no rows to share: a message and `character(0)`.
+#' @return The text: a character vector of lines of class
+#'   `fm_lexicon_contribution`, printed as plain text. With no rows to share:
+#'   a message and `character(0)`, invisibly.
 #' @seealso [fm_lexicon_copy()], [fm_lexicon_add()],
 #'   [fm_lexicon_evaluate()], `vignette("rounds", package = "foodmatchr")`.
 #' @examples
@@ -69,8 +70,13 @@ fm_lexicon_contribution <- function(dir, evaluation = NULL, examples = FALSE,
            .fm_contrib_examples(rows, evaluation, examples),
            .fm_contrib_sources(rows), .fm_contrib_check(evaluation))
   if (!is.null(file)) .fm_contrib_write(txt, file, overwrite)
-  cat(txt, sep = "\n")
-  invisible(txt)
+  structure(txt, class = c("fm_lexicon_contribution", "character"))
+}
+
+#' @export
+print.fm_lexicon_contribution <- function(x, ...) {
+  cat(unclass(x), sep = "\n")
+  invisible(x)
 }
 
 # ---- internal ----------------------------------------------------------------
